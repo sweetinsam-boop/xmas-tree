@@ -345,7 +345,7 @@ function setCam(){
   ux=-rz*fy;uy=rz*fx-rx*fz;uz=rx*fy;
 }
 function proj(x,y,z){const vx=x-CX,vy=y-CY,vz=z-CZ;PZ=vx*fx+vy*fy+vz*fz;if(PZ<.06){PZ=-1;return}const X=vx*rx+vz*rz,Y=vx*ux+vy*uy+vz*uz;PX=W*.5+X/PZ*FOC;PY=H*.47-Y/PZ*FOC}
-function place(a,r,y,h){if(E>0){a+=E*3*(h-.3);r*=1+E*(.5+2.3*h);y+=E*((h-.45)*.9+.06*Math.sin(T*1.3+h*20))}WX=Math.cos(a)*r;WY=y;WZ=Math.sin(a)*r}
+function place(a,r,y,h){r*=TB;if(E>0){a+=E*3*(h-.3);r*=1+E*(.5+2.3*h);y+=E*((h-.45)*.9+.06*Math.sin(T*1.3+h*20))}WX=Math.cos(a)*r;WY=y;WZ=Math.sin(a)*r}
 const depth=Z=>{const d=1.2-(Z-cam.dist)*1.3;return d<.26?.26:d>1.25?1.25:d};
 function spr(img,x,y,s,a){if(NL&&img===FLARE)a*=1-.8*NL; if(a<.01||s<.5)return;cx.globalAlpha=a>1?1:a;cx.drawImage(img,x-s/2,y-s/2,s,s)}
 
@@ -375,11 +375,21 @@ addEventListener('resize',()=>{resize();redrawStill()});resize();
 
 // ---------- 음 이벤트에 반응 ----------
 let beatClock=0,beatN=0;
+// 음악 연동 상태 — MB: 화음이 바뀌는 박의 펄스, ME: 선율 에너지(음의 밀도·세기), MEs: 그 느린 평균,
+// MT: 곡 빠르기 배율(보통 1), MPh: 가랜드 불빛이 흐르는 위상, MH: 지금 선율의 높이(0 낮음~1 높음), TB: 트리 숨쉬기 배율
+let MB=0,ME=0,MEs=0,MT=1,MPh=0,MH=.5,TB=1,fwBeat=0;
+const LBY=Array.from({length:N.l},(_,i)=>i).sort((a,b)=>lY[a]-lY[b]); // 높이순 전구
+const BBY=B.filter(o=>o.k==='b').sort((a,b)=>a.y-b.y);                // 높이순 오너먼트
+const clampI=(v,n)=>v<0?0:v>n-1?n-1:v|0;
 function onNote(e){
   if(e.title){showCap(e.title);return}
-  if(e.beat){starP=1-.7*NL;CHARS[rnd()*CHARS.length|0].p=.35;return}
-  const li=rnd()*N.l|0;lF[li]=1.4*(1-.6*NL);lFC[li]=e.m%6;
-  const bb=B[rnd()*N.b|0];bb.p=1;
+  const nl=1-.6*NL;
+  if(e.beat){starP=Math.max(starP,1-.7*NL);MB=nl;if(e.bp)MT=Math.max(.6,Math.min(1.5,.4/e.bp));CHARS[rnd()*CHARS.length|0].p=.35;return}
+  // 선율 음높이를 트리 높이로 옮긴다: 높은 음은 꼭대기 근처, 낮은 음은 아래쪽 전구·오너먼트가 켜진다
+  const h=e.hi>e.lo?(e.m-e.lo)/(e.hi-e.lo):rnd();MH=h;ME=Math.min(1.3,ME+.24*(e.v||1));
+  const c=Math.round(h*(N.l-1)+(rnd()-.5)*N.l*.06);
+  for(let k=-1;k<=1;k++){const li=LBY[clampI(c+k*3,N.l)];lF[li]=(k?.9:1.5)*nl;lFC[li]=e.m%6}
+  const bb=BBY[clampI(Math.round(h*(BBY.length-1)+(rnd()-.5)*3),BBY.length)];bb.p=1;
   if(bb.vis&&rnd()<.6)burst(bb.sx,bb.sy,8,bb.c,.6);
 }
 let capTimer;function showCap(s){const c=$('cap');c.textContent=s;c.classList.add('show');clearTimeout(capTimer);capTimer=setTimeout(()=>c.classList.remove('show'),6000)}
@@ -497,7 +507,7 @@ const FIG={};
 })();
 for(const t in FIG)fwDirs[t]=FIG[t];
 const FIGT=Object.keys(FIG);let figBag=[];
-const fws=[];let fwNext=0;
+const fws=[],fwQ=[];let fwNext=0;
 function launch(x,y,now){
   let type=FWT[rnd()*FWT.length|0],R=(.14+rnd()*.1)*Math.min(H,W*1.5);
   const fig=rnd()<.6&&fws.filter(b=>b.fig).length<2; // 모양 불꽃은 동시에 둘까지, 한 바퀴 다 나온 뒤 다시 섞는다
@@ -505,7 +515,10 @@ function launch(x,y,now){
   const c=type==='willow'?'#ffc861':type==='heart'?'#ff4d7d':fig?FIG[type][0][3]:FWC[rnd()*7|0];
   if(fws.length<(QL<2?3:coarse?4:6))fws.push({x,y,type,c,fig,c2:FWC[rnd()*7|0],R,t:now?0:-1.1,sx:x+(rnd()-.5)*60*SC_,hit:0})}
 function drawFireworks(dt,f){
-  if(f>.6&&T>fwNext){fwNext=T+((RM?2.4:(.25+rnd()*.55)))*(1+2*NL);const l=rnd()<.5;launch(W*(l?.06+rnd()*.3:.64+rnd()*.3),H*(.07+rnd()*.26))}
+  // 소리가 켜져 있으면 화음 박 1.1초 전에 쏘아 박에 맞춰 터뜨린다(움직임 줄이기·로우라이트는 박을 건너뛰며 드물게)
+  const onB=fwBeat;fwBeat=0;let nL=0;
+  if(f>.6){if(audioOn){if(onB&&T>fwNext)nL=RM||NL>.5?1:rnd()<.55?2:1;else if(T>fwNext+3)nL=1}else if(T>fwNext)nL=1}
+  for(let k=0;k<nL;k++){fwNext=T+(audioOn?(RM?2.2:.3)*(1+2*NL):(RM?2.4:(.25+rnd()*.55))*(1+2*NL));const l=rnd()<.5;launch(W*(l?.06+rnd()*.3:.64+rnd()*.3),H*(.07+rnd()*.26))}
   proj(CX+fx*60,0,CZ+fz*60);const hy=PZ>0?PY:H*.5; // 지평선 = 강 수면
   cx.globalCompositeOperation='lighter';
   for(let q=fws.length-1;q>=0;q--){const b=fws[q];b.t+=dt;const life=b.fig?3.8:b.type==='willow'?3.2:2.2;
@@ -529,7 +542,7 @@ function drawAurora(f){
   cx.globalCompositeOperation='lighter';const st=QL<2?20:coarse?9:12;
   for(let b=0;b<3;b++)for(let x=-st;x<W+st;x+=st){
     const q=x/Math.max(W,700)*5+cam.yaw*1.6+b*2.1,n=Math.sin(q*1.3+T*.22)+.6*Math.sin(q*2.9-T*.31+b)+.35*Math.sin(q*7+T*.5);
-    const i=f*Math.max(0,.42+.3*n)*(.7+.3*Math.sin(q*23+T*1.7)),h=H*(.2+.06*Math.sin(q*3+T*.4)),y=H*(.33+b*.035)+n*H*.045;
+    const i=f*Math.max(0,.42+.3*n)*(.7+.3*Math.sin(q*23+T*1.7))*(.8+.35*MEs+.2*MB),h=H*(.2+.06*Math.sin(q*3+T*.4)),y=H*(.33+b*.035)+n*H*.045;
     if(i<.02)continue;const r=Math.abs(Math.sin(x*12.9+b*78))%1;
     if(r<TM)for(let k=0;k<5;k++)spr(glyphC(k<2?'·':k<4?':':'|',AUC[b]),x,y-h*(1-k*.22),st*1.3,i*(.25+k*.16));
     else{cx.globalAlpha=Math.min(1,i*.55);cx.drawImage(AUR[b],x,y-h,st+1,h)}
@@ -917,7 +930,7 @@ function frame(now){
   inT=cur===INTRO?T-sceneT0:99;inP=sm((inT-IN_DECO0)/(IN_DECO1-IN_DECO0));
   if(cur===INTRO&&!inLand&&inT>=IN_STAR1){inLand=true;inRing=1;starP=1.8;playChime(1,1)}
   const tg=cur===INTRO?introCam():cur,wob=cur===INTRO?0:1;
-  damp('ys',tg.yaw*sl,2.6,dt);cam.yaw+=cam.ys*dt;
+  damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt); // 곡이 빠르고 음이 촘촘할수록 빨리 돈다cam.yaw+=cam.ys*dt;
   damp('pitch',tg.pitch+Math.sin(T*.13)*.07*wob,2.8,dt);
   damp('dist',tg.dist+Math.sin(T*.09)*.12*wob,2.8,dt);
   damp('ty',tg.ty,2.8,dt);
@@ -928,14 +941,20 @@ function frame(now){
     if(!on||!busy)FXR[n]=ramp(FXR[n],on?1:0,on?3.4:2.6);FX[n]=sm(FXR[n])}
   E=cur.burst?env(u,.15,.38,.6,.85):0;K=cur.text?env(u,.18,.34,.68,.84):0;
   starP*=Math.exp(-dt*3);for(const o of B)o.p*=Math.exp(-dt*2.5);
+  MB*=Math.exp(-dt*5);ME*=Math.exp(-dt*1.1);MEs+=(Math.min(1,ME)-MEs)*(1-Math.exp(-dt*1.4));
+  if(!audioOn)MT+=(1-MT)*(1-Math.exp(-dt*.5));
+  MPh+=dt*MT*(.65+.8*MEs)*(1-.4*NL);
+  const mk=(RM?.35:1)*(1-.5*NL)*(cur===INTRO?0:1)*(1-K); // 움직임 줄이기·로우라이트·시작 장면·글자 변신에서는 약하게
+  TB=1+MB*.03*mk;
   // 소리를 끈 상태에서도 장식이 박자에 맞춰 반응하도록 가상 박자
   if(!audioOn){beatClock+=dt;if(beatClock>.42){beatClock=0;beatN++;onNote({m:rnd()*12|0});if(beatN%4==0)onNote({beat:1})}}
-  else while(noteQ.length&&noteQ[0].t<=AC.currentTime){const e=noteQ.shift();if(e.title||AC.currentTime-e.t<.3)onNote(e)}
-  setCam();
+  else{while(noteQ.length&&noteQ[0].t<=AC.currentTime){const e=noteQ.shift();if(e.title||AC.currentTime-e.t<.3)onNote(e)}
+    while(fwQ.length&&fwQ[0]<=AC.currentTime){if(AC.currentTime-fwQ.shift()<.25)fwBeat=1}}
+  const kick=MB*.06*mk;cam.dist-=kick;setCam();cam.dist+=kick; // 박마다 살짝 다가섰다 물러난다
 
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle=BG;cx.fillRect(0,0,W,H);
   cx.globalCompositeOperation='lighter';
-  for(const s of SKY){const x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2]);if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}
+  for(const s of SKY){const x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}
   if(FX.au>.01)drawAurora(FX.au);
   drawMeteors(dt,FX.au,u);
   if(FX.fw>.01)drawVillage(FX.fw);
@@ -944,7 +963,7 @@ function frame(now){
   if(FX.gl>.01)globeBase(FX.gl);
   cx.globalCompositeOperation='lighter';
   proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.3,.16*(inT<IN_DECO0?0:inP));
-  proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
+  proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
   for(let i=0,n=N.gr*Math.max(.4,Q)|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)spr(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else spr(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
   stepParade(dt);
@@ -955,6 +974,7 @@ function frame(now){
 
   cx.globalCompositeOperation='lighter';
   const chB=GL[cur.gs],chA=GL[gsA],txtS=Math.max(4,Math.min(W,H)*.011),GX=Math.max(G,TM);
+  const fBt=1+.3*MB,bandY=.07+MH*.93,bandA=.9*Math.min(1,ME)*(1-K)*(1-.5*NL); // 박에 맞춰 밝아지고, 선율 높이에 빛의 띠가 오르내린다
   for(let i=0;i<N.f;i++){
     if(fQ[i]>Q)continue;
     place(fA[i],fR[i],fY[i],fH[i]);proj(WX,WY,WZ);if(PZ<0)continue;
@@ -965,7 +985,7 @@ function frame(now){
     if(inT<INTRO.dur){lt=sm(inState(Math.min(1,1.05-fY[i]))-1);
       if(lt<1){spr(DKDOT,x,y,s*2.8,d*.13*(1-lt));if(i>=40&&fH[i]<.22)spr(DOT[8],x,y-s*.35,s*1.1,d*.16*(1-lt))}
       if(lt<.01)continue}
-    const a=(d*(.22+.8*sp)+K*.25)*lt;
+    let a=(d*(.22+.8*sp)+K*.25)*lt*fBt;const dh=fY[i]-bandY;if(dh*dh<.005)a*=1+bandA*(1-dh*dh/.005);
     if(fG[i]<GX)spr(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(2.1+.7*TM),a*(.75+.25*TM));else spr(DOT[ci],x,y,s*2.3,a);
     if(i>=40&&fH[i]<acc*.22&&TM<.99)spr(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈
     if(sp>.8&&d>.55&&lt>.99){spr(FLARE,x,y,s*5.5,(sp-.8)*4.5*d*(1-TM));if(TM>.01)spr(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
@@ -973,7 +993,7 @@ function frame(now){
   const gStep=Q<.6?2:1;
   for(let i=0;i<N.g;i+=gStep){
     place(gA[i],gR[i],gY[i],gH[i]);proj(WX,WY,WZ);if(PZ<0)continue;
-    const b=.25+.75*(.5+.5*Math.sin(gS[i]*46-T*5))**4;
+    const b=.25+.75*(.5+.5*Math.sin(gS[i]*46-MPh*5))**4;
     const ga=depth(PZ)*b*(1-K*.85)*(inT<INTRO.dur?sm(inState(1-gS[i])-1):1);
     if(gH[i]<TM)spr(glyph(i%2?'~':'*',i%3?6:8),PX,PY,Math.min(44,FOC/PZ*.032),ga);else spr(DOT[i%3?6:8],PX,PY,Math.min(30,FOC/PZ*.02),ga);
   }
@@ -1000,13 +1020,13 @@ function frame(now){
   cx.globalCompositeOperation='lighter';
   // 눈: 느린 강약 주기 + 34초마다 좌우 번갈아 부는 돌풍(눈보라) + 쌓임
   const amt=.25+.75*(.5+.5*Math.sin(T*.09))**2,gp=(T/34)%1,gust=gp<.3?Math.sin(gp/.3*PI)**2:0,gd=Math.floor(T/34)%2?1:-1;
-  const wX=.12*Math.sin(T*.05)+gust*1.1*gd,wZ=.07*Math.cos(T*.04)+gust*.35*gd,fall=1+gust*1.6+amt*.4;
+  const wX=.12*Math.sin(T*.05)+gust*1.1*gd,wZ=.07*Math.cos(T*.04)+gust*.35*gd,fall=(1+gust*1.6+amt*.4)*(.82+.36*MEs);
   const active=Math.min(1,amt+gust*.5)*Math.min(1,Q+.25);
   acc=Math.min(1,Math.max(0,acc+(amt+gust*.6-.5)*dt*.025));
   const str=1+Math.min(3.5,Math.abs(wX)*4); // 바람 세기만큼 가로로 늘어지는 눈발
   for(let i=0;i<N.s;i++){
     if(sO[i]>active)continue;
-    sY[i]-=sV[i]*fall*dt;sX[i]+=(wX*(.5+.25*sK[i])+Math.sin(T*1.1+sP[i])*.05)*dt;sZ[i]+=(wZ+Math.cos(T*.9+sP[i])*.03)*dt;
+    sY[i]-=sV[i]*fall*dt;sX[i]+=(wX*(.5+.25*sK[i])+Math.sin(T*1.1+sP[i])*(.04+.06*MEs))*dt;sZ[i]+=(wZ+Math.cos(T*.9+sP[i])*.03)*dt;
     if(sY[i]<-.05){sY[i]=1.75;sX[i]=(rnd()-.5)*3.2;sZ[i]=(rnd()-.5)*3.2}
     if(sX[i]>1.6)sX[i]-=3.2;else if(sX[i]<-1.6)sX[i]+=3.2;if(sZ[i]>1.6)sZ[i]-=3.2;else if(sZ[i]<-1.6)sZ[i]+=3.2;
     proj(sX[i],sY[i],sZ[i]);if(PZ<0)continue;
@@ -1157,7 +1177,8 @@ const SONG_EV=SONGS.map(s=>{
     T0=Math.max(tt,tc)+(r===s.reps-1?2.4:0);
   }
   ev.sort((a,b)=>a.t-b.t);
-  return{title:s.title,dur:T0,ev};
+  const ms=ev.filter(e=>e.k==='n').map(e=>e.m);
+  return{title:s.title,dur:T0,ev,lo:Math.min.apply(null,ms),hi:Math.max.apply(null,ms)};
 });
 
 // 재생·타이머 설정 상태 (localStorage 저장)
@@ -1324,9 +1345,9 @@ function playPad(m,v,at,dur){
 const padTaps=[];
 function play(e,at){
   if(e.title){noteQ.push({t:at,title:e.title});return}
-  if(e.k==='n'){playTine(e.m,at,.21*(e.vel||1),e.d+.4);noteQ.push({t:at,m:e.m});return}
+  if(e.k==='n'){playTine(e.m,at,.21*(e.vel||1),e.d+.4);const S=SONG_EV[curSong];noteQ.push({t:at,m:e.m,v:e.vel||1,lo:S.lo,hi:S.hi});return}
   if(e.k==='a'){playTine(e.m,at,.095,e.d+.3);return}
-  if(e.k==='b'){playTine(e.m,at,.14,e.d+.5);playPad(e.m,e.v,at,e.d);noteQ.push({t:at,beat:1});return}
+  if(e.k==='b'){playTine(e.m,at,.14,e.d+.5);playPad(e.m,e.v,at,e.d);noteQ.push({t:at,beat:1,bp:SONGS[curSong].beat});if(FX.fw>.3)fwQ.push(at-1.1);return}
 }
 function sched(){
   if(!AC||AC.state!=='running'||songDone)return;
@@ -1373,7 +1394,7 @@ async function playSongNow(idx){
   if(!AC){initAudio();audioOn=true}
   else{
     if(AC.state!=='running')await AC.resume().catch(()=>{});
-    audioOn=true;noteQ.length=0;resetSongBus();
+    audioOn=true;noteQ.length=0;fwQ.length=0;resetSongBus();
     songStart=AC.currentTime+.12;evI=0;sched();
   }
   $('snd').classList.remove('off');$('snd').setAttribute('aria-pressed',true);
@@ -1384,7 +1405,7 @@ async function toggleSound(force){
   clearTimeout(stopTimer);
   if(!AC){initAudio();audioOn=true}
   else if(force||AC.state!=='running'||songDone){
-    if(songDone){playedCount=0;songDone=false;noteQ.length=0;resetSongBus();songStart=AC.currentTime+.15;evI=0}
+    if(songDone){playedCount=0;songDone=false;noteQ.length=0;fwQ.length=0;resetSongBus();songStart=AC.currentTime+.15;evI=0}
     await AC.resume().catch(()=>{});audioOn=true;sched();
   }
   else{await AC.suspend();audioOn=false}
