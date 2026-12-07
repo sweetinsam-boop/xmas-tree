@@ -135,8 +135,8 @@ body.night .ui,body.night .panel,body.night .hint,body.night .cap,body.night .sl
   </div>
   <h3>재생 순서</h3>
   <div class="chips" id="modeChips">
-    <button data-v="seq" class="on">순차</button>
-    <button data-v="rnd">랜덤</button>
+    <button data-v="seq">순차</button>
+    <button data-v="rnd" class="on">랜덤</button>
     <button data-v="one">1곡 반복</button>
   </div>
   <h3>음악 재생 횟수 <span class="stat" id="repStat"></span></h3>
@@ -1184,13 +1184,14 @@ const SONG_EV=SONGS.map(s=>{
 // 재생·타이머 설정 상태 (localStorage 저장)
 const STORE_KEY='xmas_tree_cfg_v1';
 let musicMin=0,musicEndAt=0; // 음악 재생 시간 제한(분), 끝나는 시각
-let playMode='seq',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
+let playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
 let nightMode='off';
 const VOL=.76,NVOL=.36;
 let animDurMin=0,animEndAt=0,panelOpen=false;
 try{
   const sv=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
-  if(['seq','rnd','one'].includes(sv.playMode))playMode=sv.playMode;
+  // pm:2가 없는 예전 저장값의 'seq'는 직접 고른 것이 아니라 당시 기본값이므로 새 기본값(랜덤)을 따른다
+  if(['seq','rnd','one'].includes(sv.playMode)&&(sv.pm===2||sv.playMode!=='seq'))playMode=sv.playMode;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
   if(['auto','0','1','2','3'].includes(sv.qMode)&&!/[?&]q=/.test(location.search))qMode=sv.qMode;
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
@@ -1208,7 +1209,7 @@ try{
     ok.push(...SHOWN.filter(i=>i>=known&&!ok.includes(i)));if(ok.length)playlist=ok}
 }catch(e){}
 if(!playlist.includes(curSong))curSong=playlist[0];
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode,known:SONGS.length}))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode,pm:2,known:SONGS.length}))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -1284,11 +1285,11 @@ function warmSong(i,first){
   if(!warmT)warmT=setTimeout(warmStep,80);
 }
 function warmStep(){warmT=0;const m=warmQ.shift();if(m==null)return;tineBuf(m);warmT=setTimeout(warmStep,QL<2?90:40)}
-function initAudio(){
+function initAudio(keep){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iOS 무음 스위치에서도 재생
   AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
   buildGraph();
-  if(playMode==='rnd'&&!rndBag.length){curSong=playlist[rnd()*playlist.length|0]}
+  if(!keep&&playMode==='rnd'&&!rndBag.length){curSong=playlist[rnd()*playlist.length|0]}
   songStart=AC.currentTime+.25;evI=0;playedCount=0;songDone=false;
   warmSong(curSong,1);playlist.forEach(i=>warmSong(i));
   syncPanel();
@@ -1391,7 +1392,7 @@ setInterval(()=>{
 async function playSongNow(idx){
   resumeScreen();restoreVolume();allFading=false;warmSong(idx,1);
   curSong=idx;playedCount=0;songDone=false;clearTimeout(stopTimer);saveCfg();
-  if(!AC){initAudio();audioOn=true}
+  if(!AC){initAudio(true);audioOn=true} // 직접 고른 곡은 랜덤 첫 곡으로 바꾸지 않는다
   else{
     if(AC.state!=='running')await AC.resume().catch(()=>{});
     audioOn=true;noteQ.length=0;fwQ.length=0;resetSongBus();
