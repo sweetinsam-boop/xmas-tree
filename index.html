@@ -62,6 +62,9 @@ body.nocursor{cursor:none}
 .tools{display:flex;gap:5px;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 .chips button{padding:5px 10px;font-size:12px;flex:1 1 auto;text-align:center}
+.chips.big button{padding:10px;font-size:13.5px}
+details{margin-top:12px}
+summary{cursor:pointer;font-size:12px;color:rgba(238,243,255,.72);padding:6px 0}
 .sleep{position:fixed;inset:0;display:grid;place-items:center;background:rgba(4,5,13,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:30;opacity:0;pointer-events:none;transition:opacity .8s;font-family:var(--f-ui);text-align:center;padding:24px}
 .sleep.show{opacity:1;pointer-events:auto}
 .sleep p{margin:0 0 18px;font-size:17px;color:var(--gold);letter-spacing:.04em}
@@ -74,12 +77,31 @@ body.nocursor{cursor:none}
 
 <canvas id="c" role="img" aria-label="반짝이는 크리스마스트리 애니메이션"></canvas>
 <div class="ui" id="ui">
+  <button id="play" aria-label="음악과 화면 모두 재생">▶</button>
   <button id="snd" class="off" aria-pressed="false" aria-label="캐럴 켜기/끄기">♪</button>
   <button id="night" aria-pressed="false" aria-label="로우라이트 모드 켜기/끄기">☾</button>
   <button id="cfg" aria-expanded="false" aria-label="재생 및 타이머 설정">⚙</button>
   <button id="fs" aria-label="전체 화면">⛶</button>
 </div>
 <aside class="panel" id="panel" aria-label="재생 및 타이머 설정">
+  <h3>전체 (음악 + 화면) <span class="stat" id="allStat"></span></h3>
+  <div class="chips big" id="allChips">
+    <button data-v="play">▶ 모두 재생</button>
+    <button data-v="pause">⏸ 모두 멈춤</button>
+  </div>
+  <h3>전체 타이머 <span class="stat" id="atStat"></span></h3>
+  <div class="chips" id="atChips">
+    <button data-v="0" class="on">무한</button>
+    <button data-v="15">15분</button>
+    <button data-v="30">30분</button>
+    <button data-v="60">1시간</button>
+    <button data-v="120">2시간</button>
+  </div>
+  <h3>회전목마 장면</h3>
+  <div class="chips" id="carChips">
+    <button data-v="mix" class="on">다른 장면과 번갈아</button>
+    <button data-v="only">계속 보기</button>
+  </div>
   <h3>재생목록 <span class="stat" id="songStat"></span><button class="edit" id="editList" aria-pressed="false">편집</button></h3>
   <div class="songs" id="songList"></div>
   <div class="tools chips" id="listTools" hidden>
@@ -100,6 +122,8 @@ body.nocursor{cursor:none}
     <button data-v="6">6곡</button>
     <button data-v="12">12곡</button>
   </div>
+  <details>
+  <summary>음악·화면 따로 타이머</summary>
   <h3>음악 재생 시간 <span class="stat" id="mtStat"></span></h3>
   <div class="chips" id="mtChips">
     <button data-v="0" class="on">무한</button>
@@ -107,12 +131,6 @@ body.nocursor{cursor:none}
     <button data-v="30">30분</button>
     <button data-v="60">1시간</button>
     <button data-v="120">2시간</button>
-  </div>
-  <h3>로우라이트 (심야용) <span class="stat" id="nightStat"></span></h3>
-  <div class="chips" id="nightChips">
-    <button data-v="off">끄기</button>
-    <button data-v="on">켜기</button>
-    <button data-v="auto">자동 22~7시</button>
   </div>
   <h3>트리 애니메이션 지속 <span class="stat" id="durStat"></span></h3>
   <div class="chips" id="durChips">
@@ -122,11 +140,18 @@ body.nocursor{cursor:none}
     <button data-v="60">1시간</button>
     <button data-v="120">2시간</button>
   </div>
+  </details>
+  <h3>로우라이트 (심야용) <span class="stat" id="nightStat"></span></h3>
+  <div class="chips" id="nightChips">
+    <button data-v="off">끄기</button>
+    <button data-v="on">켜기</button>
+    <button data-v="auto">자동 22~7시</button>
+  </div>
 </aside>
 <div class="sleep" id="sleep">
   <div>
-    <p>🌙 설정한 시간이 되어 트리가 쉬고 있습니다</p>
-    <button id="wake">✨ 트리 다시 켜기</button>
+    <p>🌙 설정한 시간이 되어 음악과 화면이 쉬고 있습니다</p>
+    <button id="wake">✨ 다시 켜기</button>
   </div>
 </div>
 <p class="cap" id="cap"></p>
@@ -206,6 +231,7 @@ function addRing(x,y,rad,ci){rX[rI]=x;rY[rI]=y;rM[rI]=rL[rI]=.78;rR[rI]=rad;rC[r
 
 // ---------- 장면(카메라·연출) ----------
 const SCENES=[
+  {g:0,  gs:0,lp:0,yaw:.05, pitch:.2,  dist:3.4, ty:.7, fx:'cr',car:1,dur:32}, // 회전목마 (첫 장면)
   {g:0,  gs:0,lp:0,yaw:.22, pitch:.12, dist:2.6, ty:.52},             // 정면 궤도
   {g:1,  gs:0,lp:1,yaw:-.16,pitch:-.24,dist:2.05,ty:.62},             // 아래서 올려다봄, 문자 트리
   {g:0,  gs:0,lp:2,yaw:.45, pitch:1.05,dist:2.5, ty:.42,burst:1},     // 위에서 내려다보며 흩어졌다 모임
@@ -218,15 +244,19 @@ const SCENES=[
   {g:0,  gs:0,lp:1,yaw:.16, pitch:.1,  dist:3.95,ty:.43,fx:'gl'},     // 스노우볼 속 트리
 ].filter(s=>!(RM&&s.burst));
 const SDUR=RM?32:24;
-let cur=SCENES[0],order=[],sceneT0=0;
+const CAR=SCENES[0];
+let cur=CAR,order=[],sceneT0=0,carMode='mix';
 function nextScene(T){
-  if(!order.length){order=SCENES.slice().sort(()=>rnd()-.5);if(order[0]===cur)order.push(order.shift())}
+  if(!order.length){ // 한 바퀴에 회전목마는 중간과 끝, 두 번
+    order=SCENES.filter(s=>s!==CAR).sort(()=>rnd()-.5);if(order[0]===cur)order.push(order.shift());
+    order.splice(order.length>>1,0,CAR);order.push(CAR);
+  }
   lpA=cur.lp;gsA=cur.gs;mixM=0;
-  cur=order.shift();sceneT0=T;burstStar=1;
+  cur=carMode==='only'?CAR:order.shift();sceneT0=T;burstStar=1;if(cur===CAR)carT=0;
   look=(look+1)%3;tmT=look===1?1:0;amT=look===2?1:0; // 장면마다 그래픽 → 문자 → ASCII 화면 순환
   palA=palB;palM=0;palB=rnd()<.3?0:1+(rnd()*5|0);
 }
-const cam={yaw:0,pitch:.12,dist:2.6,ty:.52,ys:.22};
+const cam={yaw:0,pitch:CAR.pitch,dist:CAR.dist,ty:CAR.ty,ys:CAR.yaw};
 let lpA=0,gsA=0,mixM=1,tmR=0; // 전구 패턴·문자 세트 교체 진행도, TM의 선형 진행도
 const camV={ys:0,pitch:0,dist:0,ty:0};
 // 임계 감쇠 스프링: 출발과 도착이 모두 부드럽다(지수 추종은 출발이 튄다)
@@ -269,7 +299,7 @@ function resize(){
   BG=cx.createLinearGradient(0,0,0,H);BG.addColorStop(0,'#02030a');BG.addColorStop(.55,'#0a0f2c');BG.addColorStop(1,'#1a1236');
   sampleText();
 }
-addEventListener('resize',resize);resize();
+addEventListener('resize',()=>{resize();redrawStill()});resize();
 
 // ---------- 음 이벤트에 반응 ----------
 let beatClock=0,beatN=0;
@@ -316,6 +346,7 @@ function drawGift(o,x,y,Z,d){
 }
 function drawItem(o){
   if(o.k==='c')drawChar(o);
+  else if(o.k==='r'){if(FX.cr>0)drawRider(o)}
   else if(o.k==='g'){proj(Math.cos(o.a)*o.r,0,Math.sin(o.a)*o.r);if(PZ>0)drawGift(o,PX,PY,PZ,depth(PZ))}
   else{place(o.a,o.r,o.y,o.h);proj(WX,WY,WZ);o.vis=PZ>0;if(PZ>0){o.sx=PX;o.sy=PY;drawBauble(o,PX,PY,PZ,depth(PZ))}}
 }
@@ -338,7 +369,7 @@ function drawStar(){
   if(burstStar){starP=Math.max(starP,.8);burst(x,y,18,null,.9);burstStar=0}
 }
 // ---------- 특별 장면: 불꽃놀이 마을(fw) · 오로라 유성우 캠프(au) · 스노우볼(gl) ----------
-const FX={fw:0,au:0,gl:0},FXR={fw:0,au:0,gl:0}; // 부드럽게 만든 값 / 선형 진행도
+const FX={fw:0,au:0,gl:0,cr:1},FXR={fw:0,au:0,gl:0,cr:1}; // 첫 장면이 회전목마라 처음부터 켜 둔다 // 부드럽게 만든 값 / 선형 진행도
 const GLOW=new Map(),glowC=c=>{let g=GLOW.get(c);if(!g)GLOW.set(c,g=glow(c));return g};
 // h<TM이면 문자, 아니면 빛점. 모든 특별 장면 입자가 그래픽↔문자 전환을 따른다
 function pt(h,ch,col,x,y,s,a){if(h<TM)spr(glyphC(ch,col),x,y,s*1.9,a);else spr(glowC(col),x,y,s*2,a)}
@@ -574,8 +605,8 @@ function stepParade(dt){
   for(const c of CHARS){c.a=parade+c.n/CHARS.length*TAU;c.r=.6-.14*FX.gl;c.p*=Math.exp(-dt*2.4)}
 }
 function drawChar(c){
-  proj(Math.cos(c.a)*c.r,0,Math.sin(c.a)*c.r);c.vis=PZ>0&&E<.5&&K<.5;if(PZ<0)return;
-  const A=Math.min(1,.35+depth(PZ)*.65)*(1-E)*(1-K*.92)*(c.gait==='float'?.72:1);if(A<.02)return;
+  proj(Math.cos(c.a)*c.r,0,Math.sin(c.a)*c.r);c.vis=PZ>0&&E<.5&&K<.5&&FX.cr<.5;if(PZ<0)return;
+  const A=Math.min(1,.35+depth(PZ)*.65)*(1-E)*(1-K*.92)*(1-FX.cr)*(c.gait==='float'?.72:1);if(A<.02)return;
   const k=FOC/PZ,hh=Math.min(H*.3,.19*k),ww=hh*c.w/c.h,t=T+c.n*1.7,g=c.gait,f=g==='run'||g==='scurry'?9:g==='hop'?5:6,st=Math.sin(t*f);
   const vx=-Math.sin(c.a)*rx+Math.cos(c.a)*rz; // 화면에서 걷는 방향
   let fl=Math.max(-1,Math.min(1,vx*5));if(Math.abs(fl)<.3)fl=fl<0?-.3:.3;if(g==='spin')fl=Math.cos(t*2.2)||.1;
@@ -595,7 +626,8 @@ function drawChar(c){
 }
 items.push(...CHARS);
 
-function drawReindeer(rx,ry,ph,rudolph){
+const DEER={far:'#1d2442',near:'rgba(195,212,245,.7)',body:'#232b4d',edge:'rgba(220,232,255,.5)'}; // 먼 하늘: 실루엣
+function drawReindeer(rx,ry,ph,rudolph,col=DEER){
   const f1=Math.sin(ph),f2=Math.sin(ph+1.3),b1=Math.sin(ph+PI),b2=Math.sin(ph+PI+1.3);
   cx.save();cx.translate(rx,ry);
   cx.strokeStyle='rgba(215,228,255,.55)';cx.fillStyle='#242c4f';cx.lineWidth=1.1;cx.lineCap='round';cx.lineJoin='round';
@@ -605,12 +637,12 @@ function drawReindeer(rx,ry,ph,rudolph){
     const k2=k1+Math.sin(a-.6*dir)*5*dir,ky2=ky1+4.5;
     cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(k1,ky1);cx.lineTo(k2,ky2);cx.stroke();
   };
-  cx.strokeStyle='#1d2442';cx.lineWidth=1.6;
+  cx.strokeStyle=col.far;cx.lineWidth=1.6;
   leg(6,2,f2,1);leg(-7,2,b2,-1);
-  cx.strokeStyle='rgba(195,212,245,.7)';cx.lineWidth=1.5;
+  cx.strokeStyle=col.near;cx.lineWidth=1.5;
   leg(7,2,f1,1);leg(-6,2,b1,-1);
   // 몸통·목·머리·꼬리 실루엣
-  cx.fillStyle='#232b4d';cx.strokeStyle='rgba(220,232,255,.5)';cx.lineWidth=.9;
+  cx.fillStyle=col.body;cx.strokeStyle=col.edge;cx.lineWidth=.9;
   cx.beginPath();
   cx.moveTo(-10,-1);cx.quadraticCurveTo(-13,-3,-11,-4); // 짧은 꼬리
   cx.quadraticCurveTo(-3,-5,5,-4);                      // 등
@@ -640,6 +672,51 @@ function drawReindeer(rx,ry,ph,rudolph){
   }
   cx.restore();
 }
+// 산타와 썰매 (먼 하늘 비행과 회전목마가 함께 쓴다)
+function drawSleigh(){
+  // 썰매 날 & 지지대
+  cx.strokeStyle='#ffd27a';cx.lineWidth=1.6;cx.lineCap='round';
+  cx.beginPath();cx.moveTo(-44,11);cx.lineTo(7,11);cx.quadraticCurveTo(16,11,15,3);cx.quadraticCurveTo(14,0,11,1);cx.stroke();
+  cx.lineWidth=1.2;cx.beginPath();cx.moveTo(-30,11);cx.lineTo(-30,5);cx.moveTo(-5,11);cx.lineTo(-5,5);cx.stroke();
+  // 선물 보따리
+  cx.fillStyle='#522a4e';cx.strokeStyle='rgba(255,215,150,.55)';cx.lineWidth=.9;
+  cx.beginPath();cx.ellipse(-28,-4,9,8,-.2,0,TAU);cx.fill();cx.stroke();
+  cx.fillStyle='#ffd27a';cx.fillRect(-31,-12,6,2);
+  // 산타클로스
+  cx.fillStyle='#c42840';cx.beginPath();cx.ellipse(-12,-3,6.5,7.5,0,0,TAU);cx.fill(); // 몸통
+  cx.fillStyle='#ffe4c4';cx.beginPath();cx.arc(-11,-12.5,3.3,0,TAU);cx.fill();         // 얼굴
+  cx.fillStyle='#f4f7ff';cx.beginPath();cx.ellipse(-9.5,-10,2.8,3.2,.2,0,TAU);cx.fill(); // 수염
+  const hatWag=Math.sin(T*6)*1.4;
+  cx.fillStyle='#d92b46';cx.beginPath();cx.moveTo(-14.5,-14);cx.quadraticCurveTo(-18,-19,-22,-15+hatWag);cx.lineTo(-9,-15);cx.closePath();cx.fill(); // 모자
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-22.5,-15+hatWag,1.8,0,TAU);cx.fill();     // 모자 방울
+  cx.strokeStyle='#c42840';cx.lineWidth=2.2;cx.beginPath();cx.moveTo(-10,-5);cx.lineTo(-3,-8);cx.stroke(); // 팔
+  // 썰매 본체
+  cx.fillStyle='#242b4e';cx.strokeStyle='#ffd27a';cx.lineWidth=1.2;
+  cx.beginPath();
+  cx.moveTo(-40,-10);cx.quadraticCurveTo(-36,5,-32,6);cx.lineTo(4,6);cx.quadraticCurveTo(10,5,11,-4);
+  cx.quadraticCurveTo(6,-4,3,0);cx.lineTo(-22,0);cx.quadraticCurveTo(-32,-2,-40,-10);
+  cx.closePath();cx.fill();cx.stroke();
+}
+function sleighGlyphs(a,dir){
+  // 썰매·선물·산타 문자
+  spr(glyphC('_','#ffd27a'),-32,8,14,a);spr(glyphC('_','#ffd27a'),-18,8,14,a);
+  spr(glyphC('_','#ffd27a'),-4,8,14,a);spr(glyphC('/','#ffd27a'),10,5,14,a);
+  spr(glyphC('#','#ff8fab'),-28,-4,13,a);
+  cx.save();cx.translate(-12,-4);if(dir<0)cx.scale(-1,1);spr(glyphC('S','#fff1d6'),0,0,14,a);cx.restore();
+  spr(glyphC('^','#ff4d6d'),-12,-14,13,a);
+}
+function deerGlyphs(x,y,ph,a,rudolph){
+  const step=Math.sin(ph)>0;
+  spr(glyphC('Y','#ffe0a3'),x+9,y-13,12,a);
+  spr(glyphC('=','#d8e2ff'),x,y-2,15,a);
+  spr(glyphC(step?'/':'\\','#c5d4ff'),x-5,y+6,11,a*.85);
+  spr(glyphC(step?'\\':'/','#c5d4ff'),x+5,y+6,11,a*.85);
+  if(rudolph){
+    const glowA=.75+.25*Math.sin(T*7);
+    spr(glyphC('●','#ff3b5c'),x+15,y-8,11,a);
+    spr(LGL[0],x+15,y-8,22+6*glowA,a*glowA);
+  }
+}
 function drawSanta(dt){
   // 별가루 꼬리 업데이트 및 그리기
   cx.globalCompositeOperation='lighter';
@@ -651,7 +728,7 @@ function drawSanta(dt){
     if(i%10<TM*10)spr(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_,a);
     else spr(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_,a);
   }
-  if(!santa.on){if(T>=santa.next)startSanta(T);return}
+  if(!santa.on){if(T>=santa.next&&!cur.car)startSanta(T);return}
   santa.t+=dt;
   const u=santa.t/santa.dur;
   if(u>=1){santa.on=0;santa.dir=-santa.dir;santa.next=T+(RM?24:11+rnd()*8);return}
@@ -684,28 +761,7 @@ function drawSanta(dt){
     cx.strokeStyle='rgba(255,220,150,.5)';cx.lineWidth=.9;cx.beginPath();
     for(let i=0;i<3;i++){cx.moveTo(-3,-8);cx.quadraticCurveTo((deerX[i]-3)*.5,deerY[i]+3,deerX[i]+9,deerY[i]-5)}
     cx.stroke();
-    // 썰매 날 & 지지대
-    cx.strokeStyle='#ffd27a';cx.lineWidth=1.6;cx.lineCap='round';
-    cx.beginPath();cx.moveTo(-44,11);cx.lineTo(7,11);cx.quadraticCurveTo(16,11,15,3);cx.quadraticCurveTo(14,0,11,1);cx.stroke();
-    cx.lineWidth=1.2;cx.beginPath();cx.moveTo(-30,11);cx.lineTo(-30,5);cx.moveTo(-5,11);cx.lineTo(-5,5);cx.stroke();
-    // 선물 보따리
-    cx.fillStyle='#522a4e';cx.strokeStyle='rgba(255,215,150,.55)';cx.lineWidth=.9;
-    cx.beginPath();cx.ellipse(-28,-4,9,8,-.2,0,TAU);cx.fill();cx.stroke();
-    cx.fillStyle='#ffd27a';cx.fillRect(-31,-12,6,2);
-    // 산타클로스
-    cx.fillStyle='#c42840';cx.beginPath();cx.ellipse(-12,-3,6.5,7.5,0,0,TAU);cx.fill(); // 몸통
-    cx.fillStyle='#ffe4c4';cx.beginPath();cx.arc(-11,-12.5,3.3,0,TAU);cx.fill();         // 얼굴
-    cx.fillStyle='#f4f7ff';cx.beginPath();cx.ellipse(-9.5,-10,2.8,3.2,.2,0,TAU);cx.fill(); // 수염
-    const hatWag=Math.sin(T*6)*1.4;
-    cx.fillStyle='#d92b46';cx.beginPath();cx.moveTo(-14.5,-14);cx.quadraticCurveTo(-18,-19,-22,-15+hatWag);cx.lineTo(-9,-15);cx.closePath();cx.fill(); // 모자
-    cx.fillStyle='#fff';cx.beginPath();cx.arc(-22.5,-15+hatWag,1.8,0,TAU);cx.fill();     // 모자 방울
-    cx.strokeStyle='#c42840';cx.lineWidth=2.2;cx.beginPath();cx.moveTo(-10,-5);cx.lineTo(-3,-8);cx.stroke(); // 팔
-    // 썰매 본체
-    cx.fillStyle='#242b4e';cx.strokeStyle='#ffd27a';cx.lineWidth=1.2;
-    cx.beginPath();
-    cx.moveTo(-40,-10);cx.quadraticCurveTo(-36,5,-32,6);cx.lineTo(4,6);cx.quadraticCurveTo(10,5,11,-4);
-    cx.quadraticCurveTo(6,-4,3,0);cx.lineTo(-22,0);cx.quadraticCurveTo(-32,-2,-40,-10);
-    cx.closePath();cx.fill();cx.stroke();
+    drawSleigh();
     // 순록 3마리 (맨 앞이 루돌프)
     for(let i=0;i<3;i++)drawReindeer(deerX[i],deerY[i],T*7.5-i*1.15,i===2);
     cx.restore();
@@ -715,29 +771,93 @@ function drawSanta(dt){
     cx.save();cx.translate(x,y);if(dir<0)cx.scale(-1,1);cx.rotate(ang);cx.scale(sc,sc);
     cx.globalCompositeOperation='lighter';
     const a=fade*TM*.95;
-    // 썰매·선물·산타 문자
-    spr(glyphC('_','#ffd27a'),-32,8,14,a);spr(glyphC('_','#ffd27a'),-18,8,14,a);
-    spr(glyphC('_','#ffd27a'),-4,8,14,a);spr(glyphC('/','#ffd27a'),10,5,14,a);
-    spr(glyphC('#','#ff8fab'),-28,-4,13,a);
-    cx.save();cx.translate(-12,-4);if(dir<0)cx.scale(-1,1);spr(glyphC('S','#fff1d6'),0,0,14,a);cx.restore();
-    spr(glyphC('^','#ff4d6d'),-12,-14,13,a);
+    sleighGlyphs(a,dir);
     // 고삐
     spr(glyphC('~','#ffd27a'),12,-5,12,a*.8);spr(glyphC('~','#ffd27a'),22,-5,12,a*.8);
     // 순록 3마리 문자
-    for(let i=0;i<3;i++){
-      const rx=deerX[i],ry=deerY[i],ph=T*7.5-i*1.15,step=Math.sin(ph)>0;
-      spr(glyphC('Y','#ffe0a3'),rx+9,ry-13,12,a);
-      spr(glyphC('=','#d8e2ff'),rx,ry-2,15,a);
-      spr(glyphC(step?'/':'\\','#c5d4ff'),rx-5,ry+6,11,a*.85);
-      spr(glyphC(step?'\\':'/','#c5d4ff'),rx+5,ry+6,11,a*.85);
-      if(i===2){
-        const glowA=.75+.25*Math.sin(T*7);
-        spr(glyphC('●','#ff3b5c'),rx+15,ry-8,11,a);
-        spr(LGL[0],rx+15,ry-8,22+6*glowA,a*glowA);
-      }
-    }
+    for(let i=0;i<3;i++)deerGlyphs(deerX[i],deerY[i],T*7.5-i*1.15,a,i===2);
     cx.restore();
   }
+  cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+}
+
+// ---------- 회전목마: 트리 둘레를 돌던 루돌프·순록·산타 썰매가 차례로 하늘로 날아간다 ----------
+// 장면 시간(초): 0~3 등장 → 3~17 점점 빠르게 회전 → 17부터 한 마리씩 떠올라 → 하늘 저편으로 → 약 29초에 모두 사라짐
+const CR=.82,CRO=CR+.1,ROOF=1.25,APEX=1.55,LIFT0=17,LIFT_GAP=.55;
+const DEER_N={far:'#6b4327',near:'#b9804f',body:'#9a6236',edge:'#ffe3bd'},DEER_R={far:'#7a4a26',near:'#d29a62',body:'#bd7a42',edge:'#fff0d4'};
+const RIDERS=[0,.125,.25,.375,.5,.625,.79].map((off,i)=>({k:'r',n:i,off:off*TAU,a:0,r:CR,y:0,lift:0,away:0,al:0,vis:0,sx:0,sy:0,ss:0,emit:0,p:0,
+  name:i===0?'루돌프':i===6?'산타 썰매':'순록'}));
+let carT=0,carA=0;
+const carDist=()=>Math.max(CAR.dist,(CRO+.05)*FOC/(W*.5));
+function stepCarousel(dt){
+  if(FX.cr<=0)return;
+  carT=cur===CAR?T-sceneT0:carT+dt; // 느린 기기에서도 장면 시간과 어긋나지 않게
+  carA+=dt*(RM?.2:.34+.55*sm((carT-5)/13));
+  for(const o of RIDERS){
+    const t=carT-LIFT0-o.n*LIFT_GAP;
+    o.lift=sm(t/5);o.away=sm((t-4.2)/4.3);
+    o.a=carA-o.off;o.r=CR+.12*o.lift;
+    o.y=.05+(1-o.lift)*.07*(.5+.5*Math.sin(T*3.2+o.n*PI))+o.lift*.95; // 목마처럼 번갈아 오르내리다 떠오른다
+    o.al=FX.cr*sm((carT-o.n*.22)/1.2)*(1-o.away**3);
+    o.p*=Math.exp(-dt*2.4);o.dt=dt;
+  }
+}
+function drawRider(o){
+  proj(Math.cos(o.a)*o.r,o.y,Math.sin(o.a)*o.r);o.vis=0;if(PZ<0)return;
+  let x=PX,y=PY;const k=FOC/PZ,shown=Math.min(1,.45+depth(PZ)*.55)*(1-K);
+  if(o.lift<1&&o.al+o.away>0){ // 기둥: 떠오르면서 사라진다
+    const pa=FX.cr*sm((carT-o.n*.22)/1.2)*(1-o.lift)*shown;
+    if(pa>.01){proj(Math.cos(o.a)*CR,0,Math.sin(o.a)*CR);const bx=PX,by=PY,b=PZ>0;proj(Math.cos(o.a)*CR,ROOF,Math.sin(o.a)*CR);
+      if(b&&PZ>0){cx.globalCompositeOperation='source-over';cx.globalAlpha=pa*.5;cx.strokeStyle='#ffd27a';cx.lineWidth=Math.max(1,k*.006);cx.beginPath();cx.moveTo(bx,by);cx.lineTo(PX,PY);cx.stroke()}}
+  }
+  const A=o.al*shown;if(A<.02)return;
+  const vx=-Math.sin(o.a)*rx+Math.cos(o.a)*rz; // 화면에서 달리는 방향
+  let fl=Math.max(-1,Math.min(1,vx*3.5));if(Math.abs(fl)<.35)fl=fl<0?-.35:.35;
+  // 하늘로: 화면 위 한 점으로 줄줄이 빨려 들 듯 멀어진다
+  const w=o.away;
+  if(w>0){const tx=W*.8,ty=H*.04;x+=(tx-x)*w;y+=(ty-y)*w-Math.sin(w*PI)*H*.12;fl=fl*(1-w)+w}
+  const sleigh=o.n===6,s=Math.min(H*.26,k*.21)/32*(1-.82*w)*(1+o.p*.25);
+  const tilt=-.38*o.lift*(1-w*.5)+Math.sin(T*3.2+o.n*PI+1)*.05*(1-o.lift),ph=T*(o.lift>0?11:7)-o.n*1.15;
+  o.vis=A>.3&&w<.6;o.sx=x;o.sy=y-12*s;o.ss=32*s;
+  cx.save();cx.translate(x,y);cx.scale(fl*s,s);cx.rotate(tilt);cx.translate(sleigh?14:0,sleigh?-11:-12);
+  if(TM<.99){cx.globalCompositeOperation='source-over';cx.globalAlpha=A*(1-TM);
+    if(sleigh)drawSleigh();else drawReindeer(0,0,ph,o.n===0,o.n===0?DEER_R:DEER_N)}
+  if(TM>.01){cx.globalCompositeOperation='lighter';
+    if(sleigh)sleighGlyphs(A*TM,fl<0?-1:1);else deerGlyphs(0,0,ph,A*TM,o.n===0)}
+  cx.restore();
+  if(o.lift>.05){ // 날아오를 때의 별가루 꼬리
+    o.emit+=o.dt*(RM?6:16)*o.lift;
+    while(o.emit>=1){o.emit--;addStardust(x-fl*14*s,y-8*s+(rnd()-.5)*8*s,-fl*(10+rnd()*16),(rnd()-.3)*16,rnd()<.4?1:0)}
+  }
+  cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+}
+// 바닥 원판과 지붕. front: 트리 앞쪽 절반인지. 지붕은 날아오를 때 걷혀 하늘이 열린다
+function drawCarousel(front){
+  const f=FX.cr*(1-K);if(f<.01)return;
+  const roof=f*(1-.85*sm((carT-LIFT0+1)/3)),N_=36;
+  const seg=(i,r,y)=>{const a=i/N_*TAU+carA*.5;proj(Math.cos(a)*r,y,Math.sin(a)*r);return[PX,PY,PZ,((Math.cos(a)*r-CX)*fx+(Math.sin(a)*r-CZ)*fz+(y-CY)*fy)<=cam.dist-(y-cam.ty)*fy]};
+  const isFront=i=>{const a=(i+.5)/N_*TAU+carA*.5;return Math.cos(a)*CX+Math.sin(a)*CZ>0};
+  proj(0,APEX,0);const ax=PX,ay=PY,az=PZ;
+  cx.lineCap='round';
+  for(let i=0;i<N_;i++){
+    if(isFront(i)!==front)continue;
+    for(const[y,al]of[[0,f],[ROOF,roof]]){
+      const p=seg(i,CRO,y),q=seg(i+1,CRO,y);if(p[2]<0||q[2]<0||al<.02)continue;
+      cx.globalCompositeOperation='source-over';
+      cx.globalAlpha=al*(front?.8:.45);cx.strokeStyle='#ffd27a';cx.lineWidth=Math.max(1,FOC/p[2]*.007);
+      cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.stroke();
+      if(y&&az>0){ // 지붕 천: 빨강·크림 줄무늬와 물결 장식
+        cx.globalAlpha=al*(front?.2:.14);cx.fillStyle=i%6<3?'#e5304a':'#fff1d6';
+        cx.beginPath();cx.moveTo(ax,ay);cx.lineTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.fill();
+        cx.globalAlpha=al*(front?.75:.4);cx.fillStyle=i%2?'#c42840':'#fff1d6';
+        cx.beginPath();cx.moveTo(p[0],p[1]);cx.quadraticCurveTo((p[0]+q[0])/2,(p[1]+q[1])/2+FOC/p[2]*.07,q[0],q[1]);cx.fill();
+      }
+      cx.globalCompositeOperation='lighter';
+      const c=(i+Math.floor(T*4))%6,sz=Math.min(34,FOC/p[2]*.04),b=al*(front?.95:.55)*((i+Math.floor(T*3))%3?.55:1);
+      if(i/N_<TM)spr(glyphC('●',LC[c]),p[0],p[1],sz,b);else spr(LGL[c],p[0],p[1],sz,b);
+    }
+  }
+  if(!front&&az>0&&roof>.02){cx.globalCompositeOperation='lighter';spr(FLARE,ax,ay,FOC/az*.13,roof*.8)}
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
 }
 
@@ -749,16 +869,18 @@ function lightB(p,i,tn){
   return (Math.floor(T*2.4)+i)%3===0?1:.18;
 }
 const lightC=(p,i,tn)=>p===2?(lC[i]+Math.floor(T*1.6+tn*5))%6:lC[i];
-let animStopped=false,animRaf=0;
+items.push(...RIDERS);
+let animStopped=false,animRaf=0,paused=false,pausedAt=0,tOff=0; // tOff: 멈춰 있던 시간(ms)은 장면 시계에서 뺀다
 function frame(now){
   if(animStopped)return;
-  T=now/1000;const dt=Math.min(.05,Math.max(0,T-lt||.016));lt=T;
-  if(!sceneT0)sceneT0=T;
-  if(T-sceneT0>SDUR)nextScene(T);
-  const u=(T-sceneT0)/SDUR,sl=RM?.4:1;
+  T=(now-tOff)/1000;const dt=Math.min(.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
+  if(!sceneT0){sceneT0=T;cam.dist=carDist()}
+  if(T-sceneT0>(cur.dur||SDUR))nextScene(T);
+  const u=(T-sceneT0)/(cur.dur||SDUR),sl=RM?.4:1;
   damp('ys',cur.yaw*sl,2.6,dt);cam.yaw+=cam.ys*dt;
   damp('pitch',cur.pitch+Math.sin(T*.13)*.07,2.8,dt);
-  damp('dist',cur.dist+Math.sin(T*.09)*.12,2.8,dt);
+  // 세로로 좁은 화면에서는 회전목마 전체가 들어오도록 물러난다
+  damp('dist',(cur.car?carDist():cur.dist)+Math.sin(T*.09)*.12,2.8,dt);
   damp('ty',cur.ty,2.8,dt);
   G+=(cur.g-G)*(1-Math.exp(-dt*.7));LP=cur.lp;palM=Math.min(1,palM+dt/6);mixM=Math.min(1,mixM+dt/3.5);
   const ramp=(v,to,sec)=>v+Math.sign(to-v)*Math.min(Math.abs(to-v),dt/sec);
@@ -788,9 +910,10 @@ function frame(now){
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
   for(let i=0;i<N.gr;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)spr(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else spr(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
-  stepParade(dt);
+  stepParade(dt);stepCarousel(dt);
   for(const o of items){const ox=Math.cos(o.a)*o.r,oz=Math.sin(o.a)*o.r;o.z=(ox-CX)*fx+(o.y-CY)*fy+(oz-CZ)*fz}
   items.sort((a,b)=>b.z-a.z);
+  drawCarousel(false);
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z>cam.dist)drawItem(o);
 
@@ -826,6 +949,7 @@ function frame(now){
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   drawStar();
+  drawCarousel(true);
   if(FX.au>.01)drawCamp(FX.au);
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
@@ -868,7 +992,7 @@ function frame(now){
   // 로우라이트: 화면 전체를 어두운 호박색으로 곱해 밝기와 푸른빛을 함께 낮춘다
   if(NL>.003){cx.globalAlpha=1;cx.globalCompositeOperation='multiply';cx.fillStyle=`rgb(${255-147*NL|0},${255-181*NL|0},${255-207*NL|0})`;cx.fillRect(0,0,W,H)}
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
-  if(!animStopped)animRaf=requestAnimationFrame(frame);
+  if(!animStopped&&!paused)animRaf=requestAnimationFrame(frame);
 }
 animRaf=requestAnimationFrame(frame);
 
@@ -1003,6 +1127,7 @@ try{
   const sv=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
   if(['seq','rnd','one'].includes(sv.playMode))playMode=sv.playMode;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
+  if(['mix','only'].includes(sv.carMode))carMode=sv.carMode;
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
   if([0,1,3,6,12].includes(sv.maxPlays))maxPlays=sv.maxPlays;
   if(Number.isInteger(sv.curSong)&&sv.curSong>=0&&sv.curSong<SONGS.length)curSong=sv.curSong;
@@ -1018,7 +1143,7 @@ try{
     ok.push(...SHOWN.filter(i=>i>=known&&!ok.includes(i)));if(ok.length)playlist=ok}
 }catch(e){}
 if(!playlist.includes(curSong))curSong=playlist[0];
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,playlist,musicMin,known:SONGS.length}))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,playlist,musicMin,carMode,known:SONGS.length}))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -1188,6 +1313,7 @@ setInterval(()=>{
   stopTimer=setTimeout(async()=>{await endMusic('♪ 설정한 시간이 되어 음악을 멈췄습니다');g.cancelScheduledValues(0);g.value=nightOn?NVOL:VOL},4200);
 },1000);
 async function playSongNow(idx){
+  resumeScreen();restoreVolume();allFading=false;
   curSong=idx;playedCount=0;songDone=false;clearTimeout(stopTimer);saveCfg();
   if(!AC){initAudio();audioOn=true}
   else{
@@ -1215,26 +1341,87 @@ async function toggleSound(force){
 
 // ---------- 화면 유지·설정 패널·슬립 타이머 ----------
 let wl=null;
-async function lock(){try{if(!animStopped&&'wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+async function lock(){try{if(!animStopped&&!paused&&'wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 async function unlock(){try{if(wl){await wl.release();wl=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!animStopped)lock()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
 
-function sleepTree(){
-  animStopped=true;cancelAnimationFrame(animRaf);
-  clearTimeout(stopTimer);
+// ---------- 전체 조작: 음악과 화면을 한 번에 재생·멈춤·타이머 ----------
+let allMin=0,allEndAt=0,allLeft=0,musicLeft=0,animLeft=0,allFading=false,musicBeforeSleep=false;
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+const redrawStill=()=>{if(paused&&!animStopped)frame(pausedAt)};
+function restoreVolume(){if(AC&&master){master.gain.cancelScheduledValues(0);master.gain.value=nightOn?NVOL:VOL}}
+function musicOff(){
   if(AC&&AC.state==='running')AC.suspend().catch(()=>{});
   audioOn=false;$('snd').classList.add('off');$('snd').setAttribute('aria-pressed',false);
+}
+// 화면만 다시 돌리고, 멈춘 동안 타이머들이 흐르지 않았던 것처럼 남은 시간을 되살린다
+function resumeScreen(){
+  if(!paused)return;
+  paused=false;tOff+=performance.now()-pausedAt;
+  const now=Date.now();
+  if(allLeft)allEndAt=now+allLeft;
+  if(musicLeft)musicEndAt=now+musicLeft;
+  if(animLeft)animEndAt=now+animLeft;
+  allLeft=musicLeft=animLeft=0;
+  lock();animRaf=requestAnimationFrame(frame);syncPanel();
+}
+function pauseAll(){
+  if(paused||animStopped)return;
+  paused=true;pausedAt=performance.now();cancelAnimationFrame(animRaf);
+  const now=Date.now(),left=end=>end?Math.max(1,end-now):0;
+  allLeft=left(allEndAt);musicLeft=left(musicEndAt);animLeft=left(animEndAt);
+  allEndAt=musicEndAt=animEndAt=0;
+  clearTimeout(stopTimer);allFading=false;
+  musicOff();unlock();syncPanel();
+}
+async function playAll(){
+  if(animStopped){wakeTree();return}
+  resumeScreen();
+  if(allMin&&!allEndAt)allEndAt=Date.now()+allMin*60000;
+  restoreVolume();
+  await toggleSound(true);
+}
+function setAllTimer(min){
+  allMin=min;allLeft=0;allEndAt=0;
+  // 전체 타이머를 고르면 따로 걸어 둔 타이머는 해제해 하나만 남긴다
+  musicMin=0;musicEndAt=musicLeft=0;animDurMin=0;animEndAt=animLeft=0;saveCfg();
+  if(allFading){allFading=false;clearTimeout(stopTimer);restoreVolume()}
+  if(min){if(paused)allLeft=min*60000;else allEndAt=Date.now()+min*60000}
+  syncPanel();
+}
+function sleepTree(){
+  musicBeforeSleep=audioOn;
+  animStopped=true;paused=false;cancelAnimationFrame(animRaf);
+  clearTimeout(stopTimer);allFading=false;
+  allEndAt=allLeft=musicLeft=animLeft=0;
+  musicOff();
   unlock();setPanel(false);
   $('sleep').classList.add('show');syncPanel();
 }
 function wakeTree(){
   $('sleep').classList.remove('show');
-  animStopped=false;lt=performance.now()/1000;
+  animStopped=false;lt=(performance.now()-tOff)/1000;
   if(animDurMin>0)animEndAt=Date.now()+animDurMin*60000;
-  lock();animRaf=requestAnimationFrame(frame);syncPanel();
+  if(allMin>0)allEndAt=Date.now()+allMin*60000;
+  restoreVolume();
+  lock();animRaf=requestAnimationFrame(frame);
+  if(musicBeforeSleep){songDone=false;musicEndAt=0;toggleSound(true)}
+  syncPanel();
 }
+// 전체 타이머: 끝나면 음악을 4초 동안 줄인 뒤 음악과 화면을 함께 쉬게 한다
+setInterval(()=>{
+  if(!allEndAt||animStopped||allFading)return;
+  if(Date.now()<allEndAt){if(panelOpen)syncPanel();return}
+  if(!audioOn){sleepTree();return}
+  allFading=true;
+  const g=master.gain,now=AC.currentTime;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(.0001,now+4);
+  clearTimeout(stopTimer);
+  stopTimer=setTimeout(()=>{sleepTree();restoreVolume()},4200);
+},1000);
 function setAnimDur(min){
-  animDurMin=min;animEndAt=min>0?Date.now()+min*60000:0;syncPanel();
+  animDurMin=min;animLeft=0;animEndAt=min>0?Date.now()+min*60000:0;
+  if(paused){animLeft=min*60000;animEndAt=0}
+  syncPanel();
 }
 setInterval(()=>{
   if(animStopped||!animEndAt)return;
@@ -1288,6 +1475,13 @@ function moveSong(i,d){
 }
 function setEditing(on){editing=on;$('editList').textContent=on?'완료':'편집';$('editList').setAttribute('aria-pressed',on);$('listTools').hidden=!on;renderList();syncPanel()}
 function syncPanel(){
+  // 아직 한 번도 소리를 켜지 않았거나 멈춘 상태면 ▶, 그 밖에는 ⏸
+  const canPlay=paused||!AC,pb=$('play');
+  pb.textContent=canPlay?'▶':'⏸';pb.setAttribute('aria-label',canPlay?'음악과 화면 모두 재생':'음악과 화면 모두 멈춤');
+  $('allStat').textContent=paused?'멈춤':audioOn?'음악·화면 재생 중':'화면만 재생 중';
+  [...$('atChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===allMin));
+  [...$('carChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===carMode));
+  $('atStat').textContent=!allMin?'계속':allEndAt?`${mmss(allEndAt-Date.now())} 남음`:allLeft?`${mmss(allLeft)} 남음 (멈춤)`:'종료됨';
   const list=$('songList');
   if(!list.children.length)renderList();
   for(const b of list.querySelectorAll('[data-i]'))b.classList.toggle('on',+b.dataset.i===curSong);
@@ -1296,27 +1490,33 @@ function syncPanel(){
   [...$('repChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===maxPlays));
   [...$('mtChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===musicMin));
   if(musicEndAt&&audioOn){const rem=Math.max(0,Math.ceil((musicEndAt-Date.now())/1000));$('mtStat').textContent=`${String(rem/60|0).padStart(2,'0')}:${String(rem%60).padStart(2,'0')} 남음`}
-  else $('mtStat').textContent=musicMin>0?'켜면 시작':'계속 재생';
+  else $('mtStat').textContent=musicLeft?`${mmss(musicLeft)} 남음 (멈춤)`:musicMin>0?'켜면 시작':'계속 재생';
   $('repStat').textContent=maxPlays>0?(songDone?'완료':`${Math.max(0,maxPlays-playedCount)}곡 남음`):'무한';
   [...$('durChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===animDurMin));
   if(animDurMin>0&&animEndAt&&!animStopped){
     const rem=Math.max(0,Math.ceil((animEndAt-Date.now())/1000));
     const mm=String(rem/60|0).padStart(2,'0'),ss=String(rem%60).padStart(2,'0');
     $('durStat').textContent=`${mm}:${ss} 남음`;
-  }else $('durStat').textContent=animDurMin>0?'종료됨':'계속 켜두기';
+  }else $('durStat').textContent=animLeft?`${mmss(animLeft)} 남음 (멈춤)`:animDurMin>0?'종료됨':'계속 켜두기';
 }
 
 $('panel').addEventListener('pointerdown',e=>e.stopPropagation());
 $('cfg').onclick=e=>{e.stopPropagation();setPanel(!panelOpen)};
 $('modeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();playMode=b.dataset.v;rndBag=[];saveCfg();syncPanel()};
-$('mtChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();musicMin=+b.dataset.v;armMusicTimer();if(!audioOn)musicEndAt=0;saveCfg();syncPanel()};
+$('mtChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();musicMin=+b.dataset.v;musicLeft=0;armMusicTimer();if(!audioOn)musicEndAt=0;saveCfg();syncPanel()};
 $('repChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();maxPlays=+b.dataset.v;playedCount=0;songDone=false;clearTimeout(stopTimer);saveCfg();syncPanel()};
 $('durChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setAnimDur(+b.dataset.v)};
 $('editList').onclick=e=>{e.stopPropagation();setEditing(!editing)};
 $('listTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
   const all=SHOWN;playlist=b.dataset.v==='reset'?all:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
-$('nightChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setNight(b.dataset.v)};
-$('night').onclick=e=>{e.stopPropagation();setNight(nightOn?'off':'on')};
+$('nightChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setNight(b.dataset.v);redrawStill()};
+$('night').onclick=e=>{e.stopPropagation();setNight(nightOn?'off':'on');redrawStill()};
+$('play').onclick=e=>{e.stopPropagation();paused||!AC?playAll():pauseAll()};
+$('allChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();b.dataset.v==='play'?playAll():pauseAll()};
+$('atChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setAllTimer(+b.dataset.v)};
+$('carChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();carMode=b.dataset.v;saveCfg();
+  if(carMode==='only'&&cur!==CAR)nextScene(T);syncPanel()};
+addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.target.closest?.('button,summary'))return;e.preventDefault();paused||!AC?playAll():pauseAll();showUI()});
 $('wake').onclick=e=>{e.stopPropagation();wakeTree()};
 $('hint').onclick=e=>{e.stopPropagation();toggleSound(true)};
 $('snd').onclick=e=>{e.stopPropagation();toggleSound()};
@@ -1351,6 +1551,9 @@ function onTap(x,y){
     for(let k=0;k<18;k++){const a=rnd()*TAU,v=(25+rnd()*65)*SC_;addStardust(x,y,Math.cos(a)*v,Math.sin(a)*v-20*SC_,k%2)}
     burst(x,y,24,1,.95);addRing(x,y,105*SC_,0);playChime(1,1);return;
   }
+  // 회전목마의 루돌프·순록·썰매 클릭
+  const rider=RIDERS.find(o=>FX.cr>.5&&o.vis&&Math.hypot(x-o.sx,y-o.sy)<Math.max(24,o.ss*.6));
+  if(rider){rider.p=1;showCap(rider.name);burst(rider.sx,rider.sy,18,null,.7);addRing(rider.sx,rider.sy,70*SC_,1);playChime(1,1);return}
   // 동화 인물 클릭 → 폴짝 뛰며 이름 표시
   let who=null,wz=1e9;
   for(const c of CHARS)if(c.vis&&c.z<wz&&Math.abs(x-c.sx)<Math.max(22,c.ss*.36)&&Math.abs(y-c.sy)<Math.max(26,c.ss*.55)){who=c;wz=c.z}
@@ -1369,7 +1572,7 @@ function onTap(x,y){
   if(!santa.on&&y<H*.36){startSanta(T);playChime(1,1)}
   else playChime(0,0);
 }
-cv.addEventListener('pointerdown',e=>{if(panelOpen){setPanel(false);return}if(!AC)toggleSound(true);showUI();onTap(e.clientX,e.clientY)});
+cv.addEventListener('pointerdown',e=>{if(panelOpen){setPanel(false);return}if(paused){showUI();return}if(!AC)toggleSound(true);showUI();onTap(e.clientX,e.clientY)});
 console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
 applyNight();if(nightOn)nlR=1; // 저장된 로우라이트는 첫 화면부터 어둡게
 addEventListener('pointermove',showUI);syncPanel();showUI();lock();
