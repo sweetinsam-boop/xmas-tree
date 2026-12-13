@@ -201,17 +201,17 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- 화질 단계: 스마트 모니터·TV처럼 그래픽 성능이 낮은 기기에서도 끊기지 않게 ----------
 // 느린 기기에서 가장 큰 부담은 화면을 칠하는 픽셀 수라서, 그리는 해상도를 먼저 낮추고 입자 수와 초당 장면 수를 함께 줄인다.
 // 자동이면 기기 정보로 시작 단계를 고르고, 실제로 그린 프레임 간격을 3초씩 재서 단계를 오르내린다.
-const QSET=[ // rs: 그리는 해상도 배율 상한(화면에는 늘려 보여 준다), p: 입자 비율, fps: 목표 초당 장면 수, ascii: 문자 격자 화면 사용
-  {name:'최저',rs:.5,p:.3,fps:30,ascii:0},
-  {name:'낮음',rs:.7,p:.5,fps:30,ascii:0}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
-  {name:'보통',rs:1,p:.75,fps:60,ascii:1},
-  {name:'높음',rs:2,p:1,fps:60,ascii:1}];
+const QSET=[ // rs: 그리는 해상도 배율 상한, px: 한 프레임에 그리는 화면 픽셀 수 상한(큰 모니터에서 해상도를 자동으로 낮춘다), p: 입자 비율, fps: 목표 초당 장면 수, ascii: 문자 격자 화면 사용
+  {name:'최저',rs:.5,p:.25,px:4e5,fps:30,ascii:0},
+  {name:'낮음',rs:.7,p:.4,px:8e5,fps:30,ascii:0}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
+  {name:'보통',rs:.85,p:.45,px:1e6,fps:60,ascii:1},
+  {name:'높음',rs:1.25,p:.6,px:1.5e6,fps:60,ascii:1}];
 const TV=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|CrKey|AFT[A-Z]|Android TV|GoogleTV|VIDAA/i.test(navigator.userAgent);
 const CORES=navigator.hardwareConcurrency||4,MEM=navigator.deviceMemory||4;
 const QAUTO=TV||CORES<=2||MEM<=2?1:coarse||CORES<=4||MEM<=4?2:3; // 자동일 때 시작 단계
 let qMode='auto',QL=QAUTO,QS=QSET[QL],Q=QS.p,QZ=1,qCeil=3;
 {const v=/[?&]q=([0-3])/.exec(location.search);if(v){qMode=v[1];QL=+v[1];QS=QSET[QL];Q=QS.p}} // 시험용: 주소 뒤에 ?q=0~3
-const N=coarse?{f:1400,g:240,l:72,b:20,s:420,gr:260}:{f:2600,g:420,l:110,b:30,s:850,gr:480};
+const N=coarse?{f:1400,g:240,l:72,b:20,s:420,gr:260}:{f:2600,g:300,l:110,b:30,s:480,gr:340};
 
 // ---------- 색과 스프라이트 ----------
 // ---------- 디자인 토큰: 화면 UI(CSS 변수)와 같은 이름·같은 색. 빛·장식·불꽃·인물이 모두 이 색에서 나온다 ----------
@@ -362,7 +362,7 @@ function sampleText(){
 }
 // DPR = 실제로 그리는 해상도 배율. 화질 단계에 따라 1보다 작아질 수 있고, CSS가 화면 크기로 늘려 보여 준다
 function applyRes(){
-  DPR=Math.min(devicePixelRatio||1,coarse?1.75:2,QS.rs);
+  DPR=Math.max(.3,Math.min(devicePixelRatio||1,coarse?1.75:2,QS.rs,Math.sqrt(QS.px/(W*H))));
   cv.width=W*DPR|0;cv.height=H*DPR|0;cx.setTransform(DPR,0,0,DPR,0,0);
 }
 function resize(){
@@ -638,13 +638,13 @@ function globeGlass(f){
   cx.globalAlpha=f*.4;cx.strokeStyle='#fff';cx.lineCap='round';cx.lineWidth=r*.022;cx.beginPath();cx.arc(x,y,r*.88,PI*1.1,PI*1.36);cx.stroke();cx.lineWidth=r*.012;cx.beginPath();cx.arc(x,y,r*.9,PI*1.4,PI*1.45);cx.stroke();cx.restore();
 }
 // ---------- 화면 전체를 문자 격자로 다시 찍는 세 번째 화면(ASCII) ----------
-const RAMP=' .:-=+*#%@';let AM=0,amT=0,aN=0,aN_w=0,aN_h=0;
+const RAMP=' .:-=+*#%@';let AM=0,amT=0,aLast=0,aN_w=0,aN_h=0;
 const aV=document.createElement('canvas'),aW=aV.getContext('2d'); // 칸별 덮개
 const aS=document.createElement('canvas'),aG=aS.getContext('2d',{willReadFrequently:true}),aMk=document.createElement('canvas'),aM=aMk.getContext('2d');
 function drawAscii(){
   if(AM<.01)return;
-  const fs=Math.max(8,Math.min(W,H)/(coarse||QL<2?60:88)),q=Math.min(DPR,1.5),font=`700 ${fs*q}px ui-monospace,Menlo,"Courier New",monospace`;
-  if(aN++%(QL<2?4:2)===0){ // 두 프레임(낮은 화질은 네 프레임)에 한 번만 갱신
+  const fs=Math.max(8,Math.min(W,H)/(coarse||QL<2?56:72)),q=Math.min(DPR,1),font=`700 ${fs*q}px ui-monospace,Menlo,"Courier New",monospace`;
+  if(performance.now()-aLast>(QL<2?170:100)){aLast=performance.now(); // 초당 6~10번만 갱신
     aM.font=font;const cw=aM.measureText('M').width,C=Math.ceil(W*q/cw),L=Math.ceil(H/fs),mw=Math.ceil(W*q),mh=Math.ceil(H*q);
     if(aS.width!==C||aS.height!==L){aS.width=aV.width=C;aS.height=aV.height=L}
     if(aMk.width!==mw||aMk.height!==mh){aMk.width=mw;aMk.height=mh}
@@ -906,13 +906,14 @@ const lightC=(p,i,tn)=>p===2?(lC[i]+Math.floor(T*1.6+tn*5))%6:lC[i];
 let animStopped=false,animRaf=0,paused=false,pausedAt=0,tOff=0; // tOff: 멈춰 있던 시간(ms)은 장면 시계에서 뺀다
 // 실제로 그린 프레임 간격으로 화질을 고른다. 가려진 탭·멈춤 뒤의 긴 간격은 버린다.
 // 초당 30장 단계에서는 '그린 직후 다음 화면 갱신까지 걸린 시간'이 짧으면 여유가 있다고 본다
-let lastF=0,skipN=0,qAcc=0,qN=0,pdAcc=0,pdN=0,qGood=0,qUpAt=-99;
+let lastF=0,skipN=0,qLate=0,qAcc=0,qN=0,pdAcc=0,pdN=0,qGood=0,qUpAt=-99;
 function qWatch(iv){
   if(qMode!=='auto'||T<4||iv>250)return;
+  if(iv>1000/QS.fps*1.6)qLate++; // 평균이 괜찮아도 중간중간 끊기는 프레임이 많으면 낮춘다
   qAcc+=iv;qN++;if(qAcc<3000)return;
-  const avg=qAcc/qN,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19;qAcc=qN=pdAcc=pdN=0;
-  if(avg>tg*1.3&&QL>0){if(T-qUpAt<30)qCeil=QL-1;setQL(QL-1);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
-  else if(avg<tg*1.12&&room&&QL<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setQL(QL+1)}}
+  const n=qN,late=qLate,avg=qAcc/n,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19;qAcc=qN=qLate=pdAcc=pdN=0;
+  if((avg>tg*1.3||late>n*.1)&&QL>0){if(T-qUpAt<30)qCeil=QL-1;setQL(QL-1);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
+  else if(avg<tg*1.12&&late<n*.04&&room&&QL<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setQL(QL+1)}}
   else qGood=0;
 }
 function setQL(l){
@@ -922,8 +923,11 @@ function setQL(l){
 function frame(now){
   if(animStopped)return;
   if(!paused&&lastF&&now-lastF<1000/QS.fps-5){if(skipN++===0){pdAcc+=now-lastF;pdN++}animRaf=requestAnimationFrame(frame);return}
-  if(!paused){if(lastF)qWatch(now-lastF);lastF=now;skipN=0}
-  T=(now-tOff)/1000;const dt=Math.min(.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
+  // 문자 화면이 화면을 완전히 덮은 동안은 아래 장면을 문자 격자를 새로 찍을 때(초당 6~10번)만 그리면 된다
+  const asciiHold=!paused&&AM>.999&&amT===1;
+  if(asciiHold&&performance.now()-aLast<(QL<2?170:100)){animRaf=requestAnimationFrame(frame);return}
+  if(!paused){if(lastF&&!asciiHold)qWatch(now-lastF);lastF=now;skipN=0}
+  T=(now-tOff)/1000;const dt=Math.min(asciiHold?.15:.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
   if(!sceneT0)sceneT0=T;
   if(T-sceneT0>(cur.dur||SDUR))nextScene(T);
   const u=(T-sceneT0)/(cur.dur||SDUR),sl=RM?.4:1;
@@ -962,7 +966,7 @@ function frame(now){
   drawSanta(dt);
   if(FX.gl>.01)globeBase(FX.gl);
   cx.globalCompositeOperation='lighter';
-  proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.3,.16*(inT<IN_DECO0?0:inP));
+  proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.05,.16*(inT<IN_DECO0?0:inP));
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
   for(let i=0,n=N.gr*Math.max(.4,Q)|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)spr(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else spr(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
@@ -986,11 +990,11 @@ function frame(now){
       if(lt<1){spr(DKDOT,x,y,s*2.8,d*.13*(1-lt));if(i>=40&&fH[i]<.22)spr(DOT[8],x,y-s*.35,s*1.1,d*.16*(1-lt))}
       if(lt<.01)continue}
     let a=(d*(.22+.8*sp)+K*.25)*lt*fBt;const dh=fY[i]-bandY;if(dh*dh<.005)a*=1+bandA*(1-dh*dh/.005);
-    if(fG[i]<GX)spr(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(2.1+.7*TM),a*(.75+.25*TM));else spr(DOT[ci],x,y,s*2.3,a);
+    if(fG[i]<GX)spr(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(1.75+.6*TM),a*(.75+.25*TM));else spr(DOT[ci],x,y,s*1.8,a*1.22);
     if(i>=40&&fH[i]<acc*.22&&TM<.99)spr(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈
-    if(sp>.8&&d>.55&&lt>.99){spr(FLARE,x,y,s*5.5,(sp-.8)*4.5*d*(1-TM));if(TM>.01)spr(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
+    if(sp>.8&&d>.55&&lt>.99){spr(FLARE,x,y,s*3.8,(sp-.8)*5.2*d*(1-TM));if(TM>.01)spr(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
   }
-  const gStep=Q<.6?2:1;
+  const gStep=Q<.7?2:1;
   for(let i=0;i<N.g;i+=gStep){
     place(gA[i],gR[i],gY[i],gH[i]);proj(WX,WY,WZ);if(PZ<0)continue;
     const b=.25+.75*(.5+.5*Math.sin(gS[i]*46-MPh*5))**4;
@@ -1009,7 +1013,7 @@ function frame(now){
     b+=lF[i];if(lF[i]>.35)ci=lFC[i];lF[i]*=Math.exp(-dt*3);
     const d=depth(PZ)*(1-K*.85),s=Math.min(80,FOC/PZ*.055)*(.6+.45*b);
     if(lH[i]<TM){spr(LGL[ci],PX,PY,s*.8,d*b*.35);spr(glyphC(LCH[i%4],LC[ci]),PX,PY,s*.8,d*b*1.1)}
-    else{spr(LGL[ci],PX,PY,s,d*b*.95);spr(DOT[8],PX,PY,s*.22,d*b)}
+    else{spr(LGL[ci],PX,PY,s*.82,d*b*1.05);spr(DOT[8],PX,PY,s*.22,d*b)}
   }
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
@@ -1062,7 +1066,7 @@ animRaf=requestAnimationFrame(frame);
 
 // ---------- 캐럴 (Web Audio 오르골 합성: 쇠빗 배음·핀 틱·우드 울림통 리버브, 퍼블릭 도메인 15곡) ----------
 const SONGS=[
- {title:'Jingle Bells · 징글벨',beat:.37,reps:2,tr:12,arp:1,
+ {hide:1,title:'Jingle Bells · 징글벨',beat:.37,reps:2,tr:12,arp:1,
   mel:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4',
   ch:'C3:4 C3:4 C3:4 C3:4 F2:4 C3:4 G2:4 G2:4 C3:4 C3:4 C3:4 C3:4 F2:4 C3:4 G2:4 C3:4'},
  {hide:1,title:'Dance of the Sugar Plum Fairy · 별사탕 요정의 춤',beat:.23,reps:2,tr:12,arp:1,
@@ -1080,7 +1084,7 @@ const SONGS=[
  {hide:1,title:'We Wish You a Merry Christmas',beat:.36,reps:2,tr:12,arp:1,
   mel:'G3:1 C4:1 C4:.5 D4:.5 C4:.5 B3:.5 A3:1 A3:1 A3:1 D4:1 D4:.5 E4:.5 D4:.5 C4:.5 B3:1 G3:1 G3:1 E4:1 E4:.5 F4:.5 E4:.5 D4:.5 C4:1 A3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:3',
   ch:'R:1 C3:3 F2:3 D3:3 G2:3 E3:3 A2:3 F2:2 G2:1 C3:3'},
- {title:'Deck the Halls · 아름답게 장식하세',beat:.32,reps:2,tr:12,arp:1,
+ {hide:1,title:'Deck the Halls · 아름답게 장식하세',beat:.32,reps:2,tr:12,arp:1,
   mel:'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2',
   ch:'C3M:4 C3M:4 G27:2 C3M:2 G27:2 C3M:2 C3M:4 C3M:4 G27:2 C3M:2 G27:2 C3M:2 G27:4 C3M:4 C3M:2 D37:2 D37:2 G2M:2 C3M:4 C3M:4 F2M:2 C3M:2 G27:2 C3M:2'},
  {hide:1,title:'Joy to the World · 기쁘다 구주 오셨네',beat:.36,reps:1,tr:12,arp:1,
@@ -1092,7 +1096,7 @@ const SONGS=[
  {hide:1,title:'God Rest Ye Merry, Gentlemen · 만백성 기뻐하여라',beat:.37,reps:1,tr:12,arp:1,
   mel:'E4:1 E4:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 A4:1 B4:3 E4:1 E4:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 A4:1 B4:3 B4:1 C5:1 A4:1 B4:1 C5:1 D5:1 E5:1 B4:1 A4:1 G4:1 E4:1 F#4:1 G4:1 A4:2 G4:1 A4:1 B4:2 C5:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:2 G4:.5 F#4:.5 E4:1 A4:2 G4:1 A4:1 B4:1 C5:1 D5:1 E5:1 B4:1 A4:1 G4:1 F#4:1 E4:3',
   ch:'R:1 E2m:4 E2m:4 E2m:4 B2m:4 E2m:4 E2m:4 E2m:4 B2m:4 A2m:4 G2M:4 E2m:4 D3M:4 G2M:4 B27:4 E2m:4 D3M:4 G2M:4 B27:4 E2m:3'},
- {title:'Shchedryk · 종소리 캐럴 (우크라이나 민요 선율)',beat:.34,reps:2,tr:12,arp:1,
+ {hide:1,title:'Shchedryk · 종소리 캐럴 (우크라이나 민요 선율)',beat:.34,reps:2,tr:12,arp:1,
   mel:'Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 D5:1 C5:.5 D5:.5 Bb4:1 D5:1 C5:.5 D5:.5 Bb4:1 D5:1 C5:.5 D5:.5 Bb4:1 D5:1 C5:.5 D5:.5 Bb4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 G4:3',
   ch:'G2m:3 G2m:3 G2m:3 G2m:3 G2m:3 F2M:3 Eb2M:3 D3m:3 G2m:3 F2M:3 Eb2M:3 D3m:3 G2m:3 Eb2M:3 D3m:3 G2m:3'},
  {hide:1,title:'O Come, All Ye Faithful · 참 반가운 성도여',beat:.46,reps:1,tr:12,arp:1,
@@ -1108,7 +1112,7 @@ const SONGS=[
   mel:'C4:1 F4:1.5 F4:.5 F4:1 A4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 F4:.5 A4:1 C5:1 D5:3 D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3 D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 D5:1 C5:1.5 A4:.5 A4:1 C5:1 D5:3 D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3',
   ch:'R:1 F2M:4 C37:4 F2M:4 Bb2M:4 F2M:4 C37:4 Bb2M:2 C37:2 F2M:4 F2M:4 C37:4 F2M:4 Bb2M:4 F2M:4 C37:4 Bb2M:2 C37:2 F2M:3'},
 // 아래 클래식은 공개 악보에서 옮긴 주제 선율(출처는 README), 화음은 선율·베이스에서 자동으로 고름
- {title:'Waltz of the Flowers · 꽃의 왈츠 (차이콥스키)',beat:0.3,reps:1,tr:0,arp:1,classic:1,
+ {hide:1,title:'Waltz of the Flowers · 꽃의 왈츠 (차이콥스키)',beat:0.3,reps:1,tr:0,arp:1,classic:1,
   mel:'A4:1 D5:1 F#5:1 G5:2.75 F#5:0.25 F#5:6 A4:1 D5:1 F#5:1 G5:1 F#5:1.5 E5:0.5 A5:2 D5:1 R:1 A4:0.5 B4:0.5 C#5:0.5 D5:0.5 D#5:0.5 F#5:0.5 D#5:0.5 F#5:0.5 E5:1 R:1 C5:0.5 D5:0.5 D#5:0.5 E5:0.5 F#5:0.5 A5:0.5 F#5:0.5 A5:0.5 G5:1 R:1 E5:0.5 F#5:0.5 G5:0.5 A5:0.5 A#5:0.5 C#6:0.5 B5:0.5 A#5:0.5 B5:0.5 C#6:0.5 E6:0.5 D6:0.5 C#6:0.5 D6:0.5 B5:0.5 G5:0.5 F#5:1 D5:1 E5:1 C#5:0.5 D#5:0.5 D5:0.5 C#5:0.5 B4:0.5 A#4:0.5 A4:1 D5:1 F#5:1 G5:2.75 F#5:0.25 F#5:6 A4:1 D5:1 F#5:1 G5:1 F#5:1.5 E5:0.5 A5:2 D5:1 R:1 D5:0.5 E5:0.5 F#5:0.5 G#5:0.5 A5:0.5 B5:0.5 G#5:0.5 B5:0.5 A5:1 R:1 G5:0.5 G#5:0.5 A5:0.5 B5:0.5 C#6:0.5 D6:0.5 C6:0.5 D6:0.5 C#6:1 R:1 C6:0.5 C#6:0.5 D#6:0.5 F6:0.5 F#6:0.5 G#6:0.5 A6:0.5 F6:0.5 G#6:0.5 F#6:0.5 A6:0.5 F6:0.5 G#6:0.5 F#6:0.5 A6:0.5 F#6:0.5 A6:0.5 F#6:0.5 A6:0.5 F#6:0.5 A6:0.5 F6:0.5 F#6:0.5 A5:0.5 B5:0.5 C#6:0.5 D6:0.5 E6:0.5 F#6:2 C#6:1 E6:2 B5:1 D6:2 G5:1 C#7:0.3333333333 D7:0.3333333333 C#7:0.3333333333 B6:0.5 R:0.5 C#7:0.5 R:0.5 G6:2 D6:1 F#6:2 C#6:1 E6:2 A5:1 D7:0.3333333333 E7:0.3333333333 D7:0.3333333333 C#7:0.5 R:0.5 D7:0.5 R:0.5 F#6:2 C#6:1 E6:2 B5:1 D6:2 G5:1 C#7:0.3333333333 D7:0.3333333333 C#7:0.3333333333 B6:0.5 R:0.5 C#7:0.5 R:0.5 G6:2 D6:1 G6:2 D#6:1 G6:2 E6:1 A6:0.5 A5:0.5 B5:0.5 C#6:0.5 D6:0.5 E6:0.5 B6:2 A6:1 B6:2 A6:1 C#7:0.5 R:0.5 E6:0.5 F#6:0.5 G6:0.5 G#6:0.5 A6:0.5 G5:0.5 E5:0.5 C#5:0.5 B4:0.5 A#4:0.5',
   ch:'D3M:3 A27:3 D3M:18 C#3m:3 C3M:3 E2m:3 A27:3 E2m:6 F#27:3 A2M:3 D3M:3 A27:3 D3M:18 F#2m:3 G27:3 F#2m:3 C#3M:3 F#2m:3 D3M:3 E2m:3 F#2m:3 D3M:3 A2M:3 E2m:3 A2M:3 G2M:3 A27:3 D3M:9 A2M:3 E2m:3 A2M:3 G2m:3 B2M:3 C3M:3 A2M:3 F2M:6 E2m:3 A27:3'},
  {title:'Les Patineurs · 스케이터 왈츠 (발트토이펠)',beat:0.3,reps:3,tr:0,arp:1,classic:1,
@@ -1126,22 +1130,42 @@ const SONGS=[
  {hide:1,title:'Cantique de Noël · 오 거룩한 밤 (아당)',beat:0.45,reps:1,tr:0,arp:2,classic:1,
   mel:'F#5:1.5 F#5:1 F#5:0.5 A5:2.5 A5:0.5 B5:1 B5:0.5 G5:1 B5:0.5 D6:3 A5:1 A5:0.5 F#5:1 E5:0.5 D5:1.5 F#5:1 G5:0.5 A5:1.5 G5:1 E5:0.5 D5:5 R:1 F#5:1.5 F#5:1 F#5:0.5 A5:2.5 A5:0.5 B5:1 B5:0.5 G5:1 B5:0.5 D6:3 A5:1 A5:0.5 G#5:1 F#5:0.5 C#6:1.5 A5:1 B5:0.5 C#6:1.5 D6:1 C#6:0.5 F#5:4.5 R:1 A5:0.5 A5:1.5 B5:1.5 E5:1.5 A5:1.5 B5:1 A5:0.5 D6:1 F#5:0.5 B5:1.5 A5:1 A5:0.5 A5:1.5 B5:1.5 E5:1.5 A5:1.5 B5:1 A5:0.5 D6:1 F#5:0.5 A5:2.5 R:0.5 D6:4 R:0.5 C#6:1 B5:0.5 C#6:4 R:0.5 C#6:1.5 E6:3.5 R:0.5 B5:0.5 B5:1 B5:0.5 D6:4.5 R:1 D6:0.5 F#6:3 E6:2.5 A5:0.5 D6:4 R:0.5 C#6:1 B5:0.5 A5:3.5 R:0.5 A5:0.5 B5:1 A5:0.5 A5:4 R:0.5 D6:1.5 E6:4 R:0.5 A5:1.5 F#6:4.5 E6:1.5 D6:2.5 R:0.5 C#6:1.5 D6:1 E6:0.5 D6:5',
   ch:'D3M:6 G2M:3 D3M:9 A2M:3 D3M:6 D3M:6 G2M:3 D3M:6 F#2m:3 C#3M:3 F#2m:6 A2M:6 D3M:6 A2M:6 D3M:6 B2m:6 F#2m:6 E2m:6 B2m:6 D3M:3 A2M:3 D3M:3 G2M:3 D3M:3 A2M:3 D3M:6 A2M:6 D3M:4.5 A2M:1.5 D3M:3 A2M:3 D3M:5'},
- {title:'Ah! vous dirai-je, maman · 반짝반짝 작은 별 변주곡 주제 (모차르트)',beat:0.46,reps:2,tr:0,arp:1,classic:1,
+ {hide:1,title:'Ah! vous dirai-je, maman · 반짝반짝 작은 별 변주곡 주제 (모차르트)',beat:0.46,reps:2,tr:0,arp:1,classic:1,
   mel:'C5:1 C5:1 G5:1 G5:1 A5:1 A5:1 G5:2 F5:1 F5:1 E5:1 E5:1 D5:1 D5:0.75 E5:0.25 C5:2 G5:1 G5:1 F5:1 F5:1 E5:1 E5:1 D5:2 G5:1 G5:1 F5:1 F5:1 E5:1 E5:1 D5:2 C5:1 C5:1 G5:1 G5:1 A5:1 A5:1 G5:2 F5:1 F5:1 E5:1 E5:1 D5:1 D5:0.75 E5:0.25 C5:2',
   ch:'C3M:4 F2M:2 C3M:2 F2M:2 C3M:2 G2M:2 C3M:4 F2M:2 C3M:2 G2M:2 C3M:2 F2M:2 C3M:2 G2M:2 C3M:4 F2M:2 C3M:2 F2M:2 C3M:2 G2M:2 C3M:2'},
- {title:'Trepak · 러시아 춤 트레팍 (차이콥스키, 호두까기 인형)',beat:0.34,reps:1,tr:0,arp:1,classic:1,
+ {hide:1,title:'Trepak · 러시아 춤 트레팍 (차이콥스키, 호두까기 인형)',beat:0.34,reps:1,tr:0,arp:1,classic:1,
   mel:'C6:0.5 C6:0.25 B5:0.25 C6:0.5 C6:0.5 A5:0.5 G5:0.5 F5:0.5 A5:0.5 G5:0.5 G5:0.25 F#5:0.25 G5:0.5 G5:0.5 E5:0.5 D5:0.5 C5:0.5 E5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 B4:0.5 B4:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 E5:0.5 E5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 D5:0.5 C5:0.5 D5:0.25 G5:0.25 A5:0.25 B5:0.25 C6:0.5 C6:0.25 B5:0.25 C6:0.5 C6:0.5 A5:0.5 G5:0.5 F5:0.5 A5:0.5 G5:0.5 G5:0.25 F#5:0.25 G5:0.5 G5:0.5 E5:0.5 D5:0.5 C5:0.5 E5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 B4:0.5 B4:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 E5:0.5 E5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 A4:0.5 C5:0.25 G5:0.25 A5:0.25 B5:0.25 G5:0.75 F#5:0.25 G5:0.5 F5:0.5 E5:1 A4:1 D5:0.75 C#5:0.25 D5:0.5 C5:0.5 B4:1 E4:1 A4:0.5 A4:0.25 G4:0.25 B4:0.5 B4:0.25 A4:0.25 C5:0.5 C5:0.25 B4:0.25 C#5:0.5 C#5:0.25 A4:0.25 D5:0.25 E5:0.25 F#5:0.25 G5:0.25 A5:0.25 G#5:0.25 A5:0.25 A#5:0.25 B5:0.5 B5:0.25 G5:0.25 D5:1 G5:0.75 F#5:0.25 G5:0.5 F5:0.5 E5:1 A4:1 D5:0.75 C#5:0.25 D5:0.5 C5:0.5 B4:1 E4:1 A4:0.5 A4:0.25 G4:0.25 B4:0.5 B4:0.25 A4:0.25 C5:0.5 C5:0.25 B4:0.25 C#5:0.5 C#5:0.25 B4:0.25 D5:0.5 D5:0.25 C5:0.25 E5:0.5 E5:0.25 D5:0.25 F#5:0.5 F#5:0.25 E5:0.25 G5:0.5 G4:0.5 C6:0.5 C6:0.25 B5:0.25 C6:0.5 C6:0.5 A5:0.5 G5:0.5 F5:0.5 A5:0.5 G5:0.5 G5:0.25 F#5:0.25 G5:0.5 G5:0.5 E5:0.5 D5:0.5 C5:0.5 E5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 B4:0.5 B4:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 E5:0.5 E5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 E5:0.5 E5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 F5:0.5 F5:0.25 G5:0.25 E5:0.5 E5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 F5:0.5 F5:0.25 G5:0.25 E5:0.5 E5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 D5:0.5 D5:0.25 G5:0.25 C5:0.5 C5:0.25 G5:0.25 D5:0.5 G5:0.5 C6:1',
   ch:'C3M:2 F2M:2 D37:2 C3M:2 G27:2 G2M:2 C3M:2 G27:2 C3M:2 F2M:2 D37:2 C3M:2 G27:2 G2M:2 G27:2 C3M:2 A2m:4 E27:2 A2m:4 A2M:2 D37:2 G2M:2 A2m:4 E27:2 A2m:4 A2M:2 D3m:2 D37:1 G27:1 C3M:2 F2M:2 D37:2 C3M:2 G27:2 G2M:2 C3M:4 G27:2 C3M:2 G27:2 C3M:2 G27:6 C3M:2'},
  {title:'Ode to Joy · 환희의 송가 (베토벤 9번 교향곡)',beat:0.62,reps:2,tr:0,arp:1,classic:1,
   mel:'F#5:1 F#5:1 G5:1 A5:1 A5:1 G5:1 F#5:1 E5:1 D5:1 D5:1 E5:1 F#5:1 F#5:1.5 E5:0.5 E5:2 F#5:1 F#5:1 G5:1 A5:1 A5:1 G5:1 F#5:1 E5:1 D5:1 D5:1 E5:1 F#5:1 E5:1.5 D5:0.5 D5:2',
   ch:'D3M:2 A27:4 D3M:4 A2M:2 D3M:2 A2M:2 D3M:2 A27:4 D3M:4 A2M:4 D3M:2'},
- {title:'An der schönen blauen Donau · 아름답고 푸른 도나우 (요한 슈트라우스 2세)',beat:0.33,reps:1,tr:0,arp:1,classic:1,
+ {hide:1,title:'An der schönen blauen Donau · 아름답고 푸른 도나우 (요한 슈트라우스 2세)',beat:0.33,reps:1,tr:0,arp:1,classic:1,
   mel:'C4:1 C4:1 E4:1 G4:1 G4:2 G5:1 G5:2 E5:1 E5:2 C4:1 C4:1 E4:1 G4:1 G4:2 G5:1 G5:2 F5:1 F5:2 B3:1 B3:1 D4:1 A4:1 A4:2 A5:1 A5:2 F5:1 F5:2 B3:1 B3:1 D4:1 A4:1 A4:2 A5:1 A5:2 E5:1 E5:2 C4:1 C4:1 E4:1 G4:1 C5:2 C6:1 C6:2 G5:1 G5:2 C4:1 C4:1 E4:1 G4:1 C5:2 C6:1 C6:2 A5:1 A5:2 D4:1 D4:1 F4:1 A4:1 A4:4 F#4:1 G4:1 E5:4 C5:1 E4:1 E4:2 D4:1 A4:2 G4:1 C4:1.5 C5:0.5 C5:1 C5:1',
   ch:'C3M:15 G27:6 D3m:3 G27:3 D3m:9 G27:3 F2M:3 A2m:3 C3M:6 E2m:3 C3M:3 E2m:3 C3M:3 F2M:12 D3m:3 F2M:3 C3M:3 E2m:3 C3M:3 D3m:3 C3M:5'},
  {title:'Canon in D · 캐논 (파헬벨)',beat:0.46,reps:1,tr:0,arp:1,classic:1,
   mel:'D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 B4:2 F#4:2 A3:2 D4:2 F#4:2 B4:2 D5:2 B4:2 C#5:2 F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:1 C#5:1 D5:0.5 C#5:0.5 D5:0.5 D4:0.5 C#4:0.5 A4:0.5 E4:0.5 F#4:0.5 D4:0.5 D5:0.5 C#5:0.5 B4:0.5 C#5:0.5 F#4:0.5 A4:0.5 B4:0.5 G4:0.5 F#4:0.5 E4:0.5 G4:0.5 F#4:0.5 E4:0.5 D4:0.5 C#5:0.5 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 E4:0.5 G4:0.5 F#4:0.5 E4:0.5 D4:1 R:7 C#4:2 B3:2 A3:2 G3:2 F#3:2 G3:2 F#3:2 A3:2 E4:1 E4:1 D4:1 D4:1 C#4:1 C#4:1 B3:1 B3:1',
   ch:'D3M:2 A2M:2 B2m:2 F#2m:2 G2M:2 D3M:2 G2M:2 A2M:2 D3M:2 A2M:2 B2m:2 F#2m:2 G2M:2 D3M:2 G2M:2 A2M:2 D3M:2 A2M:2 B2m:2 F#2m:2 G2M:2 D3M:2 G2M:2 A2M:2 D3M:2 A2M:2 B2m:2 F#2m:2 G2M:2 D3M:2 G2M:2 A2M:2 D3M:2 A2M:2 B2m:2 F#2m:2 G2M:2 D3M:2 G2M:2 A2M:2 D3M:2 A2M:2 B2m:2 F#2m:2 G2M:2 D3M:2 G2M:2 A2M:2'},
+ {title:'Träumerei · 트로이메라이 (슈만, 어린이 정경)',beat:0.85,reps:1,tr:0,arp:1,classic:1,calm:1,
+  mel:'C4:1 F4:1 C4:1.5 E4:0.5 F4:0.5 A4:0.5 C5:0.5 F5:0.5 F5:2 E5:0.5 D5:0.5 C5:0.5 F5:0.5 G4:0.5 A4:0.5 A#4:0.5 D5:0.5 F4:0.5 G4:0.5 A4:0.5 C5:0.5 G4:2 C4:1 F4:1 C4:1.5 E4:0.5 F4:0.5 A4:0.5 C5:0.5 A5:0.5 A5:1.5 G5:0.5 F5:0.5 E5:0.5 F5:0.5 A5:0.5 D5:0.5 F5:0.5 E5:0.5 C5:0.5 E4:0.5 D#5:0.5 D5:1 E5:1 E4:1 R:0.5 C4:0.5 F4:1 C4:1.5 E4:0.5 F4:0.5 A4:0.5 C5:0.5 D#5:0.5 D#5:1.5 F#4:0.5 D5:0.5 C5:0.5 A#4:0.5 D5:0.5 R:0.5 A4:0.5 A#4:0.5 G4:0.5 A#3:0.5 A4:0.5 G4:1.5 D4:0.5 A#3:1 R:0.5 F4:0.5 A#4:1 F4:1.5 A4:0.5 A#4:0.5 D5:0.5 F5:0.5 A#5:0.5 A#5:1.5 C#5:0.5 A5:0.5 G5:0.5 F5:0.5 A5:0.5 R:0.5 E5:0.5 F5:0.5 D5:0.5 F4:0.5 E5:0.5 D5:0.5 A4:0.5 R:0.5 A4:0.5 F4:1 G4:1 F4:1 C4:1.5 E4:0.5 F4:0.5 A4:0.5 C5:0.5 F5:0.5 F5:2 E5:0.5 D5:0.5 C5:0.5 F5:0.5 G4:0.5 A4:0.5 A#4:0.5 D5:0.5 F4:0.5 G4:0.5 A4:0.5 C5:0.5 G4:2 C4:1 F4:1 C4:1.5 E4:0.5 F4:0.5 A4:0.5 C5:0.5 A5:0.5 A5:1.5 G5:0.5 F5:0.5 R:0.5 C5:0.5 F5:0.5 G4:0.5 A4:0.5 A#4:0.5 D5:0.5 G4:0.5 A4:0.5 A#4:0.5 D5:0.5 D4:0.5 E4:0.5 F4:2',
+  ch:'F2M:2 C3M:2 F2M:2 D3m:2 C37:4 F2M:2 C37:2 F2M:2 C3M:2 F2M:2 A2m:2 D3m:4 G2m:2 C3M:2 F2M:2 C3M:4 D3m:2 G2m:2 C37:2 D3m:2 G2m:2 A#2M:2 F2M:2 A#2M:2 A2m:2 D3m:2 G2m:2 A2m:2 A#2M:2 F2M:2 C3M:2 F2M:2 D3m:2 C37:4 F2M:2 C37:2 F2M:2 C3M:2 F2M:2 G2m:2 C3M:2 C37:2 G2m:2 F2M:3'},
+ {title:'Gymnopédie No.1 · 짐노페디 1번 (사티)',beat:0.95,reps:1,tr:0,arp:2,classic:1,calm:1,
+  mel:'R:1 F#4:2 R:1 F#4:2 R:1 F#4:2 R:1 F#4:2 R:1 F#5:1 A5:1 G5:1 F#5:1 C#5:1 B4:1 C#5:1 D5:1 A4:1 F#4:2 F#4:1 F#4:3 F#4:3 F#4:3 F#4:2 R:1 F#5:1 A5:1 G5:1 F#5:1 C#5:1 B4:1 C#5:1 D5:1 A4:1 F#4:2 C#5:1 F#4:2 F#5:1 F#4:2 E4:9 A4:1 B4:1 C5:1',
+  ch:'G2M:3 D3M:3 G2M:3 D3M:3 G2M:3 D3M:3 G2M:3 D3M:3 G2M:3 D3M:3 G2M:3 D3M:3 G2M:3 D3M:3 G2M:3 D3M:3 F#2m:3 B2m:3 E2m:6 D3m:3 A2M:3'},
+ {title:'Wiegenlied · 자장가 (브람스)',beat:0.85,reps:1,tr:0,arp:2,classic:1,calm:1,
+  mel:'R:5.5 G5:0.5 G5:0.5 A#5:1.5 G5:0.5 G5:1 A#5:1 R:1 G5:0.5 A#5:0.5 D#6:1 D6:1.5 C6:0.5 C6:1 A#5:1 F5:0.5 G5:0.5 G#5:1 F5:1 F5:0.5 G5:0.5 G#5:1 R:1 F5:0.5 G#5:0.5 D6:0.5 C6:0.5 A#5:1 D6:1 D#6:1 R:1 D#5:0.5 D#5:0.5 D#6:2 C6:0.5 G#5:0.5 A#5:2 G5:0.5 D#5:0.5 G#5:1 A#5:1 C6:0.9974 R:0.0026 A#5:2 D#5:0.5 D#5:0.5 D#6:2 C6:0.5 G#5:0.5 A#5:2 G5:0.5 D#5:0.5 G#5:0.9401 R:0.0599 G5:1 F5:1 D#5:2 R:0.5',
+  ch:'D#3M:30 G#2M:3 D#3M:21'},
+ {title:'Clair de Lune · 달빛 (드뷔시)',beat:0.95,reps:1,tr:0,arp:2,classic:1,calm:1,
+  mel:'R:1 G#5:2 F5:2 D#5:0.5 F5:0.5 D#5:3.5 C#5:0.5 D#5:0.5 C#5:0.75 F5:1.5 C#5:1.25 C5:0.5 C#5:0.5 C5:3 F#4:0.5 A#4:0.5 C5:0.5 A#4:0.5 D#5:0.5 A#4:0.5 G#4:0.5 A#4:0.5 G#4:0.5 D#4:0.5 F#4:0.5 G#4:0.5 F#4:1.5 F4:1.5 C#4:0.5 F4:0.5 F#4:0.5 F4:0.5 A#4:0.5 F4:0.5 D#4:0.5 F4:0.5 D#4:0.5 A#3:0.5 C#4:0.5 D#4:0.5 C#4:1.5 C4:1.5 R:0.5 G#3:1 G#5:1.5 F5:2 D#5:0.5 F5:0.5 D#5:3.5 C#5:0.5 D#5:0.5 G#5:1.5 F5:2 D#5:0.5 F5:0.5 D#5:1.5 C#5:2 C#5:0.5 D#5:0.5 A#5:0.75 G#5:1.5 F4:0.75 F5:0.5 D#5:0.5 F5:0.5 D#5:0.75 C#5:1.5 R:0.75',
+  ch:'F2m:4.5 F#2M:2.25 G#27:2.25 F2m:4.5 D#3m:2.25 G#2M:2.25 C#3M:2.25 G#2M:2.25 D#3m:2.25 F#2M:2.25 G#27:4.5 A#2m:2.25 G#2M:2.25 C#3M:2.25 F2m:2.25 F#2M:2.25 G#27:2.25 C#3M:4.5 F#2M:4.5 C#3M:2.25 C#37:2.25 A#2m:2.25 C#3M:2.25'},
+ {title:'Nocturne Op.9 No.2 · 야상곡 (쇼팽)',beat:0.78,reps:1,tr:0,arp:2,classic:1,calm:1,
+  mel:'A#4:0.5 G5:2 F5:0.5 G5:0.5 F5:1.5 D#5:1 A#4:0.5 G5:1 C5:0.5 C6:1 G5:0.5 A#5:1.5 G#5:1 G5:0.5 F5:1.5 G5:1 D5:0.5 D#5:1.5 C5:1.5 A#4:0.5 D6:0.5 C6:0.5 A#5:0.25 G#5:0.25 G5:0.25 G#5:0.25 C5:0.25 D5:0.25 D#5:1.5 R:1 A#4:0.5 G5:1.5 F5:0.25 G5:0.25 F5:0.25 E5:0.25 F5:0.25 G5:0.25 F5:0.5 D#5:1.25 F5:0.25 D#5:0.25 D5:0.25 D#5:0.25 F5:0.25 G5:0.25 B4:0.25 C5:0.25 C#5:0.25 C5:0.25 F5:0.25 E5:0.25 G#5:0.25 G5:0.25 C#6:0.25 C6:0.25 G5:0.25 A#5:1.5 G#5:1 G5:0.5 F5:1.4401 R:0.0599 G5:0.5 G5:0.5 D5:0.5 D#5:1.5 C5:1.5 A#4:0.5 D6:0.5 C6:0.5 A#5:0.25 G#5:0.25 G5:0.4974 R:0.0026 C5:0.25 D5:0.25 D#5:2 D5:0.5 D#5:0.5 F5:1.5 G5:1 F5:0.5 F5:1.5 C5:1.5 D#5:0.5 D#5:0.5 D#5:0.5 D#5:0.5 D5:0.25 D#5:0.25 F5:0.5 D#5:1.5 A#4:1.5',
+  ch:'D#3M:6 C37:3 F2m:3 A#27:3 C3m:3 A#27:3 D#3M:9 C37:3 F2m:3 A#27:3 C3m:3 A#2M:3 D#3M:3 A#2M:3 F2M:3 G#2M:3 D#3M:3 A#2M:0.5'},
+ {title:'Air · G선상의 아리아 (바흐)',beat:0.8,reps:1,tr:0,arp:1,classic:1,calm:1,
+  mel:'F#5:4.5 B5:0.4974 R:0.0026 E5:0.25 D5:0.25 C#5:0.25 D5:0.25 C#5:0.9974 R:0.0026 A4:1 A5:2.25 F#5:0.25 C5:0.25 B4:0.25 E5:0.25 D#5:0.25 A5:0.25 G5:0.25 G5:2.25 E5:0.25 B4:0.25 A4:0.25 D5:0.25 C#5:0.25 G5:0.25 F#5:0.25 F#5:1.5 G#5:0.25 A5:0.25 D5:0.75 F#5:0.5 E5:0.25 E5:0.25 D5:0.25 C#5:0.25 B4:0.5 D5:0.75 C#5:0.25 B4:0.25 A4:2 C#5:0.25 B4:0.5 D5:0.75 C#5:0.25 B4:0.25 A4:2 C#5:1.75 A4:0.25 A5:1.5 C5:0.5 B4:0.5 B5:0.75 A5:0.25 G5:0.25 F#5:0.25 G5:1.5 C#5:0.25 B4:0.25 A#4:0.25 B4:0.25 C#5:0.75 D5:0.25 E5:0.75 F#5:0.25 G5:1 F#5:0.5 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 C#5:0.5 D5:0.5 B4:2 D5:1.25 F#5:0.25 E5:0.25 D5:0.25 B5:1.5 A5:0.4974 R:0.0026 E5:0.25 A5:0.25 A4:0.5 B4:1 C#5:0.75 B4:0.25 A4:1 D5:1.5 F#5:0.25 E5:0.25 E5:1.5 G5:0.25 F#5:0.25 F#5:1.5 A5:0.25 G5:0.25 G5:2 A4:1.25 C#5:0.25 E5:0.25 G5:0.25 G5:0.25 E5:0.25 F#5:1.5 D5:1.25 F#5:0.25 A5:0.25 C6:0.25 B5:1.5 D5:0.5 C#5:0.25 E5:0.25 G5:1 B4:0.5 A4:0.5 E5:0.375 G5:0.375 F#5:0.5 E5:0.5 B4:0.5 C#5:0.25 D5:0.5 C#5:0.25 D5:0.25 D5:2',
+  ch:'D3M:2 B27:2 G2M:2 A27:2 D3M:2 B27:2 A27:4 D3M:2 B2m:2 E27:2 A27:2 E27:2 A2M:2 A27:2 D3M:2 B2M:2 A27:2 B2m:2 F#27:2 B2m:2 B27:2 D3M:2 E27:2 A2M:2 A27:2 D3M:2 A2M:2 B2m:2 A27:2 A2M:2 D37:2 G2M:4 A27:6 D3M:2'},
 ];
+// 짧아서 숨겼던 차분한 곡은 반복을 늘려 새 곡 번호로 다시 넣는다(저장된 재생목록이 곡 번호를 쓰므로 기존 번호는 그대로 둔다)
+for(const[i,reps,title,beat]of[[8,2,'O Tannenbaum · 소나무야'],[3,2,'Greensleeves · 그린슬리브스',.34]])SONGS.push({...SONGS[i],hide:0,reps,title,calm:1,beat:beat||SONGS[i].beat});
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // 오르골 화성 보이싱 (장조/단조/세븐스 분산 화음)
 const VOICING={
