@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="화면에 켜두는 인터랙티브 크리스마스트리 모션 그래픽 & 캐럴 (단일 HTML, 설치 불필요)">
 <meta name="twitter:image" content="https://sweetinsam-boop.github.io/xmas-tree/preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IM+Fell+English+SC&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IM+Fell+English+SC&display=swap" media="print" onload="this.media='all'"><!-- 글꼴 파일을 기다리지 않고 트리부터 그린다 -->
 <style>
 /* 디자인 토큰: 밤하늘 남색 바탕에 금빛 하나를 강조색으로 쓴다. 그림(캔버스)도 같은 색 이름(TOK)을 쓴다.
    흐림(backdrop-filter)은 움직이는 화면 위에서 매 프레임 다시 계산돼 저사양 기기를 느리게 하므로 쓰지 않는다.
@@ -42,7 +42,7 @@ button:focus:not(:focus-visible){outline:none}
 
 /* 오른쪽 위 원형 버튼 */
 .ui{position:fixed;top:14px;right:14px;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));display:flex;z-index:10;transition:opacity .6s var(--ease)}
-.ui.hide{opacity:0;pointer-events:none}
+.ui.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s var(--ease),visibility 0s .6s} /* 다 사라진 뒤에는 화면 합성에서도 뺀다 */
 .ui button{width:46px;height:46px;margin-left:10px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);color:var(--ink);cursor:pointer;transition:color .2s,border-color .2s,background-color .2s}
 .ui button:hover{border-color:var(--gold-b)}
 .ui button.on{color:var(--gold);border-color:var(--gold-b);background:#2a2418}
@@ -194,7 +194,8 @@ body.night .ui,body.night .panel,body.night .hint,body.night .cap,body.night .sl
 
 <script>
 const $=id=>document.getElementById(id);
-const cv=$('c'), cx=cv.getContext('2d');
+// 불투명(alpha:false) 캔버스: 뒤 페이지와 섞을 필요가 없어 화면 합성이 가벼워진다
+const cv=$('c'), cx=cv.getContext('2d',{alpha:false})||cv.getContext('2d');
 const TAU=Math.PI*2, rnd=Math.random, PI=Math.PI;
 const coarse=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -202,16 +203,21 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 느린 기기에서 가장 큰 부담은 화면을 칠하는 픽셀 수라서, 그리는 해상도를 먼저 낮추고 입자 수와 초당 장면 수를 함께 줄인다.
 // 자동이면 기기 정보로 시작 단계를 고르고, 실제로 그린 프레임 간격을 3초씩 재서 단계를 오르내린다.
 const QSET=[ // rs: 그리는 해상도 배율 상한, px: 한 프레임에 그리는 화면 픽셀 수 상한(큰 모니터에서 해상도를 자동으로 낮춘다), p: 입자 비율, fps: 목표 초당 장면 수, ascii: 문자 격자 화면 사용
-  {name:'최저',rs:.5,p:.25,px:4e5,fps:30,ascii:0},
-  {name:'낮음',rs:.7,p:.4,px:8e5,fps:30,ascii:0}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
-  {name:'보통',rs:.85,p:.45,px:1e6,fps:60,ascii:1},
-  {name:'높음',rs:1.25,p:.6,px:1.5e6,fps:60,ascii:1}];
+  // sn: 눈송이 비율, sk: 밤하늘 별 비율, lite: 1이면 겹쳐 그리던 덧칠(전구 흰 심·가지 위 눈)과 회전 눈 결정을 줄인다
+  {name:'최저',rs:.5,p:.18,px:3.2e5,fps:30,ascii:0,sn:.3,sk:.4,lite:1},
+  {name:'낮음',rs:.7,p:.3,px:6.5e5,fps:30,ascii:0,sn:.45,sk:.6,lite:1}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
+  {name:'보통',rs:.85,p:.45,px:1e6,fps:60,ascii:1,sn:.75,sk:1,lite:0},
+  {name:'높음',rs:1.25,p:.6,px:1.5e6,fps:60,ascii:1,sn:1,sk:1,lite:0}];
 const TV=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|CrKey|AFT[A-Z]|Android TV|GoogleTV|VIDAA/i.test(navigator.userAgent);
 const CORES=navigator.hardwareConcurrency||4,MEM=navigator.deviceMemory||4;
-const QAUTO=TV||CORES<=2||MEM<=2?1:coarse||CORES<=4||MEM<=4?2:3; // 자동일 때 시작 단계
-let qMode='auto',QL=QAUTO,QS=QSET[QL],Q=QS.p,QZ=1,qCeil=3;
+// 이름표(UA)로 TV를 못 알아보는 기기도 있어, 처음 한 번 짧은 계산 시간을 재서 느린 기기를 함께 찾는다(이 계산이 데스크톱은 1~3ms, TV급은 그 몇 배 걸린다고 보고 12ms를 기준으로 삼았다. 실측 기준이 아니라 추정)
+const SLOWCPU=(()=>{const a=performance.now();let x=0;for(let i=0;i<100000;i++)x+=Math.sin(i*.001)*Math.sqrt(i);return performance.now()-a>12&&x!==0})();
+const LITE=TV||SLOWCPU||CORES<=2||MEM<=2; // 스마트 TV·모니터급 기기: 입자 풀·음원 합성·오디오 노드를 처음부터 가볍게
+const QAUTO=LITE?1:coarse||CORES<=4||MEM<=4?2:3; // 자동일 때 시작 단계
+// TV급 기기는 자동으로 '보통' 이상(초당 60장·화면 되읽기)으로 올리지 않는다. 잠깐 빨라 보여도 곧 다시 느려져 오르내릴 때마다 멈칫한다
+let qMode='auto',QL=QAUTO,QS=QSET[QL],Q=QS.p,QZ=1,qCeil=LITE?1:3;
 {const v=/[?&]q=([0-3])/.exec(location.search);if(v){qMode=v[1];QL=+v[1];QS=QSET[QL];Q=QS.p}} // 시험용: 주소 뒤에 ?q=0~3
-const N=coarse?{f:1400,g:240,l:72,b:20,s:420,gr:260}:{f:2600,g:300,l:110,b:30,s:480,gr:340};
+const N=coarse||LITE?{f:1400,g:240,l:72,b:20,s:420,gr:260}:{f:2600,g:300,l:110,b:30,s:480,gr:340}; // TV급도 휴대폰과 같은 크기의 입자 풀을 쓴다
 
 // ---------- 색과 스프라이트 ----------
 // ---------- 디자인 토큰: 화면 UI(CSS 변수)와 같은 이름·같은 색. 빛·장식·불꽃·인물이 모두 이 색에서 나온다 ----------
@@ -228,7 +234,8 @@ const BC=['#e8364a','#f0b23c','#3f8fe0','#cfd6e6','#e0609e','#8a5ae0'];
 const GIFT=[['#a3263a',TOK.gold],['#24508f',TOK.snow],['#1f6e4c',TOK.red],['#5b3a9c',TOK.gold]];
 function rgb(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]}
 function rgba(h,a){const c=rgb(h);return`rgba(${c[0]},${c[1]},${c[2]},${a})`}
-function shade(h,k){const c=rgb(h).map(v=>Math.max(0,Math.min(255,k>0?v+(255-v)*k:v*(1+k)))|0);return`rgb(${c})`}
+const SHADE=new Map(); // 같은 색 계산을 매 장 되풀이하지 않게 기억해 둔다
+function shade(h,k){const key=h+k;let v=SHADE.get(key);if(!v){const c=rgb(h).map(v=>Math.max(0,Math.min(255,k>0?v+(255-v)*k:v*(1+k)))|0);SHADE.set(key,v=`rgb(${c})`)}return v}
 function mk(s){const c=document.createElement('canvas');c.width=c.height=s;return[c,c.getContext('2d')]}
 function glow(h){const[c,g]=mk(64),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.13,rgba(h,1));r.addColorStop(.38,rgba(h,.3));r.addColorStop(1,rgba(h,0));g.fillStyle=r;g.fillRect(0,0,64,64);return c}
 function mkFlare(){const[c,g]=mk(128);g.translate(64,64);const r=g.createRadialGradient(0,0,0,0,0,64);r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,244,220,.6)');r.addColorStop(1,'rgba(255,230,180,0)');g.fillStyle=r;g.beginPath();for(let k=0;k<8;k++){const a=k*PI/4,R=k%2?5:64;g.lineTo(Math.cos(a)*R,Math.sin(a)*R)}g.fill();g.beginPath();g.arc(0,0,9,0,TAU);g.fill();return c}
@@ -253,9 +260,22 @@ function mkOrb(h){
   return c;
 }
 const ORB=BC.map(mkOrb);
-const GCACHE=new Map(), GFONT='700 84px ui-monospace,Menlo,"Apple SD Gothic Neo","Noto Sans KR",monospace';
-function glyphC(ch,col){const k=ch+col;let c=GCACHE.get(k);if(!c){let g;[c,g]=mk(128);g.font=GFONT;g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=18;g.fillStyle=col;g.fillText(ch,64,68);GCACHE.set(k,c)}return c}
+// 빛나는 글자 그림은 글자·색마다 한 번만 만든다. 흐림(shadowBlur)이 들어가 만들기가 비싸므로
+// ① 글자→색 두 단계 표로 찾아 매번 문자열을 새로 만들지 않고 ② TV급은 64px로 작게 만들며
+// ③ 한 장(프레임)에 새로 만드는 수를 몇 개로 묶고, 남은 것은 같은 색 빛점으로 잠깐 대신 그렸다가 다음 장들에서 채운다
+const GS=LITE?64:128,GFONT=`700 ${GS*.66|0}px ui-monospace,Menlo,"Apple SD Gothic Neo","Noto Sans KR",monospace`,GCACHE=new Map();
+let gBudget=99;
+function glyphC(ch,col){let m=GCACHE.get(ch);if(!m)GCACHE.set(ch,m=new Map());let c=m.get(col);
+  if(!c){if(gBudget<=0)return glowC(col);gBudget--;let g;[c,g]=mk(GS);g.font=GFONT;g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=GS*.14;g.fillStyle=col;g.fillText(ch,GS/2,GS*.53);m.set(col,c)}return c}
 const glyph=(ch,ci)=>glyphC(ch,FOL[ci]);
+// 처음 몇 초 동안 쉬는 틈에 자주 쓰는 글자를 미리 만들어 둔다(문자 화면으로 처음 바뀔 때 몰려서 멈칫하지 않게)
+const GWARM=[];
+function queueGlyphs(){
+  const add=(chs,cols)=>{for(const ch of chs)for(const c of cols)GWARM.push([ch,c])};
+  add(['*','❄','·','+','✦','~'],[FOL[8],FOL[6]]);add(LCH,LC);add(['*','+'],LC);add(['·','✦'],['#fff4d2','#ffd27a']);
+  BCH.forEach((ch,c)=>GWARM.push([ch,shade(BC[c],.25)]));
+  for(const set of GL)add([...new Set(set)],[0,1,2,3,4].map(c=>FOL[PAL[0]+c]));
+}
 const GL=[[...'*+^:x✦·'],[...'MERRYCHRISTMAS'],[...'메리크리스마스'],[...'NOEL★✦']];
 const LCH=[...'*●✱•'], BCH=[...'@◉✪❂✺◎']; // 문자 버전의 전구·오너먼트
 
@@ -296,7 +316,7 @@ function addStardust(x,y,vx,vy,ci){
 }
 // 불꽃 파티클 풀 + 클릭 파동 링 풀
 const MS=520,pX=F32(MS),pY=F32(MS),pVX=F32(MS),pVY=F32(MS),pL=F32(MS),pM=F32(MS),pC=new Uint8Array(MS);let pI=0;
-function burst(x,y,n,ci,sp=1){for(let k=0;k<n;k++){const a=rnd()*TAU,v=(50+rnd()*170)*sp*SC_;pX[pI]=x;pY[pI]=y;pVX[pI]=Math.cos(a)*v;pVY[pI]=Math.sin(a)*v-60*sp*SC_;pM[pI]=pL[pI]=.6+rnd()*.9;pC[pI]=ci==null?rnd()*6|0:ci;pI=(pI+1)%MS}}
+let pAlive=0;function burst(x,y,n,ci,sp=1){pAlive+=n;for(let k=0;k<n;k++){const a=rnd()*TAU,v=(50+rnd()*170)*sp*SC_;pX[pI]=x;pY[pI]=y;pVX[pI]=Math.cos(a)*v;pVY[pI]=Math.sin(a)*v-60*sp*SC_;pM[pI]=pL[pI]=.6+rnd()*.9;pC[pI]=ci==null?rnd()*6|0:ci;pI=(pI+1)%MS}}
 const RN=16,rX=F32(RN),rY=F32(RN),rL=F32(RN),rM=F32(RN),rR=F32(RN),rC=new Uint8Array(RN);let rI=0;
 function addRing(x,y,rad,ci){rX[rI]=x;rY[rI]=y;rM[rI]=rL[rI]=.78;rR[rI]=rad;rC[rI]=ci;rI=(rI+1)%RN}
 
@@ -348,17 +368,19 @@ function proj(x,y,z){const vx=x-CX,vy=y-CY,vz=z-CZ;PZ=vx*fx+vy*fy+vz*fz;if(PZ<.0
 function place(a,r,y,h){r*=TB;if(E>0){a+=E*3*(h-.3);r*=1+E*(.5+2.3*h);y+=E*((h-.45)*.9+.06*Math.sin(T*1.3+h*20))}WX=Math.cos(a)*r;WY=y;WZ=Math.sin(a)*r}
 const depth=Z=>{const d=1.2-(Z-cam.dist)*1.3;return d<.26?.26:d>1.25?1.25:d};
 function spr(img,x,y,s,a){if(NL&&img===FLARE)a*=1-.8*NL; if(a<.01||s<.5)return;cx.globalAlpha=a>1?1:a;cx.drawImage(img,x-s/2,y-s/2,s,s)}
+// 화면 좌표 그대로 그릴 때(이동·회전 없음): 화면 밖이면 투명도 설정과 그리기 호출을 아예 하지 않는다
+function sprW(img,x,y,s,a){const h=s*.5;if(x<-h||y<-h||x>W+h||y>H+h)return;spr(img,x,y,s,a)}
 
-function sampleText(){
-  const w=Math.max(1,W|0),h=Math.max(1,H|0),[oc]=[document.createElement('canvas')];oc.width=w;oc.height=h;
+function sampleText(){ // 'MERRY CHRISTMAS' 글자 모양의 점 위치. 절반 해상도로 뽑아도 점 자리는 충분히 정확하다
+  const k=.5,w=Math.max(1,W*k|0),h=Math.max(1,H*k|0),oc=document.createElement('canvas');oc.width=w;oc.height=h;
   const o=oc.getContext('2d');o.font='900 100px Georgia,"Times New Roman",serif';
   const fs=Math.min(100*w*.86/o.measureText('CHRISTMAS').width,h*.17);
   o.font=`900 ${fs}px Georgia,"Times New Roman",serif`;o.textAlign='center';o.textBaseline='middle';o.fillStyle='#fff';
   o.fillText('MERRY',w/2,h*.47-fs*.55);o.fillText('CHRISTMAS',w/2,h*.47+fs*.55);
-  const d=o.getImageData(0,0,w,h).data,pts=[],st=w*h>9e5?3:2;
+  const d=o.getImageData(0,0,w,h).data,pts=[],st=w*h>2.3e5?2:1;
   for(let y=0;y<h;y+=st)for(let x=0;x<w;x+=st)if(d[(y*w+x)*4+3]>128)pts.push(x,y);
   const n=pts.length/2||1;
-  for(let i=0;i<N.f;i++){const k=(rnd()*n|0)*2;TX[i]=(pts[k]||w/2)+(rnd()-.5)*st;TY[i]=(pts[k+1]||h/2)+(rnd()-.5)*st}
+  for(let i=0;i<N.f;i++){const j=(rnd()*n|0)*2;TX[i]=((pts[j]??w/2)+(rnd()-.5)*st)/k;TY[i]=((pts[j+1]??h/2)+(rnd()-.5)*st)/k}
 }
 // DPR = 실제로 그리는 해상도 배율. 화질 단계에 따라 1보다 작아질 수 있고, CSS가 화면 크기로 늘려 보여 준다
 function applyRes(){
@@ -371,7 +393,8 @@ function resize(){
   BG=cx.createLinearGradient(0,0,0,H);BG.addColorStop(0,'#03040c');BG.addColorStop(.55,'#0b1030');BG.addColorStop(1,'#1a1438');
   sampleText();
 }
-addEventListener('resize',()=>{resize();redrawStill()});resize();
+// TV·모니터는 화면 전환 때 크기 바뀜 알림이 연달아 오므로 잠잠해진 뒤 한 번만 다시 잡는다(캔버스를 새로 만들고 글자 위치를 다시 뽑는 일이 무겁다)
+let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();redrawStill()},180)});resize();
 
 // ---------- 음 이벤트에 반응 ----------
 let beatClock=0,beatN=0;
@@ -430,6 +453,8 @@ function drawItem(o){
       if(!o.inD){o.inD=o.inB=1;o.p=1.5;inArrive()}}
     proj(WX,WY,WZ);o.vis=PZ>0;if(PZ>0){o.sx=PX;o.sy=PY;if(o.inB){o.inB=0;burst(PX,PY,12,o.c,.55)}drawBauble(o,PX,PY,PZ,depth(PZ))}}
 }
+const STAR_RG=(()=>{const g=cx.createRadialGradient(0,0,0,0,0,100);g.addColorStop(0,'rgba(255,225,160,1)');g.addColorStop(1,'rgba(255,200,120,0)');return g})();
+const STAR_LG=(()=>{const g=cx.createLinearGradient(0,-100,0,100);g.addColorStop(0,'#fff6cf');g.addColorStop(.5,'#ffc93c');g.addColorStop(1,'#d98a00');return g})();
 function drawStar(){
   if(inT<IN_STAR1){starPos.vis=false;introStar();return}
   proj(0,1.05+E*.25,0);starPos.vis=PZ>0;if(PZ<0)return;
@@ -438,20 +463,20 @@ function drawStar(){
   cx.globalCompositeOperation='lighter';
   spr(LGL[1],x,y,s*7*(.85+.15*Math.sin(T*2)),.5+.35*starP);
   cx.save();cx.translate(x,y);cx.rotate(T*.22);
-  const rg=cx.createRadialGradient(0,0,0,0,0,s*4);rg.addColorStop(0,'rgba(255,225,160,1)');rg.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=rg;
-  for(let k=0;k<14;k++){const a=k/14*TAU,L=s*(2.6+1.4*Math.sin(T*1.7+k*1.3)),w=.035;cx.globalAlpha=(.25+.15*Math.sin(T*3+k)+.3*starP)*(1-TM*.75);cx.beginPath();cx.moveTo(0,0);cx.lineTo(Math.cos(a-w)*L,Math.sin(a-w)*L);cx.lineTo(Math.cos(a+w)*L,Math.sin(a+w)*L);cx.fill()}
+  cx.save();const u=s*4/100;cx.scale(u,u);cx.fillStyle=STAR_RG; // 반지름 100으로 한 번 만든 그라디언트를 크기만 바꿔 쓴다(매 장 새로 만들지 않음)
+  for(let k=0;k<14;k++){const a=k/14*TAU,L=(2.6+1.4*Math.sin(T*1.7+k*1.3))*25,w=.035;cx.globalAlpha=(.25+.15*Math.sin(T*3+k)+.3*starP)*(1-TM*.75);cx.beginPath();cx.moveTo(0,0);cx.lineTo(Math.cos(a-w)*L,Math.sin(a-w)*L);cx.lineTo(Math.cos(a+w)*L,Math.sin(a+w)*L);cx.fill()}
+  cx.restore();
   if(TM>.01)for(let k=0;k<10;k++){const a=k/10*TAU-T*.4;for(let j=1;j<6;j++){const rr=s*(.9+j*.62);spr(glyphC(j%2?'·':'+','#ffd99a'),Math.cos(a)*rr,Math.sin(a)*rr,s*(.9-j*.1),TM*(1-j/6)*(.7+.3*Math.sin(T*3+k+j)))}}
   cx.restore();cx.globalCompositeOperation='source-over';
   cx.save();cx.translate(x,y);cx.scale(.3+.7*Math.abs(Math.cos(T*1.1)),1);cx.globalAlpha=1-TM;
-  const g=cx.createLinearGradient(0,-s,0,s);g.addColorStop(0,'#fff6cf');g.addColorStop(.5,'#ffc93c');g.addColorStop(1,'#d98a00');
-  cx.fillStyle=g;cx.beginPath();for(let k=0;k<10;k++){const a=-PI/2+k*PI/5,rr=k%2?s*.44:s;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.closePath();cx.fill();
-  cx.strokeStyle='rgba(255,250,220,.8)';cx.lineWidth=1;cx.stroke();cx.restore();
+  cx.scale(s/100,s/100);cx.fillStyle=STAR_LG;cx.beginPath();for(let k=0;k<10;k++){const a=-PI/2+k*PI/5,rr=k%2?44:100;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.closePath();cx.fill();
+  cx.strokeStyle='rgba(255,250,220,.8)';cx.lineWidth=100/s;cx.stroke();cx.restore();
   if(TM>.01){cx.save();cx.translate(x,y);cx.scale(.3+.7*Math.abs(Math.cos(T*1.1)),1);spr(glyphC('★','#ffd36b'),0,0,s*3,TM);cx.restore()}
   cx.globalCompositeOperation='lighter';spr(FLARE,x,y,s*(2.4+1.2*Math.sin(T*4)),.9*(1-TM*.8));
   if(burstStar){starP=Math.max(starP,.8);burst(x,y,18,null,.9);burstStar=0}
 }
 // ---------- 특별 장면: 불꽃놀이 마을(fw) · 오로라 유성우 캠프(au) · 스노우볼(gl) ----------
-const FX={fw:0,au:0,gl:0},FXR={fw:0,au:0,gl:0}; // 부드럽게 만든 값 / 선형 진행도
+const FX={fw:0,au:0,gl:0},FXR={fw:0,au:0,gl:0},FXK=['fw','au','gl']; // 부드럽게 만든 값 / 선형 진행도
 const GLOW=new Map(),glowC=c=>{let g=GLOW.get(c);if(!g)GLOW.set(c,g=glow(c));return g};
 // h<TM이면 문자, 아니면 빛점. 모든 특별 장면 입자가 그래픽↔문자 전환을 따른다
 function pt(h,ch,col,x,y,s,a){if(h<TM)spr(glyphC(ch,col),x,y,s*1.9,a);else spr(glowC(col),x,y,s*2,a)}
@@ -469,9 +494,10 @@ function drawVillage(f){
     cx.globalCompositeOperation='source-over';cx.globalAlpha=f*.9;cx.fillStyle='#131b40';cx.fillRect(x-w/2,y-h,w,h);
     if(v.roof){cx.beginPath();cx.moveTo(x-w*.6,y-h);cx.lineTo(x,y-h-w*.45);cx.lineTo(x+w*.6,y-h);cx.fill()}
     cx.globalCompositeOperation='lighter';
-    for(const[ox,oy,c,p,hh]of v.win){const tw=f*(.55+.45*Math.sin(T*(.4+hh)+p)),wx=x+ox*k;
+    const wn=QL<1?v.win.length>>1:v.win.length,refl=!QS.lite; // 낮은 화질: 강에 비친 불빛은 생략, 최저는 창문도 절반
+    for(let j=0;j<wn;j++){const q=v.win[j],ox=q[0],oy=q[1],c=q[2],p=q[3],hh=q[4],tw=f*(.55+.45*Math.sin(T*(.4+hh)+p)),wx=x+ox*k;
       pt(hh,'▪',c,wx,y-oy*k,Math.max(4,k*.085),tw*1.3);
-      pt(hh,'·',c,wx+Math.sin(T*2+p+oy*30)*k*.03,y+oy*k*.7,Math.max(4,k*.09),tw*.5)} // 얼어붙은 강에 비친 불빛
+      if(refl)pt(hh,'·',c,wx+Math.sin(T*2+p+oy*30)*k*.03,y+oy*k*.7,Math.max(4,k*.09),tw*.5)} // 얼어붙은 강에 비친 불빛
   }
 }
 // 불꽃: 궤적을 수식으로 계산하므로 입자 상태를 저장하지 않는다
@@ -558,7 +584,8 @@ function drawMeteors(dt,f,u){
   for(let q=mets.length-1;q>=0;q--){const m=mets[q];m.t+=dt;const p=m.t/m.dur;
     if(p>=1){if(m.wish===1){starP=2;burst(starPos.x,starPos.y,90,null,1.9);for(let k=0;k<3;k++)addRing(starPos.x,starPos.y,(140+k*90)*SC_,k+1);for(let i=0;i<N.l;i++){lF[i]=1.6;lFC[i]=i%6}}mets.splice(q,1);continue}
     const tx=m.wish?starPos.x:m.x1,ty=m.wish?starPos.y:m.y1,a=m.wish?1:Math.sin(p*PI),x=m.x0+(tx-m.x0)*p,y=m.y0+(ty-m.y0)*p;
-    for(let k=0;k<26;k++){const e=p-k*.011;if(e<0)break;pt((k*.618)%1,k%3?'·':'*',k<4?'#fff3d6':m.c,m.x0+(tx-m.x0)*e,m.y0+(ty-m.y0)*e,(6-k*.18)*SC_+1,a*(1-k/26)*.8)}
+    const tl=QS.lite?13:26,ts=26/tl; // 낮은 화질은 꼬리 점을 절반만, 간격을 두 배로
+    for(let j=0;j<tl;j++){const k=j*ts,e=p-k*.011;if(e<0)break;pt((k*.618)%1,j%3?'·':'*',k<4?'#fff3d6':m.c,m.x0+(tx-m.x0)*e,m.y0+(ty-m.y0)*e,(6-k*.18)*SC_+1,a*(1-k/26)*.8)}
     spr(FLARE,x,y,(m.wish?46:30)*SC_,a);
   }
 }
@@ -578,7 +605,7 @@ function drawCamp(f){
   spr(glowC('#ff9a3c'),x,y-k*.05,k*(.95+.08*Math.sin(T*9)+.05*Math.sin(T*23)),f*.4);
   if(TM<.99){cx.globalCompositeOperation='source-over';cx.globalAlpha=f*(1-TM);cx.strokeStyle='#4a2a18';cx.lineCap='round';cx.lineWidth=k*.022;cx.beginPath();cx.moveTo(x-k*.08,y);cx.lineTo(x+k*.07,y-k*.03);cx.moveTo(x+k*.08,y);cx.lineTo(x-k*.07,y-k*.03);cx.stroke();cx.globalCompositeOperation='lighter'}
   else{spr(glyphC('#','#a8693c'),x-k*.04,y,k*.07,f);spr(glyphC('#','#a8693c'),x+k*.04,y,k*.07,f)}
-  for(const[a,b,c]of FIRE){const p=(T*(.5+b*.7)+a)%1,ember=c>.86,yy=p*(ember?.55:.2),xx=(a-.5)*.15*(1-p)+Math.sin(T*(3+b*3)+a*20+p*5)*.016*(1+p*(ember?4:1));
+  for(let fi=0,fn=QS.lite?FIRE.length>>1:FIRE.length;fi<fn;fi++){const[a,b,c]=FIRE[fi],p=(T*(.5+b*.7)+a)%1,ember=c>.86,yy=p*(ember?.55:.2),xx=(a-.5)*.15*(1-p)+Math.sin(T*(3+b*3)+a*20+p*5)*.016*(1+p*(ember?4:1));
     pt(b,ember?'.':p<.4?'*':'^',FCOL[Math.min(4,p*5|0)],x+xx*k,y-k*(.01+yy),k*(ember?.008:.032*(1-p*.75)),f*(1-p)*(ember?1:.6))}
 }
 // 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 + 눈 입자가 조립되는 눈사람
@@ -597,34 +624,37 @@ const SNOWMAN=[];
   for(const s of[-1,1]){add(s*.022,.38,.054,'#10131f','●');add(s*.024,.382,.054,'#10131f','●');for(let i=0;i<14;i++)add(s*(.07+i*.008),.26+i*.0045,.01,'#9a6a3c',s>0?'/':'\\')}
   for(let i=0;i<3;i++)add(0,.2+i*.04,.082-Math.abs(i-1)*.004,'#10131f','●');
 })();
+const GB_LG=(()=>{const g=cx.createLinearGradient(0,0,100,0);g.addColorStop(0,'#0d1c4a');g.addColorStop(.35,'#3766c9');g.addColorStop(.6,'#24479a');g.addColorStop(1,'#091232');return g})();
+const GG_RG=(()=>{const g=cx.createRadialGradient(0,0,70,0,0,104);g.addColorStop(0,'rgba(120,170,255,0)');g.addColorStop(.8,'rgba(130,180,255,.10)');g.addColorStop(.95,'rgba(190,220,255,.36)');g.addColorStop(1,'rgba(150,200,255,0)');return g})();
 function globeBase(f){
   const rowsY=[-.03,-.16,-.4],rowsR=[.5,.56,.66];cx.globalCompositeOperation='source-over';
   const ring=(y,r)=>{proj(0,y,0);return PZ<0?null:{x:PX,y:PY,a:r*FOC/PZ,b:r*FOC/PZ*Math.max(.04,Math.abs(Math.sin(cam.pitch)))}};
   const A=ring(rowsY[0],rowsR[0]),C=ring(rowsY[1],rowsR[1]),D=ring(rowsY[2],rowsR[2]);if(!A||!C||!D)return;
-  cx.globalAlpha=f*.95;const g=cx.createLinearGradient(D.x-D.a,0,D.x+D.a,0);g.addColorStop(0,'#0d1c4a');g.addColorStop(.35,'#3766c9');g.addColorStop(.6,'#24479a');g.addColorStop(1,'#091232');
-  cx.fillStyle=g;cx.beginPath();cx.ellipse(D.x,D.y,D.a,D.b,0,0,PI);cx.lineTo(A.x-A.a,A.y);cx.lineTo(A.x+A.a,A.y);cx.closePath();cx.fill();
+  cx.globalAlpha=f*.95;cx.save();cx.translate(D.x-D.a,0);cx.scale(D.a/50,1);cx.fillStyle=GB_LG; // 폭 100짜리 그라디언트를 받침 폭에 맞춰 늘린다
+  const ix=x=>(x-D.x+D.a)*50/D.a;cx.beginPath();cx.ellipse(50,D.y,50,D.b,0,0,PI);cx.lineTo(ix(A.x-A.a),A.y);cx.lineTo(ix(A.x+A.a),A.y);cx.closePath();cx.fill();cx.restore();
   cx.beginPath();cx.ellipse(A.x,A.y,A.a,A.b,0,0,TAU);cx.fillStyle='#16244f';cx.fill();
   cx.globalCompositeOperation='lighter';
   for(let i=0;i<64;i++){const t=i/63*PI,w=.6+.4*Math.sin(T*3+i*.5);pt(i/64,'=','#ffd27a',C.x+Math.cos(t)*C.a,C.y+Math.sin(t)*C.b,5*SC_,f*w);
     if(i%2)pt(i/64,'#','#6fa0ff',D.x+Math.cos(t)*D.a,D.y+Math.sin(t)*D.b-3*SC_,4*SC_,f*.5)}
 }
 let gSwirl=0;
+const GL_LIST=[],GL_POOL=[],byZ=(a,b)=>b.z-a.z;
 function globeInside(dt,f,u){
   const shake=f>.3&&(T%9)<1.2;gSwirl+=((shake?1:.12)-gSwirl)*(1-Math.exp(-dt*(shake?5:.7)));
   const S=cur.fx==='gl'?env(u,.12,.42,.84,.97):0,[mx,mz]=front(.2,.34);
   cx.globalCompositeOperation='source-over';
-  const list=[];
+  const list=GL_LIST;list.length=0;let ln=0; // 매 장 새 배열을 만들지 않고 미리 만든 칸을 다시 쓴다
   const gk=QL<1?3:QL<2?2:1,gq=Math.sqrt(gk);
   if(S>0||f>.3)for(let i=0;i<SNOWMAN.length;i+=gk){const p=SNOWMAN[i],e=sm(S*1.6-p[4]*.6);if(e<.02)continue;
     // 눈사람은 카메라를 바라본다: x=오른쪽, z=카메라 쪽
     const[ox,oz]=front(p[0],p[2]),a=p[4]*TAU+T*(.4+gSwirl),q=.2+.25*p[4],sx=Math.cos(a*3)*q,sy=.15+((p[4]*7.3)%1)*.75,sz=Math.sin(a*3)*q;
-    proj(sx+(mx+ox-sx)*e,sy+(p[1]-sy)*e,sz+(mz+oz-sz)*e);if(PZ>0)list.push([PZ,PX,PY,p,e])}
-  list.sort((a,b)=>b[0]-a[0]);
-  for(const[z,x,y,p,e]of list){const k=FOC/z;
+    proj(sx+(mx+ox-sx)*e,sy+(p[1]-sy)*e,sz+(mz+oz-sz)*e);if(PZ>0){const o=GL_POOL[ln]||(GL_POOL[ln]={z:0,x:0,y:0,p:null,e:0});o.z=PZ;o.x=PX;o.y=PY;o.p=p;o.e=e;list.push(o);ln++}}
+  list.sort(byZ);
+  for(let li=0;li<ln;li++){const{z,x,y,p,e}=list[li],k=FOC/z;
     if(p[4]<TM)spr(glyphC(p[5],p[3]),x,y,k*.034,f*e);
     else{const lit=p[2]>-.02?1:.5,s=k*(.011+.004*lit)*gq;cx.globalAlpha=Math.min(1,f*e*lit);cx.fillStyle=p[3];cx.fillRect(x-s/2,y-s/2,s,s)}}
   cx.globalCompositeOperation='lighter';
-  for(const p of gfs){p[0]+=dt*(.15+gSwirl*2.6*p[3]);p[2]-=dt*.045*p[3]*(1-gSwirl*1.6);if(p[2]<0)p[2]+=1;if(p[2]>1)p[2]-=1;
+  for(let gi=0,gn=QS.lite?gfs.length*.45|0:gfs.length;gi<gn;gi++){const p=gfs[gi];p[0]+=dt*(.15+gSwirl*2.6*p[3]);p[2]-=dt*.045*p[3]*(1-gSwirl*1.6);if(p[2]<0)p[2]+=1;if(p[2]>1)p[2]-=1;
     const yy=.02+p[2]*(GY+GR-.06),rr=Math.sqrt(Math.max(0,GR*GR-(yy-GY)**2))*.95*p[1];
     proj(Math.cos(p[0])*rr,yy,Math.sin(p[0])*rr);if(PZ>0)pt(p[4],p[4]<.2?'❄':'*','#fff7ea',PX,PY,FOC/PZ*.011*p[3],f*.75)}
 }
@@ -632,19 +662,20 @@ function globeGlass(f){
   proj(0,GY,0);if(PZ<0)return;const x=PX,y=PY,r=FOC*GR/Math.sqrt(Math.max(.1,PZ*PZ-GR*GR));
   proj(0,-.03,0);const by=PY;cx.save();cx.beginPath();cx.rect(0,0,W,by);cx.clip(); // 받침에 묻힌 아래쪽 유리는 그리지 않는다
   cx.globalCompositeOperation='lighter';cx.globalAlpha=f;
-  const g=cx.createRadialGradient(x,y,r*.7,x,y,r*1.04);g.addColorStop(0,'rgba(120,170,255,0)');g.addColorStop(.8,'rgba(130,180,255,.10)');g.addColorStop(.95,'rgba(190,220,255,.36)');g.addColorStop(1,'rgba(150,200,255,0)');
-  cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*1.04,0,TAU);cx.fill();
-  for(const[a,h,p]of RIM)pt(h,'·','#dcebff',x+Math.cos(a)*r,y+Math.sin(a)*r,(2+3*h)*SC_,f*(.25+.6*Math.max(0,Math.sin(T*1.6+p))));
+  cx.save();cx.translate(x,y);cx.scale(r/100,r/100);cx.fillStyle=GG_RG;cx.beginPath();cx.arc(0,0,104,0,TAU);cx.fill();cx.restore();
+  for(let ri=0;ri<RIM.length;ri+=QS.lite?2:1){const[a,h,p]=RIM[ri];pt(h,'·','#dcebff',x+Math.cos(a)*r,y+Math.sin(a)*r,(2+3*h)*SC_,f*(.25+.6*Math.max(0,Math.sin(T*1.6+p))))}
   cx.globalAlpha=f*.4;cx.strokeStyle='#fff';cx.lineCap='round';cx.lineWidth=r*.022;cx.beginPath();cx.arc(x,y,r*.88,PI*1.1,PI*1.36);cx.stroke();cx.lineWidth=r*.012;cx.beginPath();cx.arc(x,y,r*.9,PI*1.4,PI*1.45);cx.stroke();cx.restore();
 }
 // ---------- 화면 전체를 문자 격자로 다시 찍는 세 번째 화면(ASCII) ----------
-const RAMP=' .:-=+*#%@';let AM=0,amT=0,aLast=0,aN_w=0,aN_h=0;
+const RAMP=' .:-=+*#%@',aIv=()=>QL<2?170:QL<3?140:100;let AM=0,amT=0,aLast=0,aN_w=0,aN_h=0;
 const aV=document.createElement('canvas'),aW=aV.getContext('2d'); // 칸별 덮개
-const aS=document.createElement('canvas'),aG=aS.getContext('2d',{willReadFrequently:true}),aMk=document.createElement('canvas'),aM=aMk.getContext('2d');
+// 칸별 색 캔버스는 그래픽 처리 장치(GPU)에 둔다. willReadFrequently로 CPU에 두면 큰 주 캔버스 전체를 매번 CPU로 읽어 와야 해서,
+// GPU에서 먼저 작게 줄인 뒤 작은 칸 수(가로 C×세로 L)만 읽어 오는 편이 훨씬 가볍다
+const aS=document.createElement('canvas'),aG=aS.getContext('2d'),aMk=document.createElement('canvas'),aM=aMk.getContext('2d');
 function drawAscii(){
-  if(AM<.01)return;
-  const fs=Math.max(8,Math.min(W,H)/(coarse||QL<2?56:72)),q=Math.min(DPR,1),font=`700 ${fs*q}px ui-monospace,Menlo,"Courier New",monospace`;
-  if(performance.now()-aLast>(QL<2?170:100)){aLast=performance.now(); // 초당 6~10번만 갱신
+  if(AM<.01)return; // '보통'은 글자 칸을 굵게(화면 짧은 변의 1/56) 해 칸 수를 40% 가까이 줄인다
+  const fs=Math.max(8,Math.min(W,H)/(coarse||QL<3?56:72)),q=Math.min(DPR,1),font=`700 ${fs*q}px ui-monospace,Menlo,"Courier New",monospace`;
+  if(performance.now()-aLast>aIv()){aLast=performance.now(); // 초당 7~10번만 갱신
     aM.font=font;const cw=aM.measureText('M').width,C=Math.ceil(W*q/cw),L=Math.ceil(H/fs),mw=Math.ceil(W*q),mh=Math.ceil(H*q);
     if(aS.width!==C||aS.height!==L){aS.width=aV.width=C;aS.height=aV.height=L}
     if(aMk.width!==mw||aMk.height!==mh){aMk.width=mw;aMk.height=mh}
@@ -765,8 +796,8 @@ function drawSanta(dt){
     stL[i]-=dt;stVY[i]+=12*dt;stX[i]+=stVX[i]*dt;stY[i]+=stVY[i]*dt;
     const l=stL[i]/stM[i],a=l*.65*(1-K*.4);
     if(a<.01)continue;
-    if(i%10<TM*10)spr(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_,a);
-    else spr(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_,a);
+    if(i%10<TM*10)sprW(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_,a);
+    else sprW(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_,a);
   }
   if(!santa.on){if(T>=santa.next&&cur!==INTRO)startSanta(T);return}
   santa.t+=dt;
@@ -906,14 +937,16 @@ const lightC=(p,i,tn)=>p===2?(lC[i]+Math.floor(T*1.6+tn*5))%6:lC[i];
 let animStopped=false,animRaf=0,paused=false,pausedAt=0,tOff=0; // tOff: 멈춰 있던 시간(ms)은 장면 시계에서 뺀다
 // 실제로 그린 프레임 간격으로 화질을 고른다. 가려진 탭·멈춤 뒤의 긴 간격은 버린다.
 // 초당 30장 단계에서는 '그린 직후 다음 화면 갱신까지 걸린 시간'이 짧으면 여유가 있다고 본다
-let lastF=0,skipN=0,qLate=0,qAcc=0,qN=0,pdAcc=0,pdN=0,qGood=0,qUpAt=-99;
+let lastF=0,skipN=0,qLate=0,qAcc=0,qN=0,pdAcc=0,pdN=0,qGood=0,qUpAt=-99,qWk=0,qWn=0,qWslow=0;
 function qWatch(iv){
   if(qMode!=='auto'||T<4||iv>250)return;
   if(iv>1000/QS.fps*1.6)qLate++; // 평균이 괜찮아도 중간중간 끊기는 프레임이 많으면 낮춘다
   qAcc+=iv;qN++;if(qAcc<3000)return;
-  const n=qN,late=qLate,avg=qAcc/n,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19;qAcc=qN=qLate=pdAcc=pdN=0;
-  if((avg>tg*1.3||late>n*.1)&&QL>0){if(T-qUpAt<30)qCeil=QL-1;setQL(QL-1);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
-  else if(avg<tg*1.12&&late<n*.04&&room&&QL<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setQL(QL+1)}}
+  const n=qN,late=qLate,avg=qAcc/n,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19,wk=qWn?qWk/qWn:0;qAcc=qN=qLate=pdAcc=pdN=qWk=qWn=0;
+  // 화면 간격이 괜찮아 보여도, 한 장을 그리는 데 쓴 시간(작업 시간)이 목표 간격의 85%를 두 번 연속 넘으면 여유가 없는 것이라 미리 낮춘다
+  qWslow=wk>tg*.85?qWslow+1:0;
+  if((avg>tg*1.3||late>n*.1||qWslow>=2)&&QL>0){qWslow=0;if(T-qUpAt<30)qCeil=QL-1;setQL(QL-1);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
+  else if(avg<tg*1.12&&late<n*.04&&room&&wk<tg*.5&&QL<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setQL(QL+1)}}
   else qGood=0;
 }
 function setQL(l){
@@ -925,8 +958,9 @@ function frame(now){
   if(!paused&&lastF&&now-lastF<1000/QS.fps-5){if(skipN++===0){pdAcc+=now-lastF;pdN++}animRaf=requestAnimationFrame(frame);return}
   // 문자 화면이 화면을 완전히 덮은 동안은 아래 장면을 문자 격자를 새로 찍을 때(초당 6~10번)만 그리면 된다
   const asciiHold=!paused&&AM>.999&&amT===1;
-  if(asciiHold&&performance.now()-aLast<(QL<2?170:100)){animRaf=requestAnimationFrame(frame);return}
+  if(asciiHold&&performance.now()-aLast<aIv()){animRaf=requestAnimationFrame(frame);return}
   if(!paused){if(lastF&&!asciiHold)qWatch(now-lastF);lastF=now;skipN=0}
+  const wt0=performance.now();gBudget=QS.lite?3:8; // 이번 장에 새로 만들 수 있는 글자 그림 수
   T=(now-tOff)/1000;const dt=Math.min(asciiHold?.15:.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
   if(!sceneT0)sceneT0=T;
   if(T-sceneT0>(cur.dur||SDUR))nextScene(T);
@@ -934,14 +968,14 @@ function frame(now){
   inT=cur===INTRO?T-sceneT0:99;inP=sm((inT-IN_DECO0)/(IN_DECO1-IN_DECO0));
   if(cur===INTRO&&!inLand&&inT>=IN_STAR1){inLand=true;inRing=1;starP=1.8;playChime(1,1)}
   const tg=cur===INTRO?introCam():cur,wob=cur===INTRO?0:1;
-  damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt); // 곡이 빠르고 음이 촘촘할수록 빨리 돈다cam.yaw+=cam.ys*dt;
+  damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt);cam.yaw+=cam.ys*dt; // 곡이 빠르고 음이 촘촘할수록 빨리 돈다
   damp('pitch',tg.pitch+Math.sin(T*.13)*.07*wob,2.8,dt);
   damp('dist',tg.dist+Math.sin(T*.09)*.12*wob,2.8,dt);
   damp('ty',tg.ty,2.8,dt);
   G+=(cur.g-G)*(1-Math.exp(-dt*.7));LP=cur.lp;palM=Math.min(1,palM+dt/6);mixM=Math.min(1,mixM+dt/3.5);
   const ramp=(v,to,sec)=>v+Math.sign(to-v)*Math.min(Math.abs(to-v),dt/sec);
   nlR=ramp(nlR,nightOn?1:0,3);NL=sm(nlR);tmR=ramp(tmR,tmT,4);TM=sm(tmR);AM=ramp(AM,amT,3.6);
-  for(const n in FXR){const on=cur.fx===n,busy=Object.keys(FXR).some(m=>m!==n&&FXR[m]>.3); // 앞 장면이 걷힌 뒤 다음 배경이 들어온다
+  for(const n of FXK){const on=cur.fx===n;let busy=false;for(const m of FXK)if(m!==n&&FXR[m]>.3)busy=true; // 앞 장면이 걷힌 뒤 다음 배경이 들어온다
     if(!on||!busy)FXR[n]=ramp(FXR[n],on?1:0,on?3.4:2.6);FX[n]=sm(FXR[n])}
   E=cur.burst?env(u,.15,.38,.6,.85):0;K=cur.text?env(u,.18,.34,.68,.84):0;
   starP*=Math.exp(-dt*3);for(const o of B)o.p*=Math.exp(-dt*2.5);
@@ -958,7 +992,7 @@ function frame(now){
 
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle=BG;cx.fillRect(0,0,W,H);
   cx.globalCompositeOperation='lighter';
-  for(const s of SKY){const x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}
+  for(let si=0,sn=SKY.length*QS.sk|0;si<sn;si++){const s=SKY[si],x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}
   if(FX.au>.01)drawAurora(FX.au);
   drawMeteors(dt,FX.au,u);
   if(FX.fw>.01)drawVillage(FX.fw);
@@ -968,7 +1002,7 @@ function frame(now){
   cx.globalCompositeOperation='lighter';
   proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.05,.16*(inT<IN_DECO0?0:inP));
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
-  for(let i=0,n=N.gr*Math.max(.4,Q)|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)spr(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else spr(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
+  for(let i=0,n=N.gr*(QS.lite?Q:Math.max(.4,Q))|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)sprW(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else sprW(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
   stepParade(dt);
   for(const o of items){const ox=Math.cos(o.a)*o.r,oz=Math.sin(o.a)*o.r;o.z=(ox-CX)*fx+(o.y-CY)*fy+(oz-CZ)*fz}
@@ -990,16 +1024,17 @@ function frame(now){
       if(lt<1){spr(DKDOT,x,y,s*2.8,d*.13*(1-lt));if(i>=40&&fH[i]<.22)spr(DOT[8],x,y-s*.35,s*1.1,d*.16*(1-lt))}
       if(lt<.01)continue}
     let a=(d*(.22+.8*sp)+K*.25)*lt*fBt;const dh=fY[i]-bandY;if(dh*dh<.005)a*=1+bandA*(1-dh*dh/.005);
+    if(x<-s*2||y<-s*2||x>W+s*2||y>H+s*2)continue; // 화면 밖(가까이 다가간 장면에서 많다)
     if(fG[i]<GX)spr(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(1.75+.6*TM),a*(.75+.25*TM));else spr(DOT[ci],x,y,s*1.8,a*1.22);
-    if(i>=40&&fH[i]<acc*.22&&TM<.99)spr(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈
+    if(!QS.lite&&i>=40&&fH[i]<acc*.22&&TM<.99)spr(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈(낮은 화질에서는 겹쳐 그리지 않음)
     if(sp>.8&&d>.55&&lt>.99){spr(FLARE,x,y,s*3.8,(sp-.8)*5.2*d*(1-TM));if(TM>.01)spr(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
   }
-  const gStep=Q<.7?2:1;
+  const gStep=QS.lite?3:Q<.7?2:1;
   for(let i=0;i<N.g;i+=gStep){
     place(gA[i],gR[i],gY[i],gH[i]);proj(WX,WY,WZ);if(PZ<0)continue;
     const b=.25+.75*(.5+.5*Math.sin(gS[i]*46-MPh*5))**4;
     const ga=depth(PZ)*b*(1-K*.85)*(inT<INTRO.dur?sm(inState(1-gS[i])-1):1);
-    if(gH[i]<TM)spr(glyph(i%2?'~':'*',i%3?6:8),PX,PY,Math.min(44,FOC/PZ*.032),ga);else spr(DOT[i%3?6:8],PX,PY,Math.min(30,FOC/PZ*.02),ga);
+    if(gH[i]<TM)sprW(glyph(i%2?'~':'*',i%3?6:8),PX,PY,Math.min(44,FOC/PZ*.032),ga);else sprW(DOT[i%3?6:8],PX,PY,Math.min(30,FOC/PZ*.02),ga);
   }
   for(let i=0;i<N.l;i++){
     place(lA[i],lR[i],lY[i],lH[i]);
@@ -1012,8 +1047,9 @@ function frame(now){
     if(mx<1)b=lightB(lpA,i,tn)*(1-mx)+b*mx; // 이전 패턴에서 새 패턴으로 섞으며 넘어간다
     b+=lF[i];if(lF[i]>.35)ci=lFC[i];lF[i]*=Math.exp(-dt*3);
     const d=depth(PZ)*(1-K*.85),s=Math.min(80,FOC/PZ*.055)*(.6+.45*b);
-    if(lH[i]<TM){spr(LGL[ci],PX,PY,s*.8,d*b*.35);spr(glyphC(LCH[i%4],LC[ci]),PX,PY,s*.8,d*b*1.1)}
-    else{spr(LGL[ci],PX,PY,s*.82,d*b*1.05);spr(DOT[8],PX,PY,s*.22,d*b)}
+    if(PX<-s||PY<-s||PX>W+s||PY>H+s)continue;
+    if(lH[i]<TM){if(!QS.lite)spr(LGL[ci],PX,PY,s*.8,d*b*.35);spr(glyphC(LCH[i%4],LC[ci]),PX,PY,s*.8,d*b*1.1)}
+    else{spr(LGL[ci],PX,PY,s*.82,d*b*(QS.lite?1.2:1.05));if(!QS.lite)spr(DOT[8],PX,PY,s*.22,d*b)} // 빛점 가운데가 이미 흰색이라 낮은 화질에서는 흰 심을 따로 겹치지 않는다
   }
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
@@ -1025,7 +1061,7 @@ function frame(now){
   // 눈: 느린 강약 주기 + 34초마다 좌우 번갈아 부는 돌풍(눈보라) + 쌓임
   const amt=.25+.75*(.5+.5*Math.sin(T*.09))**2,gp=(T/34)%1,gust=gp<.3?Math.sin(gp/.3*PI)**2:0,gd=Math.floor(T/34)%2?1:-1;
   const wX=.12*Math.sin(T*.05)+gust*1.1*gd,wZ=.07*Math.cos(T*.04)+gust*.35*gd,fall=(1+gust*1.6+amt*.4)*(.82+.36*MEs);
-  const active=Math.min(1,amt+gust*.5)*Math.min(1,Q+.25);
+  const active=Math.min(1,amt+gust*.5)*QS.sn,lite=QS.lite,smax=lite?60:90; // 화질 단계마다 눈송이 수를 정한다
   acc=Math.min(1,Math.max(0,acc+(amt+gust*.6-.5)*dt*.025));
   const str=1+Math.min(3.5,Math.abs(wX)*4); // 바람 세기만큼 가로로 늘어지는 눈발
   for(let i=0;i<N.s;i++){
@@ -1034,14 +1070,17 @@ function frame(now){
     if(sY[i]<-.05){sY[i]=1.75;sX[i]=(rnd()-.5)*3.2;sZ[i]=(rnd()-.5)*3.2}
     if(sX[i]>1.6)sX[i]-=3.2;else if(sX[i]<-1.6)sX[i]+=3.2;if(sZ[i]>1.6)sZ[i]-=3.2;else if(sZ[i]<-1.6)sZ[i]+=3.2;
     proj(sX[i],sY[i],sZ[i]);if(PZ<0)continue;
-    const s=Math.min(90,FOC/PZ*.011*sK[i]),dd=depth(PZ),a=(sK[i]>2.5?.32:.6)*dd*(1-FX.gl*.75)*(1-FX.fw*.65);
-    if(i%9===0||sP[i]/TAU<TM){const w=Math.min(150,s*2.6),r=T*(.6+sO[i])+sP[i],c=Math.cos(r)*DPR,n=Math.sin(r)*DPR; // 회전하며 떨어지는 결정
+    const s=Math.min(smax,FOC/PZ*.011*sK[i]),dd=depth(PZ),a=(sK[i]>2.5?.32:.6)*dd*(1-FX.gl*.75)*(1-FX.fw*.65);
+    if(PX<-150||PY<-150||PX>W+150||PY>H+150)continue;
+    if(lite&&sP[i]/TAU<TM&&i%3){if(a>.01){const w=Math.min(110,s*2.6);cx.globalAlpha=Math.min(1,a*1.1);cx.drawImage(glyph(i%3?'*':'❄',8),PX-w/2,PY-w/2,w,w)}} // 낮은 화질: 문자 눈 셋 중 둘은 돌리지 않고 그린다
+    else if(i%(lite?18:9)===0||sP[i]/TAU<TM){const w=Math.min(150,s*2.6),r=T*(.6+sO[i])+sP[i],c=Math.cos(r)*DPR,n=Math.sin(r)*DPR; // 회전하며 떨어지는 결정
       cx.globalAlpha=Math.min(1,a*1.1);cx.setTransform(c,n,-n,c,PX*DPR,PY*DPR);cx.drawImage(glyph(i%3?'*':'❄',8),-w/2,-w/2,w,w)}
-    else if(a>.01){cx.globalAlpha=Math.min(1,a);const w=s*str;cx.drawImage(DOT[8],PX-w/2,PY-s/2,w,s)}
+    else if(a>.01){cx.globalAlpha=Math.min(1,a);const w=s*(lite?Math.min(2.5,str):str);cx.drawImage(DOT[8],PX-w/2,PY-s/2,w,s)}
   }
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(FX.gl>.01)globeGlass(FX.gl);
-  for(let i=0;i<MS;i++){if(pL[i]<=0)continue;pL[i]-=dt;pVY[i]+=170*SC_*dt;pVX[i]*=.985;pX[i]+=pVX[i]*dt;pY[i]+=pVY[i]*dt;const l=pL[i]/pM[i];if(i%10<TM*10)spr(glyphC(i%2?'*':'+',LC[pC[i]]),pX[i],pY[i],(9+9*l)*SC_,l);else spr(LGL[pC[i]],pX[i],pY[i],(5+7*l)*SC_,l);if(l>.7)spr(FLARE,pX[i],pY[i],12*SC_,l-.6)}
+  if(pAlive>0){pAlive=0; // 살아 있는 불꽃 입자가 없으면 520칸을 돌지 않는다
+  for(let i=0;i<MS;i++){if(pL[i]<=0)continue;pAlive++;pL[i]-=dt;pVY[i]+=170*SC_*dt;pVX[i]*=.985;pX[i]+=pVX[i]*dt;pY[i]+=pVY[i]*dt;const l=pL[i]/pM[i];if(i%10<TM*10)sprW(glyphC(i%2?'*':'+',LC[pC[i]]),pX[i],pY[i],(9+9*l)*SC_,l);else sprW(LGL[pC[i]],pX[i],pY[i],(5+7*l)*SC_,l);if(l>.7)sprW(FLARE,pX[i],pY[i],12*SC_,l-.6)}}
   // 클릭 파동 링 (그래픽: 빛 원형 링 + 플래시 / 문자: ✦· 확산)
   for(let i=0;i<RN;i++){
     if(rL[i]<=0)continue;
@@ -1060,6 +1099,9 @@ function frame(now){
   // 로우라이트: 화면 전체를 어두운 호박색으로 곱해 밝기와 푸른빛을 함께 낮춘다
   if(NL>.003){cx.globalAlpha=1;cx.globalCompositeOperation='multiply';cx.fillStyle=`rgb(${255-147*NL|0},${255-181*NL|0},${255-207*NL|0})`;cx.fillRect(0,0,W,H)}
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+  const wk=performance.now()-wt0;if(!paused){qWk+=wk;qWn++}
+  // 여유가 있는 장에만 다음에 쓸 글자 그림을 한두 개 미리 만든다
+  if(GWARM.length&&wk<500/QS.fps){gBudget=1;const[ch,col]=GWARM.shift();glyphC(ch,col)}
   if(!animStopped&&!paused)animRaf=requestAnimationFrame(frame);
 }
 animRaf=requestAnimationFrame(frame);
@@ -1238,7 +1280,7 @@ function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,m
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
 function mkReverb(){
-  const sr=AC.sampleRate,len=sr*(QL<2?1.8:3.2)|0,pre=sr*.016|0,buf=AC.createBuffer(2,len,sr);
+  const sr=AC.sampleRate,len=sr*(LITE?1.2:QL<2?1.8:3.2)|0,pre=sr*.016|0,buf=AC.createBuffer(2,len,sr);
   for(let c=0;c<2;c++){
     const d=buf.getChannelData(c);let lo=0;
     for(let i=pre;i<len;i++){
@@ -1249,9 +1291,14 @@ function mkReverb(){
   }
   return buf;
 }
+// 좌우 위치는 0.1 간격 11자리로 나눠, 자리마다 만든 팬을 같은 출력(곡 버스)끼리 함께 쓴다. 음마다 팬을 새로 만들지 않는다
+const PANS=new WeakMap();
 function panTo(p,dest){
-  if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=p;pn.connect(dest);return pn}
-  return dest;
+  if(!AC.createStereoPanner)return dest;
+  let a=PANS.get(dest);if(!a)PANS.set(dest,a=[]);
+  const k=Math.round((p+.5)*10);let pn=a[k];
+  if(!pn){pn=AC.createStereoPanner();pn.pan.value=k/10-.5;pn.connect(dest);a[k]=pn}
+  return pn;
 }
 function resetSongBus(){
   if(!AC)return;
@@ -1308,55 +1355,75 @@ function warmSong(i,first){
   if(first)warmQ.unshift(...ms);else warmQ.push(...ms);
   if(!warmT)warmT=setTimeout(warmStep,80);
 }
-function warmStep(){warmT=0;const m=warmQ.shift();if(m==null)return;tineBuf(m);warmT=setTimeout(warmStep,QL<2?90:40)}
+// 한 번에 배음 하나씩만 합성한다(느린 기기에서 한 번에 수십 ms씩 멈추지 않게)
+function warmStep(){warmT=0;
+  while(warmQ.length&&TINE.has(tineKey(warmQ[0])))warmQ.shift();
+  const m=warmQ[0];if(m==null)return;
+  if(tineStep(tineJob(m)))warmQ.shift();
+  warmT=setTimeout(warmStep,LITE?24:12)}
 function initAudio(keep){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iOS 무음 스위치에서도 재생
   AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
   buildGraph();
   if(!keep&&playMode==='rnd'&&!rndBag.length){curSong=playlist[rnd()*playlist.length|0]}
-  songStart=AC.currentTime+.25;evI=0;playedCount=0;songDone=false;
+  songStart=AC.currentTime+(LITE?.6:.25);evI=0;playedCount=0;songDone=false; // TV급은 첫 음들을 합성할 틈을 조금 더 준다
   warmSong(curSong,1);playlist.forEach(i=>warmSong(i));
   syncPanel();
-  setInterval(sched,200);sched();
+  setInterval(sched,120);sched(); // 조금씩 자주 예약해 한 번에 만드는 오디오 노드 수를 줄인다
 }
 function env2(g,at,peak,a,end){g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(peak,at+a);g.gain.exponentialRampToValueAtTime(.0001,Math.max(at+a+.02,end))}
 function osc(type,f,at,end,dest,detune=0){const o=AC.createOscillator();o.type=type;o.frequency.value=f;if(detune)o.detune.value=detune;o.connect(dest);o.start(at);o.stop(end+.05);return o}
 // 오르골 쇠빗 한 음을 배음 10개로 미리 합성해 둔다. 음마다 발진기를 켜는 것보다 풍부하고 가볍다.
 // [배음비, 세기, 감쇠 배율]: 두 겹 기본음의 느린 맥놀이 + 외팔보 비정수배 금속 배음 + 나무통 저음
 const PART=[[1,.62,1],[1.0009,.38,.86],[.5,.05,.12],[2.001,.11,.5],[2.756,.17,.2],[3.01,.04,.3],[4.02,.025,.16],[5.404,.075,.085],[8.933,.035,.045],[13.34,.014,.025]];
-const TINE=new Map();
+const TINE=new Map(),TJOB=new Map(),TNORM=new Map();
+// 낮은 화질·TV급은 표본 수를 줄여 합성 시간과 메모리를 아낀다(재생할 때 기기 표본율로 바뀐다)
+const tineSR=()=>LITE||QL<2?Math.min(AC.sampleRate,22050):AC.sampleRate;
+// TV급은 두 반음마다 하나만 합성하고 사이 음은 재생 속도로 반음 올린다(합성할 음 수가 절반)
+const tineBase=m=>LITE?m-(m&1):m;
+const tineKey=m=>tineBase(m)+'@'+tineSR();
+function tineJob(m){
+  const key=tineKey(m);let j=TJOB.get(key);if(j)return j;
+  const b=tineBase(m),sr=tineSR(),f=hz(b),ring=Math.max(1.4,Math.min(3.6,3.7-(b-50)*.045)),len=sr*ring|0,buf=AC.createBuffer(1,len,sr);
+  j={key,buf,d:buf.getChannelData(0),sr,f,ring,len,pi:0,on:0,i:0,s1:0,s2:0,a:0,g:0,c2:0};TJOB.set(key,j);return j;
+}
+function tineStep(j,all){ // 배음 하나의 일부(표본 1만여 개)씩 더한다. 다 끝나면 마무리하고 true
+  const{d,sr,f,ring,len}=j;
+  while(j.pi<PART.length){
+    if(!j.on){const[ratio,amp,dec]=PART[j.pi];if(f*ratio>sr*.42){j.pi++;continue}
+      const w=TAU*f*ratio/sr;j.g=Math.exp(-4.6/(ring*dec*sr));j.c2=2*Math.cos(w);j.s1=Math.sin(-w);j.s2=Math.sin(-2*w);j.a=amp;j.i=0;j.on=1}
+    const c2=j.c2,g=j.g,end=all?len:Math.min(len,j.i+(LITE?9000:24000));let s1=j.s1,s2=j.s2,a=j.a,i=j.i; // 재귀 사인: 표본마다 sin을 부르지 않는다
+    for(;i<end;i++){const v=c2*s1-s2;s2=s1;s1=v;d[i]+=v*a;a*=g;if(a<1e-5){i=len;break}}
+    j.s1=s1;j.s2=s2;j.a=a;j.i=i;if(i>=len){j.on=0;j.pi++}
+    if(!all)return false}
+  TNORM.set(j.key,tineFinish(j));TJOB.delete(j.key);TINE.set(j.key,j.buf);return true;
+}
 function tineBuf(m){
-  // 낮은 화질에서는 표본 수를 줄여 합성 시간과 메모리를 아낀다(재생할 때 기기 표본율로 바뀐다)
-  const sr=QL<2?Math.min(AC.sampleRate,24000):AC.sampleRate,key=m+'@'+sr;let buf=TINE.get(key);if(buf)return buf;
-  const f=hz(m),ring=Math.max(1.4,Math.min(3.6,3.7-(m-50)*.045)),len=sr*ring|0;
-  buf=AC.createBuffer(1,len,sr);const d=buf.getChannelData(0);
-  for(const[ratio,amp,dec]of PART){
-    if(f*ratio>sr*.42)continue;
-    const w=TAU*f*ratio/sr,g=Math.exp(-4.6/(ring*dec*sr)),c2=2*Math.cos(w);
-    let s1=Math.sin(-w),s2=Math.sin(-2*w),a=amp; // 재귀 사인: 표본마다 sin을 부르지 않는다
-    for(let i=0;i<len;i++){const v=c2*s1-s2;s2=s1;s1=v;d[i]+=v*a;a*=g;if(a<1e-5)break}
-  }
+  const key=tineKey(m),buf=TINE.get(key);if(buf)return buf;
+  const j=tineJob(m);tineStep(j,1);return j.buf; // 아직 덜 만들어졌으면 남은 배음만 바로 마저 합성
+}
+function tineFinish({d,sr,len}){
   let lp=0;const tick=sr*.012|0;
   for(let i=0;i<tick;i++){lp+=(rnd()*2-1-lp)*.5;d[i]+=lp*.16*(1-i/tick)**3}       // 핀이 튕기는 소리
   const thump=sr*.09|0;for(let i=0;i<thump;i++)d[i]+=Math.sin(TAU*185*i/sr)*.07*(1-i/thump)**3; // 나무통 울림
   const at=sr*.0015|0,fade=sr*.06|0;let pk=0;
   for(let i=0;i<at;i++)d[i]*=i/at;
   for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
-  for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));
-  for(let i=0;i<len;i++)d[i]/=pk;
-  TINE.set(key,buf);return buf;
+  // 가장 큰 진폭은 첫머리(모든 배음이 같이 시작하는 순간)에 있으므로 앞 0.4초만 훑고, 나누기는 재생 음량에 곱해 표본 전체를 다시 돌지 않는다
+  for(let i=0,n=Math.min(len,sr*.4|0);i<n;i++){const v=d[i]<0?-d[i]:d[i];if(v>pk)pk=v}
+  return pk>0?1/pk:1;
 }
 const ringing=new Map(); // 같은 쇠빗을 다시 튕기면 앞 울림을 멈춘다
 function playTine(m,at,vol,dur,dest=songBus||master){
-  const t=Math.max(AC.currentTime,at+(rnd()-.5)*.008),s=AC.createBufferSource(),g=AC.createGain(),lp=AC.createBiquadFilter();
-  s.buffer=tineBuf(m);s.playbackRate.value=1+(rnd()-.5)*.0007;
-  lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=Math.min(16000,2600+vol*52000); // 세게 튕길수록 밝게
+  const t=Math.max(AC.currentTime,at+(rnd()-.5)*.008),s=AC.createBufferSource(),g=AC.createGain();
+  s.buffer=tineBuf(m);s.playbackRate.value=2**((m-tineBase(m))/12)*(1+(rnd()-.5)*.0007);
+  let src=s;if(!LITE){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=Math.min(16000,2600+vol*52000);s.connect(lp);src=lp} // 세게 튕길수록 밝게(TV급은 음마다 거르개를 만들지 않음)
   const bus=panTo(Math.max(-.5,Math.min(.5,(m-74)*.024)),dest);
-  g.gain.setValueAtTime(vol*1.25,t);
+  g.gain.setValueAtTime(vol*1.25*(TNORM.get(tineKey(m))||1),t);
   const old=ringing.get(m);if(old&&old.t<t){old.g.gain.cancelScheduledValues(t);old.g.gain.setTargetAtTime(0,t,.012)}
   ringing.set(m,{g,t});
   g.gain.setTargetAtTime(0,t+Math.max(.9,dur*2.4),.35);
-  s.connect(lp);lp.connect(g);g.connect(bus);g.connect(revSend);g.connect(send);s.start(t);
+  src.connect(g);g.connect(bus);g.connect(revSend);g.connect(send);s.start(t);
 }
 // 화음 밑에 아주 작게 깔리는 현악 패드
 function playPad(m,v,at,dur){
@@ -1365,9 +1432,9 @@ function playPad(m,v,at,dur){
   // 곡 버스의 음량을 따라야 곡을 바꿀 때 함께 사라진다
   const tap=AC.createGain();g.connect(tap);tap.connect(padBus);padTaps.push([tap,end]);
   while(padTaps.length&&padTaps[0][1]<AC.currentTime)padTaps.shift();
-  for(const iv of v)for(const dt of QL<2?[0]:[-5,5])osc('sawtooth',hz(m+iv),t,end,g,dt);
+  for(const iv of LITE?v.slice(0,2):v)for(const dt of QL<2?PAD1:PAD2)osc('sawtooth',hz(m+iv),t,end,g,dt); // TV급은 근음·5도 두 소리만
 }
-const padTaps=[];
+const padTaps=[],PAD1=[0],PAD2=[-5,5];
 function play(e,at){
   if(e.title){noteQ.push({t:at,title:e.title});return}
   if(e.k==='n'){playTine(e.m,at,.21*(e.vel||1),e.d+.4);const S=SONG_EV[curSong];noteQ.push({t:at,m:e.m,v:e.vel||1,lo:S.lo,hi:S.hi});return}
@@ -1376,7 +1443,7 @@ function play(e,at){
 }
 function sched(){
   if(!AC||AC.state!=='running'||songDone)return;
-  const end=AC.currentTime+1.5;
+  const end=AC.currentTime+1.1;
   for(;;){
     const cur=SONG_EV[curSong];
     if(evI>=cur.ev.length){
@@ -1703,6 +1770,7 @@ if(/[?&]debug=1/.test(location.search)){
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}`;
     gaps=[];works=[];wdi=wn=0},1000);
 }
+queueGlyphs();
 console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
 applyNight();if(nightOn)nlR=1; // 저장된 로우라이트는 첫 화면부터 어둡게
 addEventListener('pointermove',showUI);syncPanel();showUI();lock();
