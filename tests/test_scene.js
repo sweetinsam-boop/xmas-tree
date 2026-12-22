@@ -11,6 +11,7 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     await p.goto(URL_+'?q=2&debug=1&gl='+gl);await p.evaluate(()=>FB.on());await p.waitForTimeout(500);
     const lum=()=>p.evaluate(()=>{const d=cx.getImageData(0,0,cv.width,cv.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return s/d.length});
     assert.equal(await p.evaluate(()=>!!W3&&W3.on()),!!gl,'3D 켜짐 상태');
+    assert.equal(await p.evaluate(async()=>{const im=new Image();im.src='data:image/webp;base64,'+$('fbTree').textContent;await im.decode();const x=document.createElement('canvas').getContext('2d');x.drawImage(im,0,0);return x.getImageData(2,2,1,1).data[3]}),0,'대체 트리 그림에 배경이 섞임');
     await p.evaluate(()=>__run(6,1000)); // 시작 장면
     for(let i=0;i<11;i++){await p.evaluate(i=>{cur=SCENES[i];sceneT0=T;palA=palB;palB=i%6;palM=.5;for(let k=0;k<3;k++){sceneT0-=6;__run(1,50)}},i);assert(await lum()>4,`gl=${gl} 장면 ${i}이 비어 있음`)}
     // 인물 화면: 행진 인물 아홉과 산타 썰매가 3D 모델(대체 그림에서는 찍어 둔 그림)로 그리기 목록에 오른다
@@ -21,6 +22,10 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     const sky=await p.evaluate(()=>{const R=[];for(const dir of[1,-1]){cur=SCENES[0];TM=K=0;sceneT0=T;startSanta(T);santa.dir=dir;santa.t=santa.dur*.4;__run(1,50);const q=pt2(skyAt(10,18,0)),n=pt2(skyAt(...VNOSE));R.push(FIGS.includes(SKY),Math.hypot(q[0]-santa.x,q[1]-santa.y)<2,(n[0]-q[0])*dir>0)}
       cur=SCENES[10];sceneT0=T;__run(20,50);R.push(santa.on);return R});
     assert.deepEqual(sky,[!!gl,true,true,!!gl,true,true,0],'하늘 썰매');
+    // 하늘 썰매는 산과 숲 위 밤하늘에서만 날고, 하늘이 안 보이는 장면(내려다보기)에서는 시작하지 않고 날던 것도 사라진다(대체 그림에는 내려다보는 장면이 없다)
+    const air=await p.evaluate(()=>{let bad=0,n=0;TM=K=0;for(const i of[1,5,8]){cur=SCENES[i];sceneT0=T;for(let k=0;k<60;k++)__run(1,100);if(!santa.on)startSanta(T);for(let k=0;k<60&&santa.on;k++){sceneT0=T-6;__run(1,300);if(!santa.on)break;const[a,b,l]=skyBand();n++;if(skyRoom()>0&&(santa.y<a-1||santa.y+20*santa.sc>l))bad++}}
+      cur=SCENES[2];sceneT0=T;for(let k=0;k<60;k++)__run(1,100);const room=skyRoom();santa.next=T;__run(5,50);return{bad,n,room,on:santa.on}});
+    assert(air.n>60&&air.bad===0&&(!gl||air.room===0&&air.on===0),'썰매가 밤하늘을 벗어남 '+JSON.stringify(air));
     // 장면 순서: 인물은 첫 바퀴에 나오지 않고, 기본 설정에서는 문자 그림이 섞이지 않는다
     const seq=await p.evaluate(()=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<(W3&&W3.on()?21:19);i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a});
     assert(!seq.slice(0,gl?10:9).some(q=>q[0])&&seq.slice(gl?10:9).filter(q=>q[0]).length===1,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');

@@ -16,17 +16,17 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 const shot=async(W,H,tree)=>{const p=await b.newPage({viewport:{width:W,height:H}});p.on('pageerror',e=>console.log(e.message));
  await p.addInitScript(()=>{const q=[];window.requestAnimationFrame=f=>{q.push(f);return 1};window.__run=(n,ms)=>{let t=window.__t||1000;for(let i=0;i<n;i++){t+=ms;q.splice(0).forEach(k=>k(t))}window.__t=t}});
  await p.goto('file://'+TMP+'?gl=1&q=3&debug=1&scene=0');await p.waitForTimeout(800);
- const o=await p.evaluate(tree=>{const on=W3.on;W3.on=()=>false;__run(160,50);W3.on=on;__run(6,50);W3.bare=1;MB=0;TB=1;palA=palB=0;Object.assign(cam,{yaw:.05,pitch:.045,dist:2.65,ty:.55});setCam();
+ const o=await p.evaluate(tree=>{const on=W3.on;W3.on=()=>false;__run(160,50);W3.on=on;__run(6,50);W3.bare=1;W3.one=false;MB=0;TB=1;palA=palB=0;Object.assign(cam,{yaw:.05,pitch:.045,dist:2.65,ty:.55});setCam();
   for(const o of B)o.in3=0;W3.begin();cx.setTransform(DPR,0,0,DPR,0,0);
   if(tree){cv.width=cv.width;const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const di=cx.drawImage;W3.back();cx.drawImage=function(im){c.getContext('2d').drawImage(im,0,0)};W3.tree(.016);cx.drawImage=di;
    const X=c.getContext('2d'),d=X.getImageData(0,0,c.width,c.height).data;let x0=1e9,x1=0,y0=1e9,y1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
    x0-=6;y0-=6;x1+=6;y1+=6;const s=760/(y1-y0),q=document.createElement('canvas');q.width=(x1-x0)*s;q.height=760;const Q=q.getContext('2d');Q.imageSmoothingQuality='high';Q.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,q.width,q.height);proj(0,0,0);return{u:q.toDataURL('image/webp',.72),ax:(PX*DPR-x0)*s,ay:(PY*DPR-y0)*s,k:FOC*DPR/PZ*s,w:q.width,h:q.height}}
-  W3.back();proj(0,0,0);return{u:cv.toDataURL('image/webp',.74),ax:PX*DPR,ay:PY*DPR,k:FOC*DPR/PZ,w:cv.width,h:cv.height}},tree);await p.close();return o};
+  W3.back();proj(0,0,0);return{u:cv.toDataURL('image/webp',.74),ax:PX*DPR,ay:PY*DPR,k:FOC*DPR/PZ,ln:tree?null:skyBand()[2]*DPR,w:cv.width,h:cv.height}},tree);await p.close();return o};
 // 인물 그림판: 동화 인물 아홉은 오른쪽을 비스듬히 보게, 산타 썰매는 착륙한 방향 그대로 찍어 한 장에 모은다
 const figs=async()=>{const p=await b.newPage({viewport:{width:1400,height:900}});p.on('pageerror',e=>console.log(e.message));
  await p.addInitScript(()=>{const q=[];window.requestAnimationFrame=f=>{q.push(f);return 1};window.__run=(n,ms)=>{let t=window.__t||1000;for(let i=0;i<n;i++){t+=ms;q.splice(0).forEach(k=>k(t))}window.__t=t}});
  await p.goto('file://'+TMP+'?gl=1&q=3&debug=1&scene=10');await p.waitForTimeout(800);
- const o=await p.evaluate(()=>{const on=W3.on;W3.on=()=>false;__run(160,50);W3.on=on;W3.bare=2;Object.assign(cam,{yaw:.03,pitch:.085,dist:2.0,ty:.2});setCam();
+ const o=await p.evaluate(()=>{const on=W3.on;W3.on=()=>false;__run(160,50);W3.on=on;W3.bare=2;W3.one=false;Object.assign(cam,{yaw:.03,pitch:.085,dist:2.0,ty:.2});setCam();
   const cut=(f,arm,hgt,mk)=>{FIGS.length=0;FIGS.push(f);W3.arm=arm;W3.begin();cx.setTransform(DPR,0,0,DPR,0,0);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const X=c.getContext('2d',{willReadFrequently:true}),di=cx.drawImage;W3.back();cx.drawImage=im=>X.drawImage(im,0,0);W3.tree(.016);cx.drawImage=di;
    const d=X.getImageData(0,0,c.width,c.height).data;let x0=1e9,x1=0,y0=1e9,y1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
    x0-=4;y0-=4;x1+=4;y1+=4;const s=hgt||300/(y1-y0),w=Math.ceil((x1-x0)*s),h=Math.ceil((y1-y0)*s),q=document.createElement('canvas');q.width=w;q.height=h;const Q=q.getContext('2d');Q.imageSmoothingQuality='high';Q.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,w,h);
@@ -40,6 +40,6 @@ const figs=async()=>{const p=await b.newPage({viewport:{width:1400,height:900}})
   return{u:C.toDataURL('image/webp',.82),m:L.map(i=>[i.x,i.y,i.w,i.h,...i.m].map(v=>+v.toFixed(2)))}});await p.close();return o};
 const [t,g,f]=await Promise.all([shot(1300,1200,1),shot(1440,900,0),figs()]);
 let src=fs.readFileSync(OUT,'utf8');const sub=(re,v)=>{if(!re.test(src))throw new Error('넣을 자리 없음: '+re);src=src.replace(re,v)};
-for(const[id,o]of[['fbTree',t],['fbBack',g]]){sub(new RegExp('(id="'+id+'">)[^<]*'),(_,a)=>a+o.u.split(',')[1]);sub(new RegExp("(load\\('"+id+"',)\\[[^\\]]*\\]"),(_,a)=>a+'['+[o.ax,o.ay,o.k].map(v=>v.toFixed(1))+']');console.log(id,(o.u.length/1024|0)+'KB')}
+for(const[id,o]of[['fbTree',t],['fbBack',g]]){sub(new RegExp('(id="'+id+'">)[^<]*'),(_,a)=>a+o.u.split(',')[1]);sub(new RegExp("(load\\('"+id+"',)\\[[^\\]]*\\]"),(_,a)=>a+'['+[o.ax,o.ay,o.k,o.ln].filter(v=>v!=null).map(v=>v.toFixed(1))+']');console.log(id,(o.u.length/1024|0)+'KB')}
 sub(/(id="fbFig">)[^<]*/,(_,a)=>a+f.u.split(',')[1]);sub(/const FM=.*?; \/\/ FM/,()=>'const FM='+JSON.stringify(f.m)+'; // FM');console.log('fbFig',(f.u.length/1024|0)+'KB');
 fs.writeFileSync(OUT,src);await b.close()})();
