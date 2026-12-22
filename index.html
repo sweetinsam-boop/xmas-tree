@@ -352,6 +352,7 @@ const SCENES=[
   {g:0,  gs:0,lp:2,yaw:.1,  pitch:.1,  dist:3.1, ty:.6, fx:'fw'},     // 강 건너 마을 불꽃놀이
   {g:.2, gs:3,lp:0,yaw:.14, pitch:.06, dist:3.0, ty:.56,fx:'au'},     // 오로라·유성우
   {g:0,  gs:0,lp:1,yaw:.16, pitch:.1,  dist:3.95,ty:.43,fx:'gl'},     // 스노우볼 속 트리
+  {g:0,  gs:0,lp:0,yaw:.03, pitch:.12, dist:2.5, ty:.5, fx:'sv'},     // 산타와 순록이 트리 옆에 내려와 인사
 ].filter(s=>!(RM&&s.burst));
 const SDUR=RM?32:24;
 // 시작 장면: 어두운 설원의 구상나무 클로즈업 → 별이 떨어져 얹힘 → 내리던 눈이 장식으로 변해 트리 완성
@@ -714,15 +715,16 @@ const CHARS=[
  {name:'말리의 유령 · 크리스마스 캐럴 1843',gait:'float',px:['....ttttt....','...ttttttt...','...twwwwwt...','...tkwwwkt...','...twwwwwt...','...twwkwwt...','....ttttt....','..ttttttttt..','.ttmtttttmtt.','.tt.mtttm.tt.','.tt.tmmmt.tt.','....ttmtt....','...tttmttt...','...ttttttt...','...t.ttt.t...','......t......']},
  {name:'꿋꿋한 주석 병정 · 안데르센 1838',gait:'hop',px:['......r......','.....kkk.....','....kkkkk....','....kkykk....','....yyyyy....','....sssss....','....sksks....','....sssss....','...yrrwrry..m','...rrwywrr..m','...rrwywrr..m','...r.rrr.rssn','....bbbbb...n','....bbbbb...n','......bb.....','......bb.....','......kk.....','.....kkk.....']},
 ];
-CHARS.forEach((c,n)=>{
-  console.assert(c.px.every(l=>l.length===13&&[...l].every(q=>q==='.'||CPAL[q])),'픽셀 그림 오류: '+c.name);
-  const q=12,w=15*q,h=(c.px.length+2)*q,make=text=>{const v=document.createElement('canvas');v.width=w;v.height=h;const g=v.getContext('2d');
+function mkPix(c,n){
+  console.assert(c.px.every(l=>l.length===c.px[0].length&&[...l].every(q=>q==='.'||CPAL[q])),'픽셀 그림 오류: '+c.name);
+  const q=12,w=(c.px[0].length+2)*q,h=(c.px.length+2)*q,make=text=>{const v=document.createElement('canvas');v.width=w;v.height=h;const g=v.getContext('2d');
     for(const pass of text?[1]:[0,1])c.px.forEach((l,y)=>[...l].forEach((k,x)=>{if(k==='.')return;const X=(x+1)*q,Y=(y+1)*q;
       if(text){g.font='700 '+q*1.35+'px ui-monospace,Menlo,monospace';g.textAlign='center';g.textBaseline='middle';g.shadowColor=g.fillStyle=k==='k'?'#8d7fc0':CPAL[k];g.shadowBlur=5;g.fillText(CCH[k],X+q/2,Y+q/2)}
       else if(!pass){g.fillStyle='rgba(6,7,18,.8)';g.fillRect(X-4,Y-4,q+8,q+8)}
       else{g.fillStyle=CPAL[k];g.fillRect(X,Y,q,q);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(X,Y,q,3);g.fillStyle='rgba(0,0,0,.16)';g.fillRect(X,Y+q-3,q,3)}}));return v};
   Object.assign(c,{k:'c',n,y:0,r:.6,a:0,z:0,p:0,vis:0,sx:0,sy:0,ss:0,img:make(0),txt:make(1),w,h});
-});
+};
+CHARS.forEach(mkPix);
 let parade=0,chR=0,CHR=0; // CHR: 동화 인물이 보이는 정도(행진 장면에서만 1)
 function stepParade(dt){
   parade+=dt*(RM?.04:.085);
@@ -807,7 +809,7 @@ function drawSanta(dt){
     if(i%10<TM*10)sprW(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_,a);
     else sprW(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_,a);
   }
-  if(!santa.on){if(T>=santa.next&&cur!==INTRO)startSanta(T);return}
+  if(!santa.on){if(T>=santa.next&&cur!==INTRO&&cur.fx!=='sv')startSanta(T);return}
   santa.t+=dt;
   const u=santa.t/santa.dur;
   if(u>=1){santa.on=0;santa.dir=-santa.dir;santa.next=T+(RM?24:11+rnd()*8);return}
@@ -898,6 +900,35 @@ function drawSanta(dt){
 }
 
 // ---------- 시작 장면 연출 ----------
+// ---------- 산타 방문: 산타와 빨간 코 순록이 하늘에서 트리 옆으로 내려와 손을 흔들며 "Merry Christmas!"를 외치고 다시 날아간다 ----------
+const SV_S=['.....rrr.....','....rrrrr..w.','...rrrrrrrww.','..wwwwwwwww..','...sksssks...','...sssssss...','..wwwsssww...','..wwwwwwwww..','...wwwwwww...','..rrrwwwrrr..','.srrrrrrrrrs.','.srrrrkrrrrs.','..rrrkykrrr..','..rrrrrrrrr..','..wwwwwwwww..','...rr...rr...','...kk...kk...','..kkk...kkk..'];
+const svArm=a=>SV_S.map((l,i)=>a[i]??l); // 오른팔을 든 모양 두 가지를 번갈아 손을 흔든다
+const SVP=[{px:SV_S},{px:svArm({6:'..wwwsssww..s',7:'..wwwwwwwww.r',8:'...wwwwwwwrr.',9:'..rrrwwwrrr..',10:'.srrrrrrrrr..'})},
+  {px:svArm({5:'...sssssss.s.',6:'..wwwsssww.r.',7:'..wwwwwwwwwr.',8:'...wwwwwwwr..',9:'..rrrwwwrrr..',10:'.srrrrrrrrr..'})},
+  {px:['..n...n........','..nn.nn........','...nnn.........','..lllll........','.llkllll.......','rllllll........','.lllll.........','...lll.........','...llllllllll..','...lllllllllll.','...lwlllllllll.','...llllllllll..','....l.l...l.l..','....l.l...l.l..','....k.k...k.k..']}];
+SVP.forEach(mkPix);
+let svCap=-1;
+function drawVisit(u){ // u: 장면 진행도 0~1
+  const land=sm((u-.04)/.3),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
+  const up=(1-land)*2.2+off*2.6,side=(1-land)*1.4-off*1.8; // 오른쪽 하늘에서 내려와 왼쪽 위로 날아간다
+  const put=(c,r,d,hh,bob)=>{const img=TM>.5?c.txt:c.img,[x,z]=front(r+side,d);proj(x,0,z);if(PZ<0)return null;const gx=PX,gy=PY;proj(x,up+bob,z);if(PZ<0)return null;
+    const k=FOC/PZ,h=hh*k,w=h*img.width/img.height;
+    cx.save();cx.globalCompositeOperation='source-over';cx.globalAlpha=A*.35*land*(1-off);cx.fillStyle='#02030a';cx.beginPath();cx.ellipse(gx,gy,w*.32,w*.08,0,0,TAU);cx.fill();
+    cx.globalAlpha=A;cx.drawImage(img,PX-w/2,PY-h,w,h);cx.restore();return[PX,PY-h,h]};
+  const wave=u>.36&&u<.86,hop=wave?Math.abs(Math.sin(T*6))*.012:0;
+  const sp=put(SVP[wave?1+((T*3.2|0)%2):0],.62,.08,.24,hop),rp=put(SVP[3],.98,.02,.2,0);
+  cx.globalCompositeOperation='lighter';
+  if(rp){const[x,y,h]=rp,w=h*SVP[3].w/SVP[3].h;spr(glowC('#ff4d5e'),x-w/2+w*1.5/17,y+h*6.5/17,h*.45*(.8+.2*Math.sin(T*5)),A*.85)} // 빨간 코
+  if(sp&&(land<1||off>0)&&rnd()<.7)addStardust(sp[0],sp[1]+sp[2]*.8,(rnd()-.5)*30*SC_,(rnd()+.3)*20*SC_,rnd()<.5?1:0);
+  if(u>.34&&svCap!==sceneT0){svCap=sceneT0;showCap('산타: 메리 크리스마스!');if(sp){burst(sp[0],sp[1],40,null,1);addRing(sp[0],sp[1]+sp[2]*.5,120*SC_,1)}playChime(1,1)}
+  if(sp&&u>.38&&u<.84){const[x,y,h]=sp,a=Math.min(1,(u-.38)*20,(.84-u)*20)*A,fs=Math.max(15,Math.min(40,h*.2)); // 말풍선
+    cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px 'IM Fell English SC',Georgia,serif`;
+    const t='Merry Christmas!',tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.min(W-pw-8,x-pw*.2),by=y-fs*1.3,r=ph*.45;
+    cx.fillStyle='rgba(255,250,240,.94)';cx.beginPath();cx.moveTo(bx+r,by-ph/2);cx.arcTo(bx+pw,by-ph/2,bx+pw,by+ph/2,r);cx.arcTo(bx+pw,by+ph/2,bx,by+ph/2,r);
+    cx.lineTo(x+fs*.7,by+ph/2);cx.lineTo(x+fs*.1,y+fs*.2);cx.lineTo(x+fs*.1,by+ph/2);cx.arcTo(bx,by+ph/2,bx,by-ph/2,r);cx.arcTo(bx,by-ph/2,bx+pw,by-ph/2,r);cx.fill();
+    cx.fillStyle='#c8203a';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,bx+fs*.6,by+fs*.05)}
+  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
+}
 // 시작 장면(초): 0~ 눈 덮인 숲 위 하늘을 올려다보고 별똥별 여러 개가 떨어지다 사라짐 · 2.2~6 그중 한 별만 끝까지 내려오고 카메라가 따라 내려가며 다가감
 // · 6 별이 숲속 나무 하나의 꼭대기에 얹힘 → 그 순간부터 위에서 아래로 나무의 눈이 털려 떨어지며 크리스마스트리로 바뀜(6~7.3) · 이후 물러나며 숲이 걷힘
 const IN_STAR0=2.2,IN_STAR1=6,IN_DECO0=6,IN_DECO1=7.3,IN_METS=[.3,.8,1.3,1.9,2.5,3.1,3.7,4.3];
@@ -1109,6 +1140,7 @@ function frame(now){
   }
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
+  if(cur.fx==='sv')drawVisit(u);
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
