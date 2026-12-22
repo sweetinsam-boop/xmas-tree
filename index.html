@@ -1166,11 +1166,12 @@ function frame(now){
   if(FX.fw>.01||fws.length)drawFireworks(dt,FX.fw);
   drawSanta(dt);
   if(FX.gl>.01)globeBase(FX.gl);
-  cx.globalCompositeOperation='lighter';
-  snowField();
+  pm(10);cx.globalCompositeOperation='lighter';
+  snowField();pm(11);
   cx.globalCompositeOperation='lighter';
   proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.05,.16*(inT<IN_DECO0?0:inP));
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
+  pm(12);
   for(let i=0,n=N.gr*(QS.lite?Q:Math.max(.4,Q))|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)sprW(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else sprW(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
   pm(1);if(cur===INTRO){drawForest();snowFall(dt)}pm(2);
@@ -1961,16 +1962,16 @@ if(/[?&]debug=1/.test(location.search)){
   const hud=document.createElement('div');hud.id='perfHud';hud.setAttribute('aria-live','off');
   hud.style.cssText='position:fixed;left:8px;top:8px;z-index:60;font:12px/1.45 ui-monospace,Menlo,monospace;color:#bfffcf;background:rgba(0,0,0,.66);padding:6px 9px;border-radius:6px;white-space:pre;pointer-events:none';
   document.body.appendChild(hud);
-  PRF=new Float64Array(10);PRA=new Float64Array(10);const PRN=['배경','바닥·효과','숲','뒤장식','잎','장식줄','전구','앞장식','눈','기타'];
+  PRF=new Float64Array(13);PRA=new Float64Array(13);const PRN=['배경','바닥눈','숲','뒤장식','잎','장식줄','전구','앞장식','눈','기타','특수효과','설원','바닥빛'];
   // 칠한 넓이: 그림마다 화면에 덮는 픽셀 수를 더해 화면 몇 장 분량인지 본다(느린 기기는 이 양에 비례해 느려진다)
   let di=0,ar=0,arN=0;const _di=cx.drawImage,_fr=cx.fillRect;
   cx.drawImage=function(im,a,b,c,d,e,f,g,h){di++;const m=this.getTransform(),k=Math.abs(m.a*m.d-m.b*m.c);{const v=(arguments.length>=9?g*h:arguments.length>=5?c*d:im.width*im.height)*k;ar+=v;DAR+=v}return _di.apply(this,arguments)};
   cx.fillRect=function(x,y,w,h){const m=this.getTransform();{const v=Math.abs(w*h*(m.a*m.d-m.b*m.c));ar+=v;DAR+=v}return _fr.apply(this,arguments)};
   const P=window.__perf={frames:0,long:0,worst:0,work:0,draws:0,t0:performance.now()};
   let last=0,gaps=[],works=[],wdi=0,wn=0,wgl=0;const _frame=frame;
-  const SCN={},p0=new Float64Array(10),a0=new Float64Array(10); // 장면(+화면 모양)별 누적: 장 수, 작업 시간, 구간별 시간
+  const SCN={},p0=new Float64Array(13),a0=new Float64Array(13); // 장면(+화면 모양)별 누적: 장 수, 작업 시간, 구간별 시간
   frame=function(now){const a=performance.now(),d0=di,g0=GLB?GLB.drawn:0;p0.set(PRF);a0.set(PRA);_frame(now);if(di===d0)return;
-    {const k=cur===INTRO?'시작':SCENES.indexOf(cur)+['','문자','ASCII'][look],o=SCN[k]||(SCN[k]={n:0,w:0,p:new Float64Array(10),a:new Float64Array(10)});for(let i=0;i<10;i++)o.a[i]+=PRA[i]-a0[i];o.n++;o.w+=performance.now()-a;o.ar=(o.ar||0)+ar/(cv.width*cv.height);arN+=ar/(cv.width*cv.height);ar=0;for(let i=0;i<10;i++)o.p[i]+=PRF[i]-p0[i]}wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
+    {const k=cur===INTRO?'시작':SCENES.indexOf(cur)+['','문자','ASCII'][look],o=SCN[k]||(SCN[k]={n:0,w:0,p:new Float64Array(13),a:new Float64Array(13)});for(let i=0;i<13;i++)o.a[i]+=PRA[i]-a0[i];o.n++;o.w+=performance.now()-a;o.ar=(o.ar||0)+ar/(cv.width*cv.height);arN+=ar/(cv.width*cv.height);ar=0;for(let i=0;i<13;i++)o.p[i]+=PRF[i]-p0[i]}wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
