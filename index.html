@@ -913,19 +913,21 @@ function introCam(){
 }
 // 눈 덮인 숲: 카메라가 지나는 앞쪽은 비우고 둘레와 뒤쪽에 나무를 세운다. 가운데(0,0,0)가 트리가 될 나무
 const FOREST=[[0,0,1,1]];
-for(let n=0,tries=0;n<(LITE?16:28)&&tries<999;tries++){const a=rnd()*TAU,r=.95+rnd()*3.6;
-  if(a>.45&&a<1.95&&r<4.4)continue;
+for(let n=0,tries=0;n<(LITE?16:26)&&tries<999;tries++){const a=rnd()*TAU,r=1.5+rnd()*3.4;
+  if(a>.45&&a<1.95&&r<4.4||Math.abs(a-4.55)<.5&&r<3.2)continue; // 카메라가 지나는 앞쪽과 트리 바로 뒤는 비운다
   const x=Math.cos(a)*r,z=Math.sin(a)*r;if(FOREST.some(t=>Math.hypot(t[0]-x,t[1]-z)<.55))continue;
   FOREST.push([x,z,.75+rnd()*.65,0]);n++}
 const DNW=LITE?90:220,dX=F32(DNW),dY=F32(DNW),dZ=F32(DNW),dVX=F32(DNW),dVY=F32(DNW),dVZ=F32(DNW),dL=F32(DNW);let dI=0;
-function fir(x,z,h,a,cut){ // 층층이 눈이 얹힌 전나무 실루엣. cut: 이 높이 위는 그리지 않는다(트리로 바뀐 부분)
+const mixC=(a,b,k)=>'rgb('+[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*k)).join()+')';
+function fir(x,z,h,a,cut,fog){ // 층층이 눈이 얹힌 전나무 실루엣. cut: 이 높이 위는 그리지 않는다(트리로 바뀐 부분), fog: 멀수록 밤안개 색에 가깝게
+  const cB=mixC([12,36,29],[34,40,78],fog),cS=mixC([223,232,247],[88,98,146],fog),cT=mixC([42,28,24],[34,40,78],fog);
   proj(x,0,z);if(PZ<0)return;const bx=PX,by=PY,k=FOC/PZ;proj(x,h,z);if(PZ<0)return;const tyy=PY,Y=v=>by+(tyy-by)*v/h;
   if(bx<-h*k||bx>W+h*k)return;
   cx.save();if(cut<h){proj(x,cut,z);cx.beginPath();cx.rect(0,PY,W,H);cx.clip()}
-  cx.globalAlpha=a;cx.fillStyle='#2a1c18';cx.fillRect(bx-h*k*.025,Y(.09),h*k*.05,by-Y(.09));
+  cx.globalAlpha=a;cx.fillStyle=cT;cx.fillRect(bx-h*k*.025,Y(.09),h*k*.05,by-Y(.09));
   for(let j=0;j<5;j++){const y0=h*(.07+j*.17),y1=Math.min(h,y0+h*.33),w=h*.43*(1-j/5.4)*k;
-    cx.fillStyle='#0c241d';cx.beginPath();cx.moveTo(bx,Y(y1));cx.lineTo(bx-w,Y(y0));cx.lineTo(bx+w,Y(y0));cx.fill();
-    const sy=Y(y1-(y1-y0)*.62),sw=w*.6;cx.fillStyle='#dfe8f7'; // 층마다 위쪽에 얹힌 눈, 아래 끝은 물결 모양
+    cx.fillStyle=cB;cx.beginPath();cx.moveTo(bx,Y(y1));cx.lineTo(bx-w,Y(y0));cx.lineTo(bx+w,Y(y0));cx.fill();
+    const sy=Y(y1-(y1-y0)*.62),sw=w*.6;cx.fillStyle=cS; // 층마다 위쪽에 얹힌 눈, 아래 끝은 물결 모양
     cx.beginPath();cx.moveTo(bx,Y(y1));cx.lineTo(bx-sw,sy);for(let q=1;q<=4;q++)cx.quadraticCurveTo(bx-sw+sw*(q-.5)/2,sy+(Y(y0)-sy)*.28,bx-sw+sw*q/2,sy);cx.fill()}
   cx.restore();
 }
@@ -935,9 +937,9 @@ function drawForest(){
   if(fade<.01)return;
   const ord=FOREST.map(t=>[t,(t[0]-CX)*fx+(t[2]*.5-CY)*fy+(t[1]-CZ)*fz]).sort((p,q)=>q[1]-p[1]);
   cx.globalCompositeOperation='source-over';
-  for(const[t,z]of ord){if(z<.1)continue;const far=Math.min(1,Math.max(.35,1.25-z*.16));
-    if(t[3]){if(inT<IN_STAR1+.02)fir(0,0,1.05,far,9);else if(inP<.999)fir(0,0,1.05,far,inFront())}
-    else fir(t[0],t[1],t[2],far*fade*dk,9)}
+  for(const[t,z]of ord){if(z<.1)continue;const fog=Math.min(.8,Math.max(0,(z-1.6)*.17));
+    if(t[3]){if(inT<IN_STAR1+.02)fir(0,0,1.05,1,9,fog);else if(inP<.999)fir(0,0,1.05,1,inFront(),fog)}
+    else fir(t[0],t[1],t[2],fade,9,Math.min(.9,fog+(1-dk)))}
 }
 function snowFall(dt){ // 꼭대기에 별이 얹힌 순간부터 경계를 따라 나무에 쌓였던 눈이 털려 떨어진다
   if(inT>=IN_DECO0&&inP<1){const yf=inFront();for(let k=0;k<(LITE?3:7);k++){const y=Math.max(.08,yf+rnd()*.05),t=(y-.07)/.93,a=rnd()*TAU,r=R(Math.max(0,t))*1.05;
