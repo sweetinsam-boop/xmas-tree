@@ -2378,18 +2378,19 @@ for(let i=0;i<N.s;i++){sX[i]=(rnd()-.5)*3.2;sY[i]=rnd()*1.8-.1;sZ[i]=(rnd()-.5)*
   sK[i]=.6+rnd()*.9;sV[i]=.06+rnd()*.06} // 크기·속도 차이는 작게 두고, 모양은 카메라와의 거리로 정한다
 let acc=1; // 바닥과 가지에 쌓인 눈 양 0~1 (숲속 설원이라 늘 쌓여 있다)
 // 먼 하늘 산타 썰매 + 별가루 꼬리 풀
-const STN=60,stX=F32(STN),stY=F32(STN),stVX=F32(STN),stVY=F32(STN),stL=F32(STN),stM=F32(STN),stC=new Uint8Array(STN),stS=F32(STN);let stI=0;
-const SKYK=2; // 하늘 산타 일행의 크기(인물 길이 1/100이 차지하는 픽셀)
-const santa={on:0,hide:0,t:0,dur:16,next:2.5,dir:1,y0:.2,y1:.16,arc:-.08,emit:0,x:0,y:0,sc:1};
+const STN=420,stX=F32(STN),stY=F32(STN),stVX=F32(STN),stVY=F32(STN),stL=F32(STN),stM=F32(STN),stC=new Uint8Array(STN),stS=F32(STN);let stI=0;
+const SKYK=1; // 하늘 산타 일행의 크기(인물 길이 1/100이 차지하는 픽셀)
+const santa={on:0,hide:0,ph:0,t:0,dur:16,next:2.5,dir:1,y0:.2,y1:.16,arc:-.08,emit:0,x:0,y:0,sc:1};
 const starPos={x:0,y:0,vis:0};
 function startSanta(now){
-  santa.on=1;santa.t=0;santa.dur=RM?34:24+rnd()*6;
-  santa.y0=.08+rnd()*.09;santa.y1=.07+rnd()*.09;santa.arc=-(.01+rnd()*.03);if(H>W){santa.y0+=.05;santa.y1+=.05} // 산과 숲 앞이 아니라 하늘 높이
+  santa.on=1;santa.t=0;santa.dur=RM?34:20+rnd()*5;santa.ph=rnd()*TAU;
+  santa.y0=.115+rnd()*.07;santa.y1=.11+rnd()*.07;santa.arc=-(.01+rnd()*.03);if(H>W){santa.y0+=.05;santa.y1+=.05} // 산과 숲 앞이 아니라 하늘 높이
   santa.emit=0;santa.hide=0;
 }
 function addStardust(x,y,vx,vy,ci,s=1){stS[stI]=s; // s: 크기 배율
   stX[stI]=x;stY[stI]=y;stVX[stI]=vx;stVY[stI]=vy;
-  stM[stI]=stL[stI]=1.1+rnd()*1.1;stC[stI]=ci;stI=(stI+1)%STN;
+  stM[stI]=stL[stI]=(1.1+rnd()*1.1)*(s<1?3:1); // 먼 하늘의 별가루(s<1)는 오래 남아 긴 꼬리가 된다
+  stC[stI]=ci;stI=(stI+1)%STN;
 }
 // 불꽃 파티클 풀 + 클릭 파동 링 풀
 const MS=520,pX=F32(MS),pY=F32(MS),pVX=F32(MS),pVY=F32(MS),pL=F32(MS),pM=F32(MS),pC=new Uint8Array(MS);let pI=0;
@@ -2929,8 +2930,9 @@ function drawSanta(dt){
   cx.globalCompositeOperation='lighter';
   for(let i=0;i<STN;i++){
     if(stL[i]<=0)continue;
-    stL[i]-=dt;stVY[i]+=12*dt;stX[i]+=stVX[i]*dt;stY[i]+=stVY[i]*dt;
-    const l=stL[i]/stM[i],a=l*.65*(1-K*.4);
+    const far=stS[i]<1,sw=T*(1.3+i%7*.22)+i*2.4;
+    stL[i]-=dt;stVY[i]+=(far?2.5*SC_:12)*dt;stX[i]+=(stVX[i]+(far?Math.sin(sw)*9*SC_:0))*dt;stY[i]+=(stVY[i]+(far?Math.cos(sw*.8)*7*SC_:0))*dt; // 먼 별가루는 바람에 흩날리며 천천히 가라앉는다
+    const l=stL[i]/stM[i],a=(far?Math.min(1,l*1.6)*(.45+.5*Math.sin(T*(5+i%5)+i*1.7)**2):l*.65)*(1-K*.4);
     if(a<.01)continue;
     if(i%10<TM*10)sprW(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_*stS[i],a);
     else sprW(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_*stS[i],a);
@@ -2940,24 +2942,25 @@ function drawSanta(dt){
   const u=santa.t/santa.dur;
   santa.hide=cur.fx==='sv'?santa.hide+dt*1.5:0; // 산타 방문이 시작되면 하늘의 산타는 곧 사라진다
   if(u>=1||santa.hide>=1){santa.on=0;santa.dir=-santa.dir;santa.next=T+(RM?24:11+rnd()*8);return}
-  const sc=Math.max(.58,Math.min(1.12,Math.min(W,H)/760));
-  const pad=155*sc,dir=santa.dir;
-  const posAt=uu=>[
+  const sc=Math.max(.58,Math.min(1.12,Math.min(W,H)/760))*(1+(RM?0:.18*Math.sin(u*TAU*1.3+santa.ph))); // 다가왔다 멀어진다
+  const pad=155*Math.min(1.12,W/760),dir=santa.dir;
+  // 빨라졌다 느려졌다 하며 크게 솟구치고 내려꽂힌다
+  const wv=RM?.012:.042,posAt=u=>{const uu=u+(RM?0:.022*Math.sin(u*TAU*2+santa.ph));return[
     dir>0?-pad+(W+pad*2)*uu:W+pad-(W+pad*2)*uu,
-    H*(santa.y0+(santa.y1-santa.y0)*uu+santa.arc*Math.sin(uu*PI))+Math.sin(uu*PI*3)*5*sc
-  ];
+    H*(santa.y0+(santa.y1-santa.y0)*uu+santa.arc*Math.sin(uu*PI)+wv*Math.sin(uu*TAU*(H>W?1.1:1.9)+santa.ph))
+  ]};
   const[x,y]=posAt(u),[x2,y2]=posAt(u+.004);
   santa.x=x;santa.y=y;santa.sc=sc;
   const ang=Math.atan2(y2-y,(x2-x)*dir);
   const fade=Math.min(1,u*10,(1-u)*10)*(1-K*.35)*(1-FX.gl)*(1-santa.hide);
   // 썰매 뒤 별가루 생성
-  santa.emit+=dt*(RM?10:28)*(1-K);
+  santa.emit+=dt*(RM?20:QS.lite?45:70)*(1-K);
   const ca=Math.cos(ang),sa=Math.sin(ang);
   while(santa.emit>=1){
     santa.emit-=1;
-    const far=TM>.5?1:.45,lx=(TM>.5?-42:-24*SKYK)*sc,ly=((TM>.5?8:10*SKYK)+(rnd()-.5)*8*far)*sc;
-    const wx=x+dir*(lx*ca-ly*sa),wy=y+(lx*sa+ly*ca);
-    addStardust(wx,wy,-dir*(14+rnd()*18)*sc*far,(rnd()-.5)*14*sc*far,rnd()<.4?1:0,far);
+    const far=TM>.5?1:.45,lx=(TM>.5?-42:-24*SKYK)*sc,ly=((TM>.5?8:10*SKYK)+(rnd()-.5)*10*far)*sc,b=rnd()*dt; // b: 한 장 사이에 지나온 길에 고르게 뿌린다
+    const wx=x+dir*(lx*ca-ly*sa)-(x2-x)/.004*b/santa.dur,wy=y+(lx*sa+ly*ca)-(y2-y)/.004*b/santa.dur;
+    addStardust(wx,wy,-dir*rnd()*16*sc,(rnd()-.5)*(TM>.5?14:22)*sc,rnd()<.4?1:0,far);
   }
   const deerX=[34,66,98];
   const deerY=deerX.map((_,idx)=>-4-idx*1.2+Math.sin(T*5.2-idx*1.1)*2.2);
@@ -2965,8 +2968,8 @@ function drawSanta(dt){
   const al=fade*(1-TM)*(1-K); // 밤하늘 글자 장면에서는 글자를 가리지 않게 비킨다
   if(al>.01){
     placeSky(x,y,sc*SKYK,dir,-ang,al);
-    if(W3&&W3.on()){FIGS.push(SKY);W3.point(...skyAt(...VNOSE),.032*Math.hypot(...SKY.X),2.2*al,.12*al,.14*al,1)}
-    else if(FB.on()){FB.sky(sc*SKYK*30,dir,al);const n=pt2(skyAt(...VNOSE));cx.globalCompositeOperation='lighter';if(n)spr(glowC('#ff4d5e'),n[0],n[1],sc*SKYK*9,al)}
+    if(W3&&W3.on()){FIGS.push(SKY);W3.point(...skyAt(...VNOSE),.045*Math.hypot(...SKY.X),2.2*al,.12*al,.14*al,1)}
+    else if(FB.on()){FB.sky(sc*SKYK*30,dir,al);const n=pt2(skyAt(...VNOSE));cx.globalCompositeOperation='lighter';if(n)spr(glowC('#ff4d5e'),n[0],n[1],sc*SKYK*12,al)}
   }
   // 문자 버전
   if(TM>.01){
