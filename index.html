@@ -414,7 +414,7 @@ const GLB=(()=>{
       ia={div:(l,d)=>x.vertexAttribDivisorANGLE(l,d),draw:n=>x.drawArraysInstancedANGLE(g.TRIANGLE_STRIP,0,4,n)}}
     prog=g.createProgram();
     g.attachShader(prog,sh(g.VERTEX_SHADER,`attribute vec2 q;attribute vec4 p;attribute vec2 r;uniform vec2 V;uniform float S;varying vec2 uv;varying float A;
-void main(){vec2 o=(q-.5)*p.z;float c=cos(r.x),s=sin(r.x);o=vec2(o.x*c-o.y*s,o.x*s+o.y*c);vec2 xy=p.xy+o;
+void main(){vec2 o=(q-.5)*p.z*${CELL/(CELL-2)}; /* 칸 둘레 1px 여백만큼 키워 2D와 같은 크기로 */float c=cos(r.x),s=sin(r.x);o=vec2(o.x*c-o.y*s,o.x*s+o.y*c);vec2 xy=p.xy+o;
 gl_Position=vec4(xy.x/V.x*2.-1.,1.-xy.y/V.y*2.,0.,1.);uv=(vec2(mod(r.y,S),floor(r.y/S))+q)/S;A=p.w;}`));
     g.attachShader(prog,sh(g.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D t;varying vec2 uv;varying float A;void main(){gl_FragColor=texture2D(t,uv)*A;}`));
     g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS)){B.err='셰이더 연결 실패';return false}g.useProgram(prog);
