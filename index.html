@@ -1116,6 +1116,8 @@ function setQL(l){
   QL=l;QS=QSET[l];Q=QS.p;QZ=.4+.6/Math.sqrt(Q);applyRes();
   if(!QS.ascii&&amT)amT=0;syncQ();redrawStill();
 }
+// 시험용(?debug=1): 한 장을 그리는 시간을 구간별로 모은다
+let PRF=null,prT=0;const pm=i=>{if(PRF){const t=performance.now();PRF[i]+=t-prT;prT=t}};
 function frame(now){
   if(animStopped)return;
   if(!paused&&lastF&&now-lastF<1000/QS.fps-5){if(skipN++===0){pdAcc+=now-lastF;pdN++}animRaf=requestAnimationFrame(frame);return}
@@ -1123,7 +1125,7 @@ function frame(now){
   const asciiHold=!paused&&AM>.999&&amT===1;
   if(asciiHold&&performance.now()-aLast<aIv()){animRaf=requestAnimationFrame(frame);return}
   if(!paused){if(lastF&&!asciiHold)qWatch(now-lastF);lastF=now;skipN=0}
-  const wt0=performance.now();gBudget=QS.lite?3:8; // 이번 장에 새로 만들 수 있는 글자 그림 수
+  const wt0=performance.now();prT=wt0;gBudget=QS.lite?3:8; // 이번 장에 새로 만들 수 있는 글자 그림 수
   T=(now-tOff)/1000/DBG_SLOW;const dt=Math.min(asciiHold?.15:.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
   if(!sceneT0)sceneT0=T;
   if(T-sceneT0>(cur.dur||SDUR))nextScene(T);
@@ -1157,7 +1159,7 @@ function frame(now){
 
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle=BG;cx.fillRect(0,0,W,H);
   cx.globalCompositeOperation='lighter';
-  for(let si=0,sn=SKY.length*QS.sk|0;si<sn;si++){const s=SKY[si],x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}
+  for(let si=0,sn=SKY.length*QS.sk|0;si<sn;si++){const s=SKY[si],x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}pm(0);
   if(FX.au>.01)drawAurora(FX.au);
   drawMeteors(dt,FX.au,u);
   if(FX.fw>.01)drawVillage(FX.fw);
@@ -1171,12 +1173,12 @@ function frame(now){
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
   for(let i=0,n=N.gr*(QS.lite?Q:Math.max(.4,Q))|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)sprW(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else sprW(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
-  if(cur===INTRO){drawForest();snowFall(dt)}
+  pm(1);if(cur===INTRO){drawForest();snowFall(dt)}pm(2);
   stepParade(dt);
   for(const o of items){const ox=Math.cos(o.a)*o.r,oz=Math.sin(o.a)*o.r;o.z=(ox-CX)*fx+(o.y-CY)*fy+(oz-CZ)*fz}
   items.sort((a,b)=>b.z-a.z);
   cx.globalCompositeOperation='source-over';
-  for(const o of items)if(o.z>cam.dist)drawItem(o);
+  for(const o of items)if(o.z>cam.dist)drawItem(o);pm(3);
 
   cx.globalCompositeOperation='lighter';
   const chB=GL[cur.gs],chA=GL[gsA],txtS=Math.max(4,Math.min(W,H)*.011),GX=Math.max(G,TM);
@@ -1197,14 +1199,14 @@ function frame(now){
     if(!QS.lite&&i>=40&&fH[i]<acc*.22&&TM<.99)bq(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈(낮은 화질에서는 겹쳐 그리지 않음)
     if(sp>.8&&d>.55&&lt>.99){bq(FLARE,x,y,s*3.8,(sp-.8)*5.2*d*(1-TM));if(TM>.01)bq(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
   }
-  const gStep=QS.lite?3:Q<.7?2:1;
+  pm(4);const gStep=QS.lite?3:Q<.7?2:1;
   for(let i=0;i<N.g;i+=gStep){
     place(gA[i],gR[i],gY[i],gH[i]);proj(WX,WY,WZ);if(PZ<0)continue;
     const b=.25+.75*(.5+.5*Math.sin(gS[i]*46-MPh*5))**4;
     const ga=depth(PZ)*b*(1-K*.85)*(inT<INTRO.dur?sm(inState(1-gS[i])-1):1);
     if(gH[i]<TM)bq(glyph(i%2?'~':'*',i%3?6:8),PX,PY,Math.min(44,FOC/PZ*.032),ga);else bq(DOT[i%3?6:8],PX,PY,Math.min(30,FOC/PZ*.02),ga);
   }
-  for(let i=0;i<N.l;i++){
+  pm(5);for(let i=0;i<N.l;i++){
     place(lA[i],lR[i],lY[i],lH[i]);
     if(inT<INTRO.dur){const st=inState(Math.min(1,(1.07-lY[i])*.97+lH[i]*.03));
       if(st<1){if(st>0)inFlake(WX,WY,WZ,st,.018,i);continue}
@@ -1219,14 +1221,14 @@ function frame(now){
     if(lH[i]<TM){if(!QS.lite)bq(LGL[ci],PX,PY,s*.8,d*b*.35);bq(glyphC(LCH[i%4],LC[ci]),PX,PY,s*.8,d*b*1.1)}
     else{bq(LGL[ci],PX,PY,s*.82,d*b*(QS.lite?1.2:1.05));if(!QS.lite)bq(DOT[8],PX,PY,s*.22,d*b)} // 빛점 가운데가 이미 흰색이라 낮은 화질에서는 흰 심을 따로 겹치지 않는다
   }
-  bflush();
+  bflush();pm(6);
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   if(cur.fx==='sv')drawVisit(u);
   if(POPS.length)drawPops(dt);
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
-  // 눈
+  pm(7);// 눈
   cx.globalCompositeOperation='lighter';
   // 눈: 바람 없이 차분히 내린다(느린 강약 주기만). 멀리는 작은 점, 중간은 조금 큰 점에 결정 약간, 가까이는 눈 결정
   const amt=.35+.65*(.5+.5*Math.sin(T*.09))**2;
@@ -1247,7 +1249,7 @@ function frame(now){
       bq(glyph('❄',8),PX,PY,w,a*(near?.95:.8),lite?0:T*(.25+.3*sO[i])+sP[i])}
     else bq(DOT[8],PX,PY,s*(mid?1.35:.8),a*(mid?.9:.75)); // 중간은 조금 큰 점, 멀리는 작은 점
   }
-  bflush();
+  bflush();pm(8);
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(FX.gl>.01)globeGlass(FX.gl);
   if(pAlive>0){pAlive=0; // 살아 있는 불꽃 입자가 없으면 520칸을 돌지 않는다
@@ -1270,7 +1272,7 @@ function frame(now){
   // 로우라이트: 화면 전체를 어두운 호박색으로 곱해 밝기와 푸른빛을 함께 낮춘다
   if(NL>.003){cx.globalAlpha=1;cx.globalCompositeOperation='multiply';cx.fillStyle=`rgb(${255-147*NL|0},${255-181*NL|0},${255-207*NL|0})`;cx.fillRect(0,0,W,H)}
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
-  const wk=performance.now()-wt0;if(!paused){qWk+=wk;qWn++}
+  pm(9);const wk=performance.now()-wt0;if(!paused){qWk+=wk;qWn++}
   // 여유가 있는 장에만 다음에 쓸 글자 그림을 한두 개 미리 만든다
   if(GWARM.length&&wk<500/QS.fps){gBudget=1;const[ch,col]=GWARM.shift();glyphC(ch,col)}
   if(!animStopped&&!paused)animRaf=requestAnimationFrame(frame);
@@ -1959,6 +1961,7 @@ if(/[?&]debug=1/.test(location.search)){
   const hud=document.createElement('div');hud.id='perfHud';hud.setAttribute('aria-live','off');
   hud.style.cssText='position:fixed;left:8px;top:8px;z-index:60;font:12px/1.45 ui-monospace,Menlo,monospace;color:#bfffcf;background:rgba(0,0,0,.66);padding:6px 9px;border-radius:6px;white-space:pre;pointer-events:none';
   document.body.appendChild(hud);
+  PRF=new Float64Array(10);const PRN=['배경','바닥·효과','숲','뒤장식','잎','장식줄','전구','앞장식','눈','기타'];
   let di=0;const _di=cx.drawImage;cx.drawImage=function(){di++;return _di.apply(this,arguments)};
   const P=window.__perf={frames:0,long:0,worst:0,work:0,draws:0,t0:performance.now()};
   let last=0,gaps=[],works=[],wdi=0,wn=0,wgl=0;const _frame=frame;
@@ -1968,8 +1971,9 @@ if(/[?&]debug=1/.test(location.search)){
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
     hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
-      `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}`;
-    gaps=[];works=[];wdi=wn=wgl=0},1000);
+      `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}  장면 ${SCENES.indexOf(cur)}\n`+
+      '구간 ms '+PRN.map((k,i)=>k+' '+f1(wn?PRF[i]/wn:0)).join('  ');
+    PRF.fill(0);gaps=[];works=[];wdi=wn=wgl=0},1000);
 }
 queueGlyphs();
 console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
