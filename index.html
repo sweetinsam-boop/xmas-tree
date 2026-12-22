@@ -355,7 +355,7 @@ const SCENES=[
   {g:0,  gs:0,lp:1,yaw:.16, pitch:.1,  dist:3.95,ty:.43,fx:'gl'},     // 스노우볼 속 트리
   {g:0,  gs:0,lp:0,yaw:.03, pitch:.12, dist:2.5, ty:.5, fx:'sv'},     // 산타와 순록이 트리 옆에 내려와 인사
 ].filter(s=>!(RM&&s.burst));
-const SDUR=RM?32:24;
+const SDUR=/[?&]debug=1/.test(location.search)&&/[?&]sdur=(\d+)/.test(location.search)?+/[?&]sdur=(\d+)/.exec(location.search)[1]:RM?32:24; // 시험용: ?debug=1&sdur=초 로 장면 길이를 줄여 모든 장면을 빨리 돌아본다
 // 시작 장면: 어두운 설원의 구상나무 클로즈업 → 별이 떨어져 얹힘 → 내리던 눈이 장식으로 변해 트리 완성
 const INTRO={g:0,gs:0,lp:0,yaw:.05,pitch:.03,dist:1.35,ty:.8,dur:RM?15:13,intro:1};
 let cur=INTRO,order=[],sceneT0=0;
@@ -1965,14 +1965,17 @@ if(/[?&]debug=1/.test(location.search)){
   let di=0;const _di=cx.drawImage;cx.drawImage=function(){di++;return _di.apply(this,arguments)};
   const P=window.__perf={frames:0,long:0,worst:0,work:0,draws:0,t0:performance.now()};
   let last=0,gaps=[],works=[],wdi=0,wn=0,wgl=0;const _frame=frame;
-  frame=function(now){const a=performance.now(),d0=di,g0=GLB?GLB.drawn:0;_frame(now);if(di===d0)return;wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
+  const SCN={},p0=new Float64Array(10); // 장면(+화면 모양)별 누적: 장 수, 작업 시간, 구간별 시간
+  frame=function(now){const a=performance.now(),d0=di,g0=GLB?GLB.drawn:0;p0.set(PRF);_frame(now);if(di===d0)return;
+    {const k=cur===INTRO?'시작':SCENES.indexOf(cur)+['','문자','ASCII'][look],o=SCN[k]||(SCN[k]={n:0,w:0,p:new Float64Array(10)});o.n++;o.w+=performance.now()-a;for(let i=0;i<10;i++)o.p[i]+=PRF[i]-p0[i]}wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
     hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}  장면 ${SCENES.indexOf(cur)}\n`+
-      '구간 ms '+PRN.map((k,i)=>k+' '+f1(wn?PRF[i]/wn:0)).join('  ');
+      '구간 ms '+PRN.map((k,i)=>k+' '+f1(wn?PRF[i]/wn:0)).join('  ')+
+      Object.entries(SCN).map(([k,o])=>`\n장면 ${k}: 작업 ${f1(o.w/o.n)}ms (`+[...o.p.keys()].sort((x,y)=>o.p[y]-o.p[x]).slice(0,3).map(i=>PRN[i]+' '+f1(o.p[i]/o.n)).join(', ')+')').join('');
     PRF.fill(0);gaps=[];works=[];wdi=wn=wgl=0},1000);
 }
 queueGlyphs();
