@@ -13,6 +13,10 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     assert.equal(await p.evaluate(()=>!!W3&&W3.on()),!!gl,'3D 켜짐 상태');
     await p.evaluate(()=>__run(6,1000)); // 시작 장면
     for(let i=0;i<11;i++){await p.evaluate(i=>{cur=SCENES[i];sceneT0=T;palA=palB;palB=i%6;palM=.5;for(let k=0;k<3;k++){sceneT0-=6;__run(1,50)}},i);assert(await lum()>4,`gl=${gl} 장면 ${i}이 비어 있음`)}
+    // 인물 화면: 행진 인물 아홉과 산타 썰매가 3D 모델(대체 그림에서는 찍어 둔 그림)로 그리기 목록에 오른다
+    const fig=await p.evaluate(()=>{cur=SCENES[6];chR=1;sceneT0=T-5;for(let i=0;i<4;i++){chR=1;__run(1,50)}
+      const n=FIGS.length,vis=CHARS.filter(c=>c.vis).length;cur=SCENES[10];chR=0;sceneT0=T-12;__run(2,50);return{n,vis,sv:FIGS.some(f=>f.id==='sv'),on:VIS.on,char0:CHARS[0].al,wave:VIS.J[1]}});
+    assert.equal(fig.vis,9,'행진 인물 수');assert.equal(fig.n,gl?9:0,'3D 인물 수');assert(fig.on&&fig.sv&&fig.wave<.4&&fig.char0<.02,'산타 방문 '+JSON.stringify(fig));
     // 장면 순서: 인물은 첫 바퀴에 나오지 않고, 기본 설정에서는 문자 그림이 섞이지 않는다
     const seq=await p.evaluate(()=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<(W3&&W3.on()?21:19);i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a});
     assert(!seq.slice(0,gl?10:9).some(q=>q[0])&&seq.slice(gl?10:9).filter(q=>q[0]).length===1,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');
