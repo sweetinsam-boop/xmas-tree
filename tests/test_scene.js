@@ -27,5 +27,15 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
       await p.evaluate(()=>__run(2,50));assert.equal(await p.evaluate(()=>W3.on()),false);assert(await lum()>4,'GPU 화면이 지워진 동안 비어 있음');
       await p.evaluate(()=>__x.restoreContext());await p.waitForTimeout(1500);assert.equal(await p.evaluate(()=>W3.on()),true,'되살아나지 않음');await p.evaluate(()=>__run(2,50));assert(await lum()>4)}
     assert.deepEqual(errs,[]);console.log('통과 gl='+gl);await p.close()};
-  await Promise.all([run(1),run(0)]);await b.close();
+  // 화면 스타일: 설정에서 2D로 바꾸면 리디자인 전 화면이 열리고, 저장돼 다음에도 열리며, 다시 3D로 돌아온다. 다른 설정은 이어진다
+  const style=async()=>{
+    const p=await b.newPage({viewport:{width:480,height:300}}),errs=[];p.on('pageerror',e=>errs.push(e.message));
+    const is=v=>p.waitForFunction(v=>document.readyState==='complete'&&document.querySelector('#styleChips .on').dataset.v===v&&getComputedStyle(document.documentElement).visibility==='visible'&&(typeof W3==='undefined')===(v==='2d')&&typeof SCENES!=='undefined',v);
+    await p.goto(URL_);await is('3d');await p.evaluate(()=>{setLook('mix');$('styleChips').children[1].click()});await is('2d');
+    await p.goto(URL_);await is('2d'); // 저장된 값
+    await p.evaluate(()=>{saveCfg();$('ignite').click()});await p.waitForTimeout(1500);
+    assert(await p.evaluate(()=>{const d=cx.getImageData(0,0,cv.width,cv.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return s/d.length})>4,'2D 화면이 비어 있음');
+    await p.evaluate(()=>$('styleChips').children[0].click());await is('3d');assert.equal(await p.evaluate(()=>lookMode),'mix','2D에서 저장하며 3D 설정을 지움');
+    assert.deepEqual(errs,[]);console.log('통과 화면 스타일');await p.close()};
+  await Promise.all([run(1),run(0),style()]);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

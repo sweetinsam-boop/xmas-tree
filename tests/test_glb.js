@@ -2,7 +2,7 @@
 // WebGL 묶어 그리기(GLB)가 2D 'lighter' 그리기와 같은 그림을 내는지 확인: index.html에서 GLB 코드를 그대로 떼어 headless-gl로 돌린다
 const fs=require('fs'),{createCanvas}=require('canvas'),createGL=require('gl');
 const src=fs.readFileSync(process.argv[2],'utf8');
-const a=src.indexOf('const GLB=(()=>{'),b=src.indexOf('})();',a)+5,code=src.slice(a,b);
+const a=src.lastIndexOf('const GLB=(()=>{'),b=src.indexOf('})();',a)+5,code=src.slice(a,b);
 const W=320,H=200,glc={width:0,height:0,addEventListener(){},getContext(t){if(t==='webgl2')return null;if(!this.g){this.g=createGL(W,H,{premultipliedAlpha:true,alpha:true});
   const g=this.g,orig=g.texSubImage2D.bind(g);let pm=false;const ps=g.pixelStorei.bind(g);
   g.pixelStorei=(k,v)=>{if(k===g.UNPACK_PREMULTIPLY_ALPHA_WEBGL)pm=!!v;else ps(k,v)};
