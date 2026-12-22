@@ -63,6 +63,8 @@ button:focus:not(:focus-visible){outline:none}
 .chips button{flex:1 1 auto;margin:0 6px 6px 0;min-height:34px;padding:6px 10px;font-size:12px;display:flex;align-items:center;justify-content:center}
 .chips button .ic{width:16px;height:16px;margin-right:6px}
 .chips.big button{min-height:44px;font-size:13.5px}
+.vol{display:block;width:100%;height:34px;margin:0;accent-color:var(--gold);cursor:pointer}
+.vol:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .chips button:hover,.songs button:hover{background:rgba(255,255,255,.12)}
 .chips button.on,.songs button.on{background:var(--gold-a);border-color:var(--gold-b);color:var(--gold)}
 .songs{display:flex;flex-direction:column;max-height:240px;overflow-y:auto}
@@ -100,14 +102,13 @@ body.night .ui,body.night .panel,body.night .hint,body.night .cap,body.night .sl
 .sleep button{display:inline-flex;align-items:center;font-size:15px;padding:12px 24px;border-color:var(--gold-b);color:var(--gold);border-radius:999px}
 .sleep button .ic{width:18px;height:18px;margin-right:8px}
 .sleep button:hover{background:var(--gold-a)}
-/* 시작 화면: 불을 켜기 전 제목과 '불 켜기' 단추. 화면 나머지는 눌러도 캔버스로 전달된다 */
+/* 시작 화면: 하늘에 별똥별이 떨어지는 동안 띄우는 제목과 캐럴 단추. 화면 나머지는 눌러도 캔버스로 전달된다 */
 .intro{position:fixed;left:0;right:0;top:0;bottom:0;z-index:12;pointer-events:none;text-align:center;transition:opacity 1.1s var(--ease)}
 .intro h1{position:absolute;left:16px;right:16px;top:12%;margin:0;font-family:var(--f-display);font-weight:700;font-size:44px;font-size:clamp(34px,6.4vw,76px);line-height:1.05;letter-spacing:.04em;color:var(--gold);text-shadow:0 0 18px rgba(255,210,122,.55),0 0 46px rgba(255,170,80,.25)}
 .intro .sub{position:absolute;left:16px;right:16px;top:12%;margin:0;margin-top:88px;margin-top:calc(clamp(34px,6.4vw,76px)*1.05 + 18px);font-size:16px;font-size:clamp(14px,1.7vw,19px);letter-spacing:.05em;color:var(--mute)}
 .intro .go{position:absolute;left:50%;bottom:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;padding:14px 28px;border-radius:999px;background:var(--surface);border:1px solid var(--gold-b);color:var(--gold);font-size:17px;white-space:nowrap;cursor:pointer;box-shadow:0 0 28px rgba(255,210,122,.3)}
 .intro .go .ic{width:20px;height:20px;margin-right:10px}
 .intro .go:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
-.intro small{position:absolute;left:16px;right:16px;bottom:84px;bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:13px;color:var(--mute)}
 body.pre .hint{display:none}
 body:not(.pre) .intro{opacity:0}
 body:not(.pre) .intro .go{pointer-events:none}
@@ -131,6 +132,8 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8L18.2 12z"/></svg>모두 재생</button>
     <button data-v="pause"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>모두 멈춤</button>
   </div>
+  <h3><label for="vol">음량</label> <span class="stat" id="volStat"></span></h3>
+  <input type="range" id="vol" class="vol" min="0" max="100" step="5" value="80" aria-label="캐럴 음량">
   <h3>전체 타이머 <span class="stat" id="atStat"></span></h3>
   <div class="chips" id="atChips">
     <button data-v="0" class="on">무한</button>
@@ -205,8 +208,7 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
 <div class="intro" id="intro">
   <h1>별빛 캐럴 트리</h1>
   <p class="sub">오르골 캐럴과 함께 켜 두는 크리스마스트리</p>
-  <small>그냥 두면 잠시 뒤 소리 없이 불이 켜져요</small>
-  <button class="go" id="ignite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6L3.5 12l6.6-1.9z"/></svg>불 켜고 캐럴 듣기</button>
+  <button class="go" id="ignite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6L3.5 12l6.6-1.9z"/></svg>캐럴 들으며 보기</button>
 </div>
 <button class="hint" id="hint"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.6l9.5-2.1v10.9"/><circle cx="6.6" cy="17.5" r="2.4"/><circle cx="16.1" cy="15.4" r="2.4"/></svg>화면을 누르면 캐럴이 시작됩니다</button>
 
@@ -315,8 +317,8 @@ for(let i=0;i<N.b;i++){const t=.08+rnd()*.76;B.push({k:'b',a:i*2.39996+rnd()*.3,
 [.5,1.95,3.4,4.9].forEach((a,i)=>B.push({k:'g',a,r:.3+(i%2)*.09,y:0,h:rnd(),s:.075+(i%3)*.017,c:i,ph:0,p:0,done:0}));
 const sX=F32(N.s),sY=F32(N.s),sZ=F32(N.s),sV=F32(N.s),sP=F32(N.s),sK=F32(N.s),sO=F32(N.s);
 for(let i=0;i<N.s;i++){sX[i]=(rnd()-.5)*3.2;sY[i]=rnd()*1.8-.1;sZ[i]=(rnd()-.5)*3.2;sP[i]=rnd()*TAU;sO[i]=rnd();
-  const big=rnd()<.06;sK[i]=big?2.6+rnd()*2.6:.5+rnd()*1.3;sV[i]=(.05+rnd()*.09)*(big?1.6:1)} // 6%는 카메라 가까운 큰 눈송이(보케)
-let acc=.8; // 쌓인 눈 양 0~1 (눈 덮인 설원에서 시작)
+  sK[i]=.6+rnd()*.9;sV[i]=.06+rnd()*.06} // 크기·속도 차이는 작게 두고, 모양은 카메라와의 거리로 정한다
+let acc=1; // 바닥과 가지에 쌓인 눈 양 0~1 (숲속 설원이라 늘 쌓여 있다)
 const grA=F32(N.gr),grR=F32(N.gr);for(let i=0;i<N.gr;i++){grA[i]=rnd()*TAU;grR[i]=.12+Math.sqrt(rnd())*.85}
 const SKY=Array.from({length:90},()=>[rnd(),rnd()*.75,rnd()*TAU,.4+rnd()*1.6]);
 // 먼 하늘 산타 썰매 + 별가루 꼬리 풀
@@ -348,19 +350,18 @@ const SCENES=[
   {g:.35,gs:3,lp:0,yaw:-.28,pitch:.04, dist:3.25,ty:.47},             // 멀리서 눈 내리는 풍경
   {g:0,  gs:0,lp:0,yaw:-.06,pitch:.14, dist:2.0, ty:.36,chars:1},     // 동화 인물 행진 가까이 (인물은 이 장면에서만 나온다)
   {g:0,  gs:0,lp:2,yaw:.1,  pitch:.1,  dist:3.1, ty:.6, fx:'fw'},     // 강 건너 마을 불꽃놀이
-  {g:.2, gs:3,lp:0,yaw:.14, pitch:.06, dist:3.0, ty:.56,fx:'au'},     // 오로라·유성우 아래 캠프
+  {g:.2, gs:3,lp:0,yaw:.14, pitch:.06, dist:3.0, ty:.56,fx:'au'},     // 오로라·유성우
   {g:0,  gs:0,lp:1,yaw:.16, pitch:.1,  dist:3.95,ty:.43,fx:'gl'},     // 스노우볼 속 트리
 ].filter(s=>!(RM&&s.burst));
 const SDUR=RM?32:24;
 // 시작 장면: 어두운 설원의 구상나무 클로즈업 → 별이 떨어져 얹힘 → 내리던 눈이 장식으로 변해 트리 완성
-const INTRO={g:0,gs:0,lp:0,yaw:.05,pitch:.03,dist:1.35,ty:.8,dur:RM?15:12,intro:1};
+const INTRO={g:0,gs:0,lp:0,yaw:.05,pitch:.03,dist:1.35,ty:.8,dur:RM?15:13,intro:1};
 let cur=INTRO,order=[],sceneT0=0;
 const DBG_SCENE=/[?&]debug=1/.test(location.search)&&/[?&]scene=(\d+)/.test(location.search)?Math.min(SCENES.length-1,+/[?&]scene=(\d+)/.exec(location.search)[1]):-1; // 시험용: ?debug=1&scene=번호 로 한 장면만 반복
 if(DBG_SCENE>=0)cur=SCENES[DBG_SCENE];
-// 시작 화면: 탭·키·'불 켜기' 단추로 불을 켜고, 아무 입력이 없으면 IN_AUTO초 뒤 소리 없이 저절로 켠다(켜두는 TV·모니터용)
-const IN_AUTO=6;let lit=DBG_SCENE>=0;
-function ignite(){if(lit)return;lit=true;document.body.classList.remove('pre')}
-if(lit)document.body.classList.remove('pre');
+// 시작 화면의 제목: 하늘을 보는 동안만 띄우고, 별이 내려오기 시작하거나 캐럴을 켜면 걷는다
+function endTitle(){document.body.classList.remove('pre')}
+if(DBG_SCENE>=0)endTitle();
 function nextScene(T){
   if(!order.length){order=SCENES.slice().sort(()=>rnd()-.5);if(order[0]===cur)order.push(order.shift())}
   lpA=cur.lp;gsA=cur.gs;mixM=0;
@@ -368,7 +369,7 @@ function nextScene(T){
   look=(look+1)%(QS.ascii?3:2);tmT=look===1?1:0;amT=look===2?1:0; // 장면마다 그래픽 → 문자 → ASCII 화면 순환
   palA=palB;palM=0;palB=rnd()<.3?0:1+(rnd()*5|0);
 }
-const cam={yaw:0,pitch:.1,dist:2.5,ty:.62,ys:INTRO.yaw}; // 조금 떨어진 곳에서 나무로 다가가며 시작
+const cam={yaw:0,pitch:-.12,dist:3.6,ty:1.5,ys:INTRO.yaw}; // 눈 덮인 숲에서 하늘을 올려다보며 시작
 let lpA=0,gsA=0,mixM=1,tmR=0; // 전구 패턴·문자 세트 교체 진행도, TM의 선형 진행도
 const camV={ys:0,pitch:0,dist:0,ty:0};
 // 임계 감쇠 스프링: 출발과 도착이 모두 부드럽다(지수 추종은 출발이 튄다)
@@ -599,7 +600,7 @@ function drawAurora(f){
   }
 }
 // 유성: 평소에도 가끔, au 장면에서는 쏟아지고 마지막에 두 줄기가 꼭대기 별에서 만난다
-const mets=[];let metNext=6,wishT0=-1;
+const mets=[];let metNext=16,wishT0=-1; // 시작 장면의 별똥별은 따로 정해 둔 때에 떨어진다
 function addMet(x0,y0,x1,y1,dur,wish){if(mets.length<12)mets.push({x0,y0,x1,y1,dur,t:0,wish,c:FWC[[2,3,6,6,4][rnd()*5|0]]})}
 function drawMeteors(dt,f,u){
   if(T>metNext){metNext=T+(f>.5?.35+rnd()*.9:9+rnd()*10);const r=rnd()<.5?1:-1,x=W*rnd(),y=-20+rnd()*H*.18,L=Math.max(W,H)*(.3+rnd()*.3);addMet(x,y,x+r*L,y+L*(.28+rnd()*.3),.7+rnd()*.7)}
@@ -613,25 +614,7 @@ function drawMeteors(dt,f,u){
     spr(FLARE,x,y,(m.wish?46:30)*SC_,a);
   }
 }
-// 모닥불과 텐트: 카메라 기준 자리라 회전해도 늘 앞쪽에 보인다
-const FIRE=Array.from({length:coarse?60:100},()=>[rnd(),rnd(),rnd()]),FCOL=[TOK.snow,TOK.gold,TOK.amber,TOK.red,'#9a2a2a'];
-const front=(r,d)=>{const l=Math.hypot(fx,fz)||1;return[rx*r-fx/l*d,rz*r-fz/l*d]};
-function drawCamp(f){
-  let[x0,z0]=front(.27,.3);proj(x0,0,z0);
-  if(PZ>0){const k=FOC/PZ,x=PX,y=PY,w=.15*k,h=.2*k; // 텐트
-    if(TM<.99){cx.globalCompositeOperation='source-over';cx.globalAlpha=f*(1-TM);const g=cx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,'#7a3b1e');g.addColorStop(1,`rgba(255,${170+20*Math.sin(T*5)|0},80,1)`);
-      cx.fillStyle='#1f3558';cx.beginPath();cx.moveTo(x,y-h);cx.lineTo(x+w*1.5,y-h*.12);cx.lineTo(x+w,y);cx.lineTo(x-w,y);cx.fill();
-      cx.fillStyle=g;cx.beginPath();cx.moveTo(x,y-h);cx.lineTo(x+w*.72,y);cx.lineTo(x-w,y);cx.fill();
-      cx.fillStyle='rgba(20,10,20,.55)';cx.beginPath();cx.moveTo(x-w*.06,y-h*.72);cx.lineTo(x+w*.2,y);cx.lineTo(x-w*.4,y);cx.fill()}
-    if(TM>.01){cx.globalCompositeOperation='lighter';for(let j=0;j<6;j++){const q=j/5;spr(glyphC('/','#ffb35c'),x-w*q,y-h*(1-q),k*.06,f*TM);spr(glyphC('\\','#7fb4ff'),x+w*q,y-h*(1-q),k*.06,f*TM);spr(glyphC('_','#ffd27a'),x-w+2*w*q,y,k*.06,f*TM)}}}
-  [x0,z0]=front(-.24,.4);proj(x0,0,z0);if(PZ<0)return;
-  const k=FOC/PZ,x=PX,y=PY;cx.globalCompositeOperation='lighter';
-  spr(glowC('#ff9a3c'),x,y-k*.05,k*(.95+.08*Math.sin(T*9)+.05*Math.sin(T*23)),f*.4);
-  if(TM<.99){cx.globalCompositeOperation='source-over';cx.globalAlpha=f*(1-TM);cx.strokeStyle='#4a2a18';cx.lineCap='round';cx.lineWidth=k*.022;cx.beginPath();cx.moveTo(x-k*.08,y);cx.lineTo(x+k*.07,y-k*.03);cx.moveTo(x+k*.08,y);cx.lineTo(x-k*.07,y-k*.03);cx.stroke();cx.globalCompositeOperation='lighter'}
-  else{spr(glyphC('#','#a8693c'),x-k*.04,y,k*.07,f);spr(glyphC('#','#a8693c'),x+k*.04,y,k*.07,f)}
-  for(let fi=0,fn=QS.lite?FIRE.length>>1:FIRE.length;fi<fn;fi++){const[a,b,c]=FIRE[fi],p=(T*(.5+b*.7)+a)%1,ember=c>.86,yy=p*(ember?.55:.2),xx=(a-.5)*.15*(1-p)+Math.sin(T*(3+b*3)+a*20+p*5)*.016*(1+p*(ember?4:1));
-    pt(b,ember?'.':p<.4?'*':'^',FCOL[Math.min(4,p*5|0)],x+xx*k,y-k*(.01+yy),k*(ember?.008:.032*(1-p*.75)),f*(1-p)*(ember?1:.6))}
-}
+const front=(r,d)=>{const l=Math.hypot(fx,fz)||1;return[rx*r-fx/l*d,rz*r-fz/l*d]}; // 카메라 기준 앞쪽 자리
 // 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 + 눈 입자가 조립되는 눈사람
 const GY=.52,GR=.74,NGF=coarse?220:420,gfs=Array.from({length:NGF},()=>[rnd()*TAU,Math.sqrt(rnd()),rnd(),.5+rnd(),rnd()]);
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
@@ -915,35 +898,69 @@ function drawSanta(dt){
 }
 
 // ---------- 시작 장면 연출 ----------
-// 장면 시각(초, 불을 켠 때부터): 켜기 전에는 어두운 나무로 다가가며 기다림 · 0.3~1.7 별이 떨어짐 · 1.9~6.4 눈송이가 위에서부터 장식으로 변함 · 이후 완성된 트리
-const IN_STAR0=.3,IN_STAR1=1.7,IN_DECO0=1.9,IN_DECO1=6.4;
-let inT=0,inP=0,inLand=false,inRing=0,inChime=0;
+// 시작 장면(초): 0~ 눈 덮인 숲 위 하늘을 올려다보고 별똥별 여러 개가 떨어지다 사라짐 · 2.2~6 그중 한 별만 끝까지 내려오고 카메라가 따라 내려가며 다가감
+// · 6 별이 숲속 나무 하나의 꼭대기에 얹힘 → 그 순간부터 위에서 아래로 나무의 눈이 털려 떨어지며 크리스마스트리로 바뀜(6~7.3) · 이후 물러나며 숲이 걷힘
+const IN_STAR0=2.2,IN_STAR1=6,IN_DECO0=6,IN_DECO1=7.3,IN_METS=[.3,.8,1.3,1.9,2.5,3.1,3.7,4.3];
+let inT=0,inP=0,inLand=false,inRing=0,inChime=0,inMet=0;
 const lIn=new Uint8Array(N.l);
-// 장식 하나의 상태(k=0 꼭대기 ~ 1 맨 아래): 0 미만=아직, 0~1=눈송이로 내려오는 중, 1 이상=장식으로 바뀜
+// 장식 하나의 상태(k=0 꼭대기 ~ 1 맨 아래): 0 미만=아직, 0~1=바뀌는 중, 1 이상=장식으로 바뀜
 const inState=k=>inT>=INTRO.dur?9:inT<IN_DECO0?-1:(inP-.1-k*.84)/.1+1;
-// 어두운 나무 잎: 흰 심이 없는 짙은 초록 빛점
-const DKDOT=(()=>{const[c,g]=mk(64),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(48,92,74,1)');r.addColorStop(.5,'rgba(22,54,42,.45)');r.addColorStop(1,'rgba(12,32,26,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c})();
+const inFront=()=>1.05-(inP-.1)/.84; // 눈이 털려 나가는 경계의 높이(이 위는 이미 트리)
 function introCam(){
-  const z=sm((inT-IN_STAR1-.5)/(IN_DECO1-IN_STAR1+1.5)); // 별이 닿은 뒤 천천히 물러나 트리 전체를 보여 준다
-  return{yaw:INTRO.yaw+.12*z,pitch:INTRO.pitch+.09*z,dist:INTRO.dist+(2.6-INTRO.dist)*z,ty:INTRO.ty+(.52-INTRO.ty)*z};
+  const d=sm((inT-3.2)/(IN_STAR1-3.2)),b=sm((inT-IN_STAR1-.6)/4); // d: 별을 따라 내려오며 다가감, b: 바뀐 뒤 물러나 트리 전체를 보여 줌
+  const p=-.12+.16*d,y=1.5-.46*d,s=3.6-2.25*d;
+  return{yaw:INTRO.yaw+.12*b,pitch:p+(.12-p)*b,dist:s+(2.6-s)*b,ty:y+(.52-y)*b};
 }
-function inFlake(x,y,z,st,sz,n){ // 하늘에서 내려온 눈송이가 흔들리며 제자리에 내려앉는다
-  const f=1-(1-st)**2,op=cx.globalCompositeOperation;
-  proj(x+Math.sin(st*4+n*1.7)*.06*(1-f),y+(1-f)*.8,z);if(PZ<0)return;
-  const s=Math.min(46,FOC/PZ*sz),r=T*.8+n;
+// 눈 덮인 숲: 카메라가 지나는 앞쪽은 비우고 둘레와 뒤쪽에 나무를 세운다. 가운데(0,0,0)가 트리가 될 나무
+const FOREST=[[0,0,1,1]];
+for(let n=0,tries=0;n<(LITE?16:28)&&tries<999;tries++){const a=rnd()*TAU,r=.95+rnd()*3.6;
+  if(a>.45&&a<1.95&&r<4.4)continue;
+  const x=Math.cos(a)*r,z=Math.sin(a)*r;if(FOREST.some(t=>Math.hypot(t[0]-x,t[1]-z)<.55))continue;
+  FOREST.push([x,z,.75+rnd()*.65,0]);n++}
+const DNW=LITE?90:220,dX=F32(DNW),dY=F32(DNW),dZ=F32(DNW),dVX=F32(DNW),dVY=F32(DNW),dVZ=F32(DNW),dL=F32(DNW);let dI=0;
+function fir(x,z,h,a,cut){ // 층층이 눈이 얹힌 전나무 실루엣. cut: 이 높이 위는 그리지 않는다(트리로 바뀐 부분)
+  proj(x,0,z);if(PZ<0)return;const bx=PX,by=PY,k=FOC/PZ;proj(x,h,z);if(PZ<0)return;const tyy=PY,Y=v=>by+(tyy-by)*v/h;
+  if(bx<-h*k||bx>W+h*k)return;
+  cx.save();if(cut<h){proj(x,cut,z);cx.beginPath();cx.rect(0,PY,W,H);cx.clip()}
+  cx.globalAlpha=a;cx.fillStyle='#2a1c18';cx.fillRect(bx-h*k*.025,Y(.09),h*k*.05,by-Y(.09));
+  for(let j=0;j<5;j++){const y0=h*(.07+j*.17),y1=Math.min(h,y0+h*.33),w=h*.43*(1-j/5.4)*k;
+    cx.fillStyle='#0c241d';cx.beginPath();cx.moveTo(bx,Y(y1));cx.lineTo(bx-w,Y(y0));cx.lineTo(bx+w,Y(y0));cx.fill();
+    const sy=Y(y1-(y1-y0)*.62),sw=w*.6;cx.fillStyle='#dfe8f7'; // 층마다 위쪽에 얹힌 눈, 아래 끝은 물결 모양
+    cx.beginPath();cx.moveTo(bx,Y(y1));cx.lineTo(bx-sw,sy);for(let q=1;q<=4;q++)cx.quadraticCurveTo(bx-sw+sw*(q-.5)/2,sy+(Y(y0)-sy)*.28,bx-sw+sw*q/2,sy);cx.fill()}
+  cx.restore();
+}
+function drawForest(){
+  if(inT>=INTRO.dur)return;
+  const fade=1-sm((inT-9)/3.5),dk=1-.35*sm((inT-IN_STAR1)/2); // 바뀐 뒤에는 둘레 숲을 어둡게 했다가 걷는다
+  if(fade<.01)return;
+  const ord=FOREST.map(t=>[t,(t[0]-CX)*fx+(t[2]*.5-CY)*fy+(t[1]-CZ)*fz]).sort((p,q)=>q[1]-p[1]);
+  cx.globalCompositeOperation='source-over';
+  for(const[t,z]of ord){if(z<.1)continue;const far=Math.min(1,Math.max(.35,1.25-z*.16));
+    if(t[3]){if(inT<IN_STAR1+.02)fir(0,0,1.05,far,9);else if(inP<.999)fir(0,0,1.05,far,inFront())}
+    else fir(t[0],t[1],t[2],far*fade*dk,9)}
+}
+function snowFall(dt){ // 꼭대기에 별이 얹힌 순간부터 경계를 따라 나무에 쌓였던 눈이 털려 떨어진다
+  if(inT>=IN_DECO0&&inP<1){const yf=inFront();for(let k=0;k<(LITE?3:7);k++){const y=Math.max(.08,yf+rnd()*.05),t=(y-.07)/.93,a=rnd()*TAU,r=R(Math.max(0,t))*1.05;
+    dX[dI]=Math.cos(a)*r;dZ[dI]=Math.sin(a)*r;dY[dI]=y;dVX[dI]=Math.cos(a)*(.15+rnd()*.35);dVZ[dI]=Math.sin(a)*(.15+rnd()*.35);dVY[dI]=.1+rnd()*.35;dL[dI]=1;dI=(dI+1)%DNW}}
   cx.globalCompositeOperation='lighter';
-  spr(DOT[8],PX,PY,s*1.6,.35+.5*f);
-  cx.save();cx.translate(PX,PY);cx.rotate(r);spr(glyph('❄',8),0,0,s*2.4,.45+.55*f);cx.restore();
-  if(st>.85)spr(FLARE,PX,PY,s*4,(st-.85)/.15*.8); // 닿기 직전 반짝
-  cx.globalCompositeOperation=op;
+  for(let i=0;i<DNW;i++){if(dL[i]<=0)continue;dVY[i]-=2.4*dt;dX[i]+=dVX[i]*dt;dY[i]+=dVY[i]*dt;dZ[i]+=dVZ[i]*dt;if(dY[i]<0){dY[i]=0;dL[i]-=dt*1.6}else dL[i]-=dt*.35;
+    proj(dX[i],dY[i],dZ[i]);if(PZ<0)continue;const sz=Math.min(30,FOC/PZ*.03);sprW(DOT[8],PX,PY,sz,dL[i]*.9)}
+}
+function inFlake(x,y,z,st,sz,n){ // 장식이 제자리에서 반짝이며 나타난다
+  proj(x,y,z);if(PZ<0)return;const op=cx.globalCompositeOperation,s=Math.min(46,FOC/PZ*sz);
+  cx.globalCompositeOperation='lighter';spr(FLARE,PX,PY,s*4*(1-st*.5),st*.9);cx.globalCompositeOperation=op;
 }
 function inArrive(){if(T-inChime>.16){inChime=T;playChime(rnd()<.5?1:0,0)}}
-function introStar(){ // 나무 뒤 먼 하늘 왼쪽 위에서 가속하며 떨어져 꼭대기에 닿는 별
+function introMets(){ // 하늘에서 별똥별 여러 개가 떨어지다 땅에 닿기 전에 사라진다
+  while(inMet<IN_METS.length&&inT>=IN_METS[inMet]){const r=inMet%2?1:-1,x=W*(.18+.64*rnd()),y=H*(.02+.2*rnd()),L=Math.max(W,H)*(.22+rnd()*.18);
+    addMet(x,y,x+r*L*.55,y+L*(.5+rnd()*.25),.9+rnd()*.6);inMet++}
+}
+function introStar(){ // 그중 한 별: 하늘 높이서 떨어져 내려와 가운데 나무 꼭대기에 닿는다
   if(inT<IN_STAR0)return;
-  const P=q=>{const e=q*(.35+.65*q);return[-5*(1-e),1.05+2.1*(1-e),-9*(1-e)]};
+  const P=q=>{const e=1-(1-q)**2.2;return[-1.3*(1-e),1.07+1.9*(1-e),-1.6*(1-e)]};
   const u=Math.min(1,(inT-IN_STAR0)/(IN_STAR1-IN_STAR0));
   cx.globalCompositeOperation='lighter';
-  for(let j=16;j>=1;j--){const q=u-j*.014;if(q<0)continue;const[x,y,z]=P(q);proj(x,y,z);if(PZ<0)continue;
+  for(let j=16;j>=1;j--){const q=u-j*.012;if(q<0)continue;const[x,y,z]=P(q);proj(x,y,z);if(PZ<0)continue;
     const k=1-j/17;spr(LGL[1],PX,PY,Math.max(14*SC_,Math.min(70,FOC/PZ*.04))*k,k*.6)}
   const[x,y,z]=P(u);proj(x,y,z);
   if(PZ>0){const s=Math.max(16*SC_,Math.min(110,FOC/PZ*.06));spr(LGL[1],PX,PY,s*3,.8);spr(FLARE,PX,PY,s*2.6,1);
@@ -951,6 +968,14 @@ function introStar(){ // 나무 뒤 먼 하늘 왼쪽 위에서 가속하며 떨
   cx.globalCompositeOperation='source-over';
 }
 
+// 눈 쌓인 바닥: 지평선부터 화면 아래까지 푸른빛 도는 눈밭을 깐다(지평선 쪽은 옅게, 가까울수록 밝게)
+let sfY=-1,sfG=null;
+function snowField(){
+  const l=Math.hypot(fx,fz)||1;proj(CX+fx/l*300,0,CZ+fz/l*300);const hy=PZ>0?Math.max(-H,PY):-H;
+  const a=(1-FX.gl*.85)*(1-FX.fw*.6)*(1-.5*TM);if(a<.02||hy>=H)return;
+  if(!sfG||Math.abs(hy-sfY)>1){sfY=hy;sfG=cx.createLinearGradient(0,hy,0,Math.max(hy+H*.5,H));sfG.addColorStop(0,'rgba(120,140,190,0)');sfG.addColorStop(.06,'rgba(150,168,215,.13)');sfG.addColorStop(1,'rgba(205,218,245,.3)')}
+  cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.fillStyle=sfG;cx.fillRect(0,Math.max(0,hy),W,H-Math.max(0,hy));
+}
 function lightB(p,i,tn){
   if(p===3&&nightOn)p=0; // 심야에는 딱딱 끊기는 점멸 대신 은은한 반짝임
   if(p===0)return .2+.8*(.5+.5*Math.sin(T*2.3+lP[i]))**3;
@@ -988,11 +1013,11 @@ function frame(now){
   const wt0=performance.now();gBudget=QS.lite?3:8; // 이번 장에 새로 만들 수 있는 글자 그림 수
   T=(now-tOff)/1000;const dt=Math.min(asciiHold?.15:.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
   if(!sceneT0)sceneT0=T;
-  if(cur===INTRO&&!lit){sceneT0=T;if(T>IN_AUTO)ignite()} // 불을 켜기 전에는 시작 장면 시계를 멈춰 둔다
   if(T-sceneT0>(cur.dur||SDUR))nextScene(T);
   const u=(T-sceneT0)/(cur.dur||SDUR),sl=RM?.4:1;
   inT=cur===INTRO?T-sceneT0:99;inP=sm((inT-IN_DECO0)/(IN_DECO1-IN_DECO0));
-  if(cur===INTRO&&!inLand&&inT>=IN_STAR1){inLand=true;inRing=1;starP=1.8;playChime(1,1)}
+  if(cur===INTRO){if(inT>4.4)endTitle();introMets()}
+  if(cur===INTRO&&!inLand&&inT>=IN_STAR1){inLand=true;inRing=1;starP=2.2;playChime(1,1);setCam();proj(0,1.07,0);if(PZ>0){burst(PX,PY,60,null,1.4);addRing(PX,PY,160*SC_,1)}}
   const tg=cur===INTRO?introCam():cur,wob=cur===INTRO?0:1;
   damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt);cam.yaw+=cam.ys*dt; // 곡이 빠르고 음이 촘촘할수록 빨리 돈다
   damp('pitch',tg.pitch+Math.sin(T*.13)*.07*wob,2.8,dt);
@@ -1026,10 +1051,13 @@ function frame(now){
   drawSanta(dt);
   if(FX.gl>.01)globeBase(FX.gl);
   cx.globalCompositeOperation='lighter';
+  snowField();
+  cx.globalCompositeOperation='lighter';
   proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.05,.16*(inT<IN_DECO0?0:inP));
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
   for(let i=0,n=N.gr*(QS.lite?Q:Math.max(.4,Q))|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)sprW(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else sprW(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
 
+  if(cur===INTRO){drawForest();snowFall(dt)}
   stepParade(dt);
   for(const o of items){const ox=Math.cos(o.a)*o.r,oz=Math.sin(o.a)*o.r;o.z=(ox-CX)*fx+(o.y-CY)*fy+(oz-CZ)*fz}
   items.sort((a,b)=>b.z-a.z);
@@ -1048,9 +1076,7 @@ function frame(now){
     if(K>0){x+=(TX[i]-x)*K;y+=(TY[i]-y)*K;d+=(1-d)*K;s+=(txtS-s)*K}
     const tw=.5+.5*Math.sin(T*fS[i]+fP[i]),sp=tw**10,ci=K>.5?6+i%3:fC[i]===5?5:palCol(fG[i]<palM?palB:palA,fC[i],fY[i]);
     let lt=1;
-    if(inT<INTRO.dur){lt=sm(inState(Math.min(1,1.05-fY[i]))-1);
-      if(lt<1){spr(DKDOT,x,y,s*2.8,d*.13*(1-lt));if(i>=40&&fH[i]<.22)spr(DOT[8],x,y-s*.35,s*1.1,d*.16*(1-lt))}
-      if(lt<.01)continue}
+    if(inT<INTRO.dur){lt=sm(inState(Math.min(1,1.05-fY[i]))-1);if(lt<.01)continue}
     let a=(d*(.22+.8*sp)+K*.25)*lt*fBt*ex;const dh=fY[i]-bandY;if(dh*dh<.005)a*=1+bandA*(1-dh*dh/.005);
     if(x<-s*2||y<-s*2||x>W+s*2||y>H+s*2)continue; // 화면 밖(가까이 다가간 장면에서 많다)
     if(fG[i]<GX)spr(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(1.75+.6*TM),a*(.75+.25*TM));else spr(DOT[ci],x,y,s*1.8,a*1.22);
@@ -1082,28 +1108,29 @@ function frame(now){
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   drawStar();
-  if(FX.au>.01)drawCamp(FX.au);
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
   cx.globalCompositeOperation='lighter';
-  // 눈: 느린 강약 주기 + 34초마다 좌우 번갈아 부는 돌풍(눈보라) + 쌓임
-  const amt=.25+.75*(.5+.5*Math.sin(T*.09))**2,gp=(T/34)%1,gust=gp<.3?Math.sin(gp/.3*PI)**2:0,gd=Math.floor(T/34)%2?1:-1;
-  const wX=.12*Math.sin(T*.05)+gust*1.1*gd,wZ=.07*Math.cos(T*.04)+gust*.35*gd,fall=(1+gust*1.6+amt*.4)*(.82+.36*MEs);
-  const active=Math.min(1,amt+gust*.5)*QS.sn,lite=QS.lite,smax=lite?60:90; // 화질 단계마다 눈송이 수를 정한다
-  acc=Math.min(1,Math.max(0,acc+(amt+gust*.6-.5)*dt*.025));
-  const str=1+Math.min(3.5,Math.abs(wX)*4); // 바람 세기만큼 가로로 늘어지는 눈발
+  // 눈: 바람 없이 차분히 내린다(느린 강약 주기만). 멀리는 작은 점, 중간은 조금 큰 점에 결정 약간, 가까이는 눈 결정
+  const amt=.35+.65*(.5+.5*Math.sin(T*.09))**2;
+  const wX=.035*Math.sin(T*.05),wZ=.025*Math.cos(T*.04),fall=.85+.15*amt;
+  const active=amt*QS.sn,lite=QS.lite,smax=lite?60:90; // 화질 단계마다 눈송이 수를 정한다
+  const nearZ=cam.dist*.72,farZ=cam.dist*1.15; // 카메라와의 거리로 가까움·중간·멀리를 나눈다
   for(let i=0;i<N.s;i++){
     if(sO[i]>active)continue;
-    sY[i]-=sV[i]*fall*dt;sX[i]+=(wX*(.5+.25*sK[i])+Math.sin(T*1.1+sP[i])*(.04+.06*MEs))*dt;sZ[i]+=(wZ+Math.cos(T*.9+sP[i])*.03)*dt;
+    sY[i]-=sV[i]*fall*dt;sX[i]+=(wX+Math.sin(T*.7+sP[i])*.022)*dt;sZ[i]+=(wZ+Math.cos(T*.6+sP[i])*.016)*dt;
     if(sY[i]<-.05){sY[i]=1.75;sX[i]=(rnd()-.5)*3.2;sZ[i]=(rnd()-.5)*3.2}
     if(sX[i]>1.6)sX[i]-=3.2;else if(sX[i]<-1.6)sX[i]+=3.2;if(sZ[i]>1.6)sZ[i]-=3.2;else if(sZ[i]<-1.6)sZ[i]+=3.2;
     proj(sX[i],sY[i],sZ[i]);if(PZ<0)continue;
-    const s=Math.min(smax,FOC/PZ*.011*sK[i]),dd=depth(PZ),a=(sK[i]>2.5?.32:.6)*dd*(1-FX.gl*.75)*(1-FX.fw*.65);
-    if(PX<-150||PY<-150||PX>W+150||PY>H+150)continue;
-    if(lite&&sP[i]/TAU<TM&&i%3){if(a>.01){const w=Math.min(110,s*2.6);cx.globalAlpha=Math.min(1,a*1.1);cx.drawImage(glyph(i%3?'*':'❄',8),PX-w/2,PY-w/2,w,w)}} // 낮은 화질: 문자 눈 셋 중 둘은 돌리지 않고 그린다
-    else if(i%(lite?18:9)===0||sP[i]/TAU<TM){const w=Math.min(150,s*2.6),r=T*(.6+sO[i])+sP[i],c=Math.cos(r)*DPR,n=Math.sin(r)*DPR; // 회전하며 떨어지는 결정
-      cx.globalAlpha=Math.min(1,a*1.1);cx.setTransform(c,n,-n,c,PX*DPR,PY*DPR);cx.drawImage(glyph(i%3?'*':'❄',8),-w/2,-w/2,w,w)}
-    else if(a>.01){cx.globalAlpha=Math.min(1,a);const w=s*(lite?Math.min(2.5,str):str);cx.drawImage(DOT[8],PX-w/2,PY-s/2,w,s)}
+    const s=Math.min(smax,FOC/PZ*.011*sK[i]),dd=depth(PZ),a=.6*dd*(1-FX.gl*.75)*(1-FX.fw*.65);
+    if(PX<-150||PY<-150||PX>W+150||PY>H+150||a<.01)continue;
+    if(sP[i]/TAU<TM){const w=Math.min(110,s*2.6);cx.globalAlpha=Math.min(1,a*1.1);cx.drawImage(glyph(i%3?'*':'❄',8),PX-w/2,PY-w/2,w,w);continue} // 문자 화면
+    const near=PZ<nearZ,mid=!near&&PZ<farZ;
+    if(near||mid&&i%8===0){const w=Math.min(150,s*(near?2.4:2)); // 눈 결정(가까운 눈 전부와 중간 눈 조금), 천천히 돈다
+      cx.globalAlpha=Math.min(1,a*(near?.95:.8));
+      if(lite)cx.drawImage(glyph('❄',8),PX-w/2,PY-w/2,w,w);
+      else{const r=T*(.25+.3*sO[i])+sP[i],c=Math.cos(r)*DPR,n=Math.sin(r)*DPR;cx.setTransform(c,n,-n,c,PX*DPR,PY*DPR);cx.drawImage(glyph('❄',8),-w/2,-w/2,w,w);cx.setTransform(DPR,0,0,DPR,0,0)}}
+    else{const w=s*(mid?1.35:.8);cx.globalAlpha=Math.min(1,a*(mid?.9:.75));cx.drawImage(DOT[8],PX-w/2,PY-w/2,w,w)} // 중간은 조금 큰 점, 멀리는 작은 점
   }
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(FX.gl>.01)globeGlass(FX.gl);
@@ -1270,6 +1297,8 @@ const SONG_EV=SONGS.map(s=>{
     console.assert(Math.abs(tt-tc)<1e-6,'멜로디·화음 길이 불일치: '+s.title);
     T0=Math.max(tt,tc)+(r===s.reps-1?2.4:0);
   }
+  // 곡의 마지막 선율 음과 마지막 화음은 1.4초 더 울려 다음 곡 전까지의 쉼을 채운다
+  for(const k of['n','b']){for(let i=ev.length-1;i>=0;i--)if(ev[i].k===k){ev[i].d+=1.4;break}}
   ev.sort((a,b)=>a.t-b.t);
   const ms=ev.filter(e=>e.k==='n').map(e=>e.m);
   return{title:s.title,dur:T0,ev,lo:Math.min.apply(null,ms),hi:Math.max.apply(null,ms)};
@@ -1280,13 +1309,15 @@ const STORE_KEY='xmas_tree_cfg_v1';
 let musicMin=0,musicEndAt=0; // 음악 재생 시간 제한(분), 끝나는 시각
 let playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
 let nightMode='off';
-const VOL=.76,NVOL=.36;
+const VOL=.76,NVOL=.36;let vol=.8; // vol: 사용자가 고른 음량(0~1)
+const mv=(n=nightOn)=>(n?NVOL:VOL)*vol*vol; // 귀에 고르게 들리도록 제곱으로 줄인다
 let animDurMin=0,animEndAt=0,panelOpen=false;
 try{
   const sv=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
   // pm:2가 없는 예전 저장값의 'seq'는 직접 고른 것이 아니라 당시 기본값이므로 새 기본값(랜덤)을 따른다
   if(['seq','rnd','one'].includes(sv.playMode)&&(sv.pm===2||sv.playMode!=='seq'))playMode=sv.playMode;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
+  if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
   if(['auto','0','1','2','3'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
   if([0,1,3,6,12].includes(sv.maxPlays))maxPlays=sv.maxPlays;
@@ -1303,7 +1334,7 @@ try{
     ok.push(...SHOWN.filter(i=>i>=known&&!ok.includes(i)));if(ok.length)playlist=ok}
 }catch(e){}
 if(!playlist.includes(curSong))curSong=playlist[0];
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode:qSaved,pm:2,known:SONGS.length}))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode:qSaved,vol,pm:2,known:SONGS.length}))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -1338,6 +1369,14 @@ function resetSongBus(){
   padTaps.length=0;
   songBus=AC.createGain();songBus.gain.value=1;songBus.connect(master);
 }
+// 곡 넘김: 앞 곡의 남은 울림은 원래 버스에서 그대로 사라지게 두고, 다음 곡은 새 버스에서 작게 시작해 3초에 걸쳐 커진다
+function handoffBus(at,fade=.07){
+  const old=songBus,now=AC.currentTime;at=Math.max(at,now);
+  if(old&&fade>.07){old.gain.cancelScheduledValues(now);old.gain.setValueAtTime(old.gain.value,now);old.gain.linearRampToValueAtTime(.0001,now+fade)}
+  songBus=AC.createGain();songBus.connect(master);
+  const g=songBus.gain;g.setValueAtTime(.3,now);g.setValueAtTime(.3,at);g.linearRampToValueAtTime(1,at+3);
+  if(old)setTimeout(()=>{try{old.disconnect()}catch(e){}},(at-now+(fade>.07?fade:7))*1000+200);
+}
 function pickNextSong(){
   if(playMode==='one'&&playlist.includes(curSong))return curSong;
   if(playMode==='rnd'){
@@ -1356,7 +1395,7 @@ function buildGraph(){
   // 오르골 나무 울림통 공명(380Hz 살짝 보강) + 날카로운 초고음 다듬기
   const wood=AC.createBiquadFilter();wood.type='peaking';wood.frequency.value=380;wood.Q.value=1.2;wood.gain.value=3.2;
   const silk=AC.createBiquadFilter();silk.type='highshelf';silk.frequency.value=6500;silk.gain.value=-3;
-  master=AC.createGain();master.gain.value=nightOn?NVOL:VOL;
+  master=AC.createGain();master.gain.value=mv();
   master.connect(wood);wood.connect(silk);silk.connect(comp);
   // 여러 음이 겹칠 때 찌그러지지 않게 마지막에 한 번 더 눌러 준다
   const lim=AC.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.12;
@@ -1484,7 +1523,7 @@ function sched(){
         break;
       }
       songStart+=cur.dur;
-      curSong=pickNextSong();evI=0;saveCfg();syncPanel();
+      curSong=pickNextSong();evI=0;saveCfg();syncPanel();handoffBus(songStart);
       continue;
     }
     const e=cur.ev[evI],at=songStart+e.t;
@@ -1506,7 +1545,7 @@ setInterval(()=>{
   if(!musicEndAt||!audioOn||Date.now()<musicEndAt){if(panelOpen&&musicEndAt)syncPanel();return}
   musicEndAt=0;songDone=true;clearTimeout(stopTimer);
   const g=master.gain,v=g.value,now=AC.currentTime;g.cancelScheduledValues(now);g.setValueAtTime(v,now);g.linearRampToValueAtTime(.0001,now+4);
-  stopTimer=setTimeout(async()=>{await endMusic('♪ 설정한 시간이 되어 음악을 멈췄습니다');g.cancelScheduledValues(0);g.value=nightOn?NVOL:VOL},4200);
+  stopTimer=setTimeout(async()=>{await endMusic('♪ 설정한 시간이 되어 음악을 멈췄습니다');g.cancelScheduledValues(0);g.value=mv()},4200);
 },1000);
 async function playSongNow(idx){
   resumeScreen();restoreVolume();allFading=false;warmSong(idx,1);
@@ -1514,15 +1553,16 @@ async function playSongNow(idx){
   if(!AC){initAudio(true);audioOn=true} // 직접 고른 곡은 랜덤 첫 곡으로 바꾸지 않는다
   else{
     if(AC.state!=='running')await AC.resume().catch(()=>{});
-    audioOn=true;noteQ.length=0;fwQ.length=0;resetSongBus();
-    songStart=AC.currentTime+.12;evI=0;sched();
+    audioOn=true;noteQ.length=0;fwQ.length=0;
+    for(const[tap]of padTaps)tap.gain.setTargetAtTime(0,AC.currentTime,.2);padTaps.length=0;
+    songStart=AC.currentTime+.5;handoffBus(songStart,.6);evI=0;sched();
   }
   $('snd').classList.remove('off');$('snd').setAttribute('aria-pressed',true);
   if(!musicEndAt)armMusicTimer();
   $('hint').hidden=true;lock();syncPanel();
 }
 async function toggleSound(force){
-  ignite();clearTimeout(stopTimer);
+  endTitle();clearTimeout(stopTimer);
   if(!AC){initAudio();audioOn=true}
   else if(force||AC.state!=='running'||songDone){
     if(songDone){playedCount=0;songDone=false;noteQ.length=0;fwQ.length=0;resetSongBus();songStart=AC.currentTime+.15;evI=0}
@@ -1545,7 +1585,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let allMin=0,allEndAt=0,allLeft=0,musicLeft=0,animLeft=0,allFading=false,musicBeforeSleep=false;
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
 const redrawStill=()=>{if(paused&&!animStopped)frame(pausedAt)};
-function restoreVolume(){if(AC&&master){master.gain.cancelScheduledValues(0);master.gain.value=nightOn?NVOL:VOL}}
+function restoreVolume(){if(AC&&master){master.gain.cancelScheduledValues(0);master.gain.value=mv()}}
 function musicOff(){
   if(AC&&AC.state==='running')AC.suspend().catch(()=>{});
   audioOn=false;$('snd').classList.add('off');$('snd').setAttribute('aria-pressed',false);
@@ -1628,7 +1668,7 @@ setInterval(()=>{
 const isNightHour=h=>h>=22||h<7;
 function applyNight(){
   const on=nightMode==='on'||nightMode==='auto'&&isNightHour(new Date().getHours());
-  if(on!==nightOn&&AC&&master)master.gain.setTargetAtTime(on?NVOL:VOL,AC.currentTime,.8);
+  if(on!==nightOn&&AC&&master)master.gain.setTargetAtTime(mv(on),AC.currentTime,.8);
   nightOn=on;document.body.classList.toggle('night',on);
   $('night').classList.toggle('on',on);$('night').setAttribute('aria-pressed',on);
   [...$('nightChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===nightMode));
@@ -1677,6 +1717,7 @@ function syncPanel(){
   // 아직 한 번도 소리를 켜지 않았거나 멈춘 상태면 ▶, 그 밖에는 ⏸
   const canPlay=paused||!AC,pb=$('play');
   pb.classList.toggle('playing',!canPlay);pb.setAttribute('aria-label',canPlay?'음악과 화면 모두 재생':'음악과 화면 모두 멈춤');
+  $('vol').value=Math.round(vol*100);$('volStat').textContent=vol?Math.round(vol*100)+'%':'소리 없음';
   $('allStat').textContent=paused?'멈춤':audioOn?'음악·화면 재생 중':'화면만 재생 중';
   [...$('atChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===allMin));
   $('atStat').textContent=!allMin?'계속':allEndAt?`${mmss(allEndAt-Date.now())} 남음`:allLeft?`${mmss(allLeft)} 남음 (멈춤)`:'종료됨';
@@ -1730,6 +1771,7 @@ addEventListener('keydown',e=>{
 });
 $('wake').onclick=e=>{e.stopPropagation();wakeTree()};
 $('hint').onclick=e=>{e.stopPropagation();toggleSound(true)};
+$('vol').oninput=e=>{vol=e.target.value/100;if(AC&&master&&!allFading&&!songDone)master.gain.setTargetAtTime(mv(),AC.currentTime,.05);saveCfg();syncPanel()};
 $('ignite').onclick=e=>{e.stopPropagation();playAll()};
 $('snd').onclick=e=>{e.stopPropagation();toggleSound()};
 const fsb=$('fs');
