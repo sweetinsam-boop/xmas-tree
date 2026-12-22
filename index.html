@@ -1965,8 +1965,11 @@ if(/[?&]debug=1/.test(location.search)){
   PRF=new Float64Array(13);PRA=new Float64Array(13);const PRN=['배경','바닥눈','숲','뒤장식','잎','장식줄','전구','앞장식','눈','기타','특수효과','설원','바닥빛'];
   // 칠한 넓이: 그림마다 화면에 덮는 픽셀 수를 더해 화면 몇 장 분량인지 본다(느린 기기는 이 양에 비례해 느려진다)
   let di=0,ar=0,arN=0;const _di=cx.drawImage,_fr=cx.fillRect;
-  cx.drawImage=function(im,a,b,c,d,e,f,g,h){di++;const m=this.getTransform(),k=Math.abs(m.a*m.d-m.b*m.c);{const v=(arguments.length>=9?g*h:arguments.length>=5?c*d:im.width*im.height)*k;ar+=v;DAR+=v}return _di.apply(this,arguments)};
-  cx.fillRect=function(x,y,w,h){const m=this.getTransform();{const v=Math.abs(w*h*(m.a*m.d-m.b*m.c));ar+=v;DAR+=v}return _fr.apply(this,arguments)};
+  const area=(m,x,y,w,h)=>{if(m.b||m.c)return Math.abs(w*h*(m.a*m.d-m.b*m.c)); // 돌린 그림은 그대로, 나머지는 화면 안에 든 부분만 센다
+    let x0=m.a*x+m.e,y0=m.d*y+m.f,x1=x0+m.a*w,y1=y0+m.d*h;if(x0>x1)[x0,x1]=[x1,x0];if(y0>y1)[y0,y1]=[y1,y0];
+    return Math.max(0,Math.min(cv.width,x1)-Math.max(0,x0))*Math.max(0,Math.min(cv.height,y1)-Math.max(0,y0))};
+  cx.drawImage=function(im,a,b,c,d,e,f,g,h){di++;const n=arguments.length,v=area(this.getTransform(),n>=9?e:a,n>=9?f:b,n>=9?g:n>=5?c:im.width,n>=9?h:n>=5?d:im.height);ar+=v;DAR+=v;return _di.apply(this,arguments)};
+  cx.fillRect=function(x,y,w,h){const v=area(this.getTransform(),x,y,w,h);ar+=v;DAR+=v;return _fr.apply(this,arguments)};
   const P=window.__perf={frames:0,long:0,worst:0,work:0,draws:0,t0:performance.now()};
   let last=0,gaps=[],works=[],wdi=0,wn=0,wgl=0;const _frame=frame;
   const SCN={},p0=new Float64Array(13),a0=new Float64Array(13); // 장면(+화면 모양)별 누적: 장 수, 작업 시간, 구간별 시간
