@@ -1,0 +1,23 @@
+// 실행: node tests/test_scene.js  (playwright 필요)
+// 3D 장면(gl=1: 소프트웨어 WebGL로 강제)과 대체 그림(gl=0)에서 모든 장면을 돌려 오류가 없고 화면이 비어 있지 않은지,
+// 누르기·화질 바꾸기·GPU 화면이 지워졌다 돌아오는 경우에도 계속 그리는지 확인한다
+const {chromium}=require('playwright'),path=require('path'),assert=require('assert');
+const URL_='file://'+path.resolve(__dirname,'../index.html');
+(async()=>{
+  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  const run=async gl=>{
+    const p=await b.newPage({viewport:{width:480,height:300}}),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text())||/3D 장면을 켜지 못해/.test(m.text()))errs.push(m.text())});
+    await p.addInitScript(()=>{const q=[];window.requestAnimationFrame=f=>{q.push(f);return q.length};let t=1000;window.__run=(n,ms)=>{for(let i=0;i<n;i++){t+=ms;q.splice(0).forEach(f=>f(t))}}});
+    await p.goto(URL_+'?q=2&debug=1&gl='+gl);await p.evaluate(()=>FB.on());await p.waitForTimeout(500);
+    const lum=()=>p.evaluate(()=>{const d=cx.getImageData(0,0,cv.width,cv.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return s/d.length});
+    assert.equal(await p.evaluate(()=>!!W3&&W3.on()),!!gl,'3D 켜짐 상태');
+    await p.evaluate(()=>__run(6,1000)); // 시작 장면
+    for(let i=0;i<11;i++){await p.evaluate(i=>{cur=SCENES[i];sceneT0=T;palA=palB;palB=i%6;palM=.5;for(let k=0;k<3;k++){sceneT0-=6;__run(1,50)}},i);assert(await lum()>4,`gl=${gl} 장면 ${i}이 비어 있음`)}
+    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','2']){setQMode(q);__run(1,50)}});
+    if(gl){
+      await p.evaluate(()=>{window.__x=W3.gl().getExtension('WEBGL_lose_context');__x.loseContext()});await p.waitForTimeout(200);
+      await p.evaluate(()=>__run(2,50));assert.equal(await p.evaluate(()=>W3.on()),false);assert(await lum()>4,'GPU 화면이 지워진 동안 비어 있음');
+      await p.evaluate(()=>__x.restoreContext());await p.waitForTimeout(1500);assert.equal(await p.evaluate(()=>W3.on()),true,'되살아나지 않음');await p.evaluate(()=>__run(2,50));assert(await lum()>4)}
+    assert.deepEqual(errs,[]);console.log('통과 gl='+gl);await p.close()};
+  await Promise.all([run(1),run(0)]);await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});
