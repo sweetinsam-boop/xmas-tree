@@ -358,8 +358,9 @@ const SDUR=RM?32:24;
 // 시작 장면: 어두운 설원의 구상나무 클로즈업 → 별이 떨어져 얹힘 → 내리던 눈이 장식으로 변해 트리 완성
 const INTRO={g:0,gs:0,lp:0,yaw:.05,pitch:.03,dist:1.35,ty:.8,dur:RM?15:13,intro:1};
 let cur=INTRO,order=[],sceneT0=0;
-const DBG_SCENE=/[?&]debug=1/.test(location.search)&&/[?&]scene=(\d+)/.test(location.search)?Math.min(SCENES.length-1,+/[?&]scene=(\d+)/.exec(location.search)[1]):-1; // 시험용: ?debug=1&scene=번호 로 한 장면만 반복
+const DBG_SCENE=/[?&]debug=1/.test(location.search)&&/[?&]scene=(\d+)/.test(location.search)?Math.min(SCENES.length-1,+/[?&]scene=(\d+)/.exec(location.search)[1]):-1; // 시험용: ?debug=1&scene=번호 로 한 장면만 반복, ?debug=1&slow=배수 로 화면 시간을 느리게
 if(DBG_SCENE>=0)cur=SCENES[DBG_SCENE];
+const DBG_SLOW=/[?&]debug=1/.test(location.search)&&/[?&]slow=(\d+)/.test(location.search)?Math.max(1,+/[?&]slow=(\d+)/.exec(location.search)[1]):1;
 // 시작 화면의 제목: 하늘을 보는 동안만 띄우고, 별이 내려오기 시작하거나 캐럴을 켜면 걷는다
 function endTitle(){document.body.classList.remove('pre')}
 if(DBG_SCENE>=0)endTitle();
@@ -473,7 +474,7 @@ function drawItem(o){
   else if(o.k==='g'){const gx=Math.cos(o.a)*o.r,gz=Math.sin(o.a)*o.r;
     if(inT<INTRO.dur){const st=inState(.86+o.c*.04);if(st<1){if(st>0)inFlake(gx,.06,gz,st,.04,o.c);return}
       if(!o.inD){o.inD=1;inArrive()}}
-    proj(gx,0,gz);if(PZ>0)drawGift(o,PX,PY,PZ,depth(PZ))}
+    proj(gx,0,gz);o.vis=PZ>0&&E<.5&&K<.5;if(PZ>0){const gs=Math.min(130,FOC/PZ*o.s);o.sx=PX;o.sy=PY-gs*.5;o.ss=gs;drawGift(o,PX,PY,PZ,depth(PZ))}}
   else{place(o.a,o.r,o.y,o.h);
     if(inT<INTRO.dur){const st=inState(Math.min(1,1.07-o.y));if(st<1){o.vis=false;if(st>0)inFlake(WX,WY,WZ,st,.022,o.c);return}
       if(!o.inD){o.inD=o.inB=1;o.p=1.5;inArrive()}}
@@ -900,32 +901,36 @@ function drawSanta(dt){
 }
 
 // ---------- 시작 장면 연출 ----------
-// ---------- 산타 방문: 산타와 빨간 코 순록이 하늘에서 트리 옆으로 내려와 손을 흔들며 "Merry Christmas!"를 외치고 다시 날아간다 ----------
-const SV_S=['.....rrr.....','....rrrrr..w.','...rrrrrrrww.','..wwwwwwwww..','...sksssks...','...sssssss...','..wwwsssww...','..wwwwwwwww..','...wwwwwww...','..rrrwwwrrr..','.srrrrrrrrrs.','.srrrrkrrrrs.','..rrrkykrrr..','..rrrrrrrrr..','..wwwwwwwww..','...rr...rr...','...kk...kk...','..kkk...kkk..'];
-const svArm=a=>SV_S.map((l,i)=>a[i]??l); // 오른팔을 든 모양 두 가지를 번갈아 손을 흔든다
-const SVP=[{px:SV_S},{px:svArm({6:'..wwwsssww..s',7:'..wwwwwwwww.r',8:'...wwwwwwwrr.',9:'..rrrwwwrrr..',10:'.srrrrrrrrr..'})},
-  {px:svArm({5:'...sssssss.s.',6:'..wwwsssww.r.',7:'..wwwwwwwwwr.',8:'...wwwwwwwr..',9:'..rrrwwwrrr..',10:'.srrrrrrrrr..'})},
+// ---------- 산타 방문: 산타가 빨간 코 순록이 끄는 썰매를 탄 채 하늘에서 트리 옆으로 내려앉아, 손을 흔들며 "Merry Christmas!"를 외치고 다시 날아간다 ----------
+const SV_S=['.............rrr....','............rrrrr..w','...........rrrrrrrww','..........wwwwwwwww.','...........sksssks..','...........sssssss..','..........wwwsssww..','..........wwwwwwwww.',
+  '..r......srwwwwwwwr.','.rrr.....rrrwwwrrrr.','.r.yyyyyyyyyyyyyyyy.','.r.rrrrrrrrrrrrrrrr.','..rrrrrrrrrrrrrrrrr.','...rrrrrrrrrrrrrrr..','y..y..........y.....','.yyyyyyyyyyyyyyyyyy.'];
+const svArm=a=>SV_S.map((l,i)=>a[i]??l); // 썰매에 앉은 채 오른팔을 든 모양 두 가지를 번갈아 손을 흔든다
+const SVP=[{px:SV_S},{px:svArm({5:'...........sssssss.s',6:'..........wwwsssww.r',7:'..........wwwwwwwwwr',8:'..r.......rwwwwwwwr.'})},
+  {px:svArm({4:'...........sksssks.s',5:'...........sssssss.r',6:'..........wwwsssww.r',8:'..r.......rwwwwwwwr.'})},
   {px:['..n...n........','..nn.nn........','...nnn.........','..lllll........','.llkllll.......','rllllll........','.lllll.........','...lll.........','...llllllllll..','...lllllllllll.','...lwlllllllll.','...llllllllll..','....l.l...l.l..','....l.l...l.l..','....k.k...k.k..']}];
 SVP.forEach(mkPix);
+const svAt=(c,col,row,p)=>[p[0]-p[3]/2+(col+1.5)/(c.px[0].length+2)*p[3],p[1]+(row+1.5)/(c.px.length+2)*p[2]]; // 그림 안 칸의 화면 위치
 let svCap=-1;
 function drawVisit(u){ // u: 장면 진행도 0~1
-  const land=sm((u-.04)/.3),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
-  const up=(1-land)*2.2+off*2.6,side=(1-land)*1.4-off*1.8; // 오른쪽 하늘에서 내려와 왼쪽 위로 날아간다
+  const land=sm((u-.04)/.32),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
+  const up=(1-land)*2.1+off*2.6,side=(1-land)*1.6-off*2,fly=land<1||off>0; // 오른쪽 하늘에서 비스듬히 내려앉고, 왼쪽 위로 날아간다
   const put=(c,r,d,hh,bob)=>{const img=TM>.5?c.txt:c.img,[x,z]=front(r+side,d);proj(x,0,z);if(PZ<0)return null;const gx=PX,gy=PY;proj(x,up+bob,z);if(PZ<0)return null;
     const k=FOC/PZ,h=hh*k,w=h*img.width/img.height;
-    cx.save();cx.globalCompositeOperation='source-over';cx.globalAlpha=A*.35*land*(1-off);cx.fillStyle='#02030a';cx.beginPath();cx.ellipse(gx,gy,w*.32,w*.08,0,0,TAU);cx.fill();
-    cx.globalAlpha=A;cx.drawImage(img,PX-w/2,PY-h,w,h);cx.restore();return[PX,PY-h,h]};
-  const wave=u>.36&&u<.86,hop=wave?Math.abs(Math.sin(T*6))*.012:0;
-  const sp=put(SVP[wave?1+((T*3.2|0)%2):0],.62,.08,.24,hop),rp=put(SVP[3],.98,.02,.2,0);
+    cx.save();cx.globalCompositeOperation='source-over';cx.globalAlpha=A*.35*land*(1-off);cx.fillStyle='#02030a';cx.beginPath();cx.ellipse(gx,gy,w*.38,w*.07,0,0,TAU);cx.fill();
+    cx.globalAlpha=A;cx.drawImage(img,PX-w/2,PY-h,w,h);cx.restore();return[PX,PY-h,h,w]};
+  const wave=u>.38&&u<.86,gal=fly?Math.abs(Math.sin(T*7))*.03:0;
+  const rp=put(SVP[3],.55,.06,.2,gal),SL=SVP[wave?1+((T*3.2|0)%2):0],sp=put(SL,.93,.06,.27,0);
+  if(rp&&sp){const[hx,hy]=svAt(SL,9,8,sp),[nx,ny]=svAt(SVP[3],4,6,rp); // 고삐
+    cx.globalCompositeOperation='source-over';cx.globalAlpha=A*.85;cx.strokeStyle=TOK.gold;cx.lineWidth=Math.max(1,sp[2]*.012);cx.beginPath();cx.moveTo(hx,hy);cx.quadraticCurveTo((hx+nx)/2,Math.max(hy,ny)+sp[2]*.08,nx,ny);cx.stroke()}
   cx.globalCompositeOperation='lighter';
-  if(rp){const[x,y,h]=rp,w=h*SVP[3].w/SVP[3].h;spr(glowC('#ff4d5e'),x-w/2+w*1.5/17,y+h*6.5/17,h*.45*(.8+.2*Math.sin(T*5)),A*.85)} // 빨간 코
-  if(sp&&(land<1||off>0)&&rnd()<.7)addStardust(sp[0],sp[1]+sp[2]*.8,(rnd()-.5)*30*SC_,(rnd()+.3)*20*SC_,rnd()<.5?1:0);
-  if(u>.34&&svCap!==sceneT0){svCap=sceneT0;showCap('산타: 메리 크리스마스!');if(sp){burst(sp[0],sp[1],40,null,1);addRing(sp[0],sp[1]+sp[2]*.5,120*SC_,1)}playChime(1,1)}
-  if(sp&&u>.38&&u<.84){const[x,y,h]=sp,a=Math.min(1,(u-.38)*20,(.84-u)*20)*A,fs=Math.max(15,Math.min(40,h*.2)); // 말풍선
+  if(rp){const[nx,ny]=svAt(SVP[3],0,5,rp);spr(glowC('#ff4d5e'),nx,ny,rp[2]*.45*(.8+.2*Math.sin(T*5)),A*.85)} // 빨간 코
+  if(sp&&fly){const[rx0,ry0]=svAt(SL,18,15,sp);if(rnd()<.8)addStardust(rx0,ry0,(rnd()+.2)*30*SC_,(rnd()-.5)*14*SC_,rnd()<.5?1:0)} // 썰매 뒤 별가루
+  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;showCap('산타: 메리 크리스마스!');if(sp){const[x,y]=svAt(SL,14,4,sp);burst(x,y,40,null,1);addRing(x,y,120*SC_,1)}playChime(1,1)}
+  if(sp&&u>.4&&u<.84){const[x,y]=svAt(SL,14,0,sp),a=Math.min(1,(u-.4)*20,(.84-u)*20)*A,fs=Math.max(15,Math.min(40,sp[2]*.17)); // 말풍선
     cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px 'IM Fell English SC',Georgia,serif`;
-    const t='Merry Christmas!',tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.min(W-pw-8,x-pw*.2),by=y-fs*1.3,r=ph*.45;
+    const t='Merry Christmas!',tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.max(8,Math.min(W-pw-8,x-pw*.5)),by=y-fs*1.5,r=ph*.45;
     cx.fillStyle='rgba(255,250,240,.94)';cx.beginPath();cx.moveTo(bx+r,by-ph/2);cx.arcTo(bx+pw,by-ph/2,bx+pw,by+ph/2,r);cx.arcTo(bx+pw,by+ph/2,bx,by+ph/2,r);
-    cx.lineTo(x+fs*.7,by+ph/2);cx.lineTo(x+fs*.1,y+fs*.2);cx.lineTo(x+fs*.1,by+ph/2);cx.arcTo(bx,by+ph/2,bx,by-ph/2,r);cx.arcTo(bx,by-ph/2,bx+pw,by-ph/2,r);cx.fill();
+    cx.lineTo(x+fs*.3,by+ph/2);cx.lineTo(x,y);cx.lineTo(x-fs*.3,by+ph/2);cx.arcTo(bx,by+ph/2,bx,by-ph/2,r);cx.arcTo(bx,by-ph/2,bx+pw,by-ph/2,r);cx.fill();
     cx.fillStyle='#c8203a';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,bx+fs*.6,by+fs*.05)}
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
@@ -1044,7 +1049,7 @@ function frame(now){
   if(asciiHold&&performance.now()-aLast<aIv()){animRaf=requestAnimationFrame(frame);return}
   if(!paused){if(lastF&&!asciiHold)qWatch(now-lastF);lastF=now;skipN=0}
   const wt0=performance.now();gBudget=QS.lite?3:8; // 이번 장에 새로 만들 수 있는 글자 그림 수
-  T=(now-tOff)/1000;const dt=Math.min(asciiHold?.15:.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
+  T=(now-tOff)/1000/DBG_SLOW;const dt=Math.min(asciiHold?.15:.05,Math.max(0,T-lt||(paused?0:.016)));lt=T;
   if(!sceneT0)sceneT0=T;
   if(T-sceneT0>(cur.dur||SDUR))nextScene(T);
   const u=(T-sceneT0)/(cur.dur||SDUR),sl=RM?.4:1;
@@ -1141,6 +1146,7 @@ function frame(now){
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   if(cur.fx==='sv')drawVisit(u);
+  if(POPS.length)drawPops(dt);
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
@@ -1827,6 +1833,15 @@ function playChime(hi,gliss){
     playTine(m,at,.15,1.1,master);
   }
 }
+const GREET=['Merry Christmas!','메리 크리스마스!','즐거운 성탄절 보내세요','Happy New Year!','새해 복 많이 받으세요','화이트 크리스마스','Season’s Greetings','Ho Ho Ho!','따뜻한 연말 되세요','Peace on Earth'],POPS=[];let lastGreet='';
+function drawPops(dt){ // 선물 상자에서 튀어나온 인사말: 커지며 떠올랐다가 사라진다
+  for(let i=POPS.length-1;i>=0;i--){const p=POPS[i];p.t+=dt;if(p.t>2.8){POPS.splice(i,1);continue}
+    const e=Math.min(1,p.t/.35),sc=.6+.4*(1-(1-e)**3)+.08*Math.sin(Math.min(1,p.t/.5)*PI),a=Math.min(1,p.t*6,(2.8-p.t)/.8),y=p.y-(1-(1-Math.min(1,p.t/2.8))**2)*70*SC_,fs=Math.round(Math.max(18,Math.min(44,26*SC_))*sc);
+    cx.globalCompositeOperation='lighter';spr(glowC(p.c),p.x,y,fs*5,a*.45);
+    cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px 'IM Fell English SC','Gowun Batang',Georgia,serif`;cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillStyle='rgba(8,8,24,.55)';cx.fillText(p.s,p.x+1.5,y+2);cx.fillStyle=TM>.5?p.c:'#fff4e0';cx.fillText(p.s,p.x,y)}
+  cx.globalAlpha=1;
+}
 function onTap(x,y){
   // 1. 꼭대기 별 클릭 → 황금 폭죽 + 강한 펄스
   if(starPos.vis&&Math.hypot(x-starPos.x,y-starPos.y)<56*SC_){
@@ -1843,6 +1858,11 @@ function onTap(x,y){
   let who=null,wz=1e9;
   for(const c of CHARS)if(c.vis&&c.z<wz&&Math.abs(x-c.sx)<Math.max(22,c.ss*.36)&&Math.abs(y-c.sy)<Math.max(26,c.ss*.55)){who=c;wz=c.z}
   if(who){who.p=1;showCap(who.name);burst(who.sx,who.sy,18,null,.7);addRing(who.sx,who.sy,70*SC_,1);playChime(1,1);return}
+  // 선물 상자 클릭 → 크리스마스 인사말이 튀어나온다
+  for(const o of B)if(o.k==='g'&&o.vis&&Math.abs(x-o.sx)<Math.max(26,o.ss*.7)&&Math.abs(y-o.sy)<Math.max(26,o.ss*.75)){
+    let g;do g=GREET[rnd()*GREET.length|0];while(g===lastGreet&&GREET.length>1);lastGreet=g;
+    POPS.push({x:o.sx,y:o.sy-o.ss*.6,t:0,s:g,c:LC[o.c%LC.length]});if(POPS.length>6)POPS.shift();
+    burst(o.sx,o.sy-o.ss*.4,30,o.c,1.05);addRing(o.sx,o.sy,90*SC_,o.c);playChime(1,1);return}
   // 3. 트리 오너먼트 클릭 → 해당 방울 펄스 + 같은 색 불꽃
   let hit=null,best=38*SC_;
   for(const o of B){if(o.k==='b'&&o.vis){const d=Math.hypot(x-o.sx,y-o.sy);if(d<best){best=d;hit=o}}}
