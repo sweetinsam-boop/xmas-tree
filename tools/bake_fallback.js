@@ -6,7 +6,7 @@ const OUT=path.resolve(__dirname,'../index.html'),TMP=path.join(fs.mkdtempSync(p
 let h=fs.readFileSync(OUT,'utf8');
 const r=(a,b)=>{if(h.split(a).length!==2)throw new Error('바꿀 곳: '+a);h=h.replace(a,()=>b)};
 r("const sol=S.solid(),lit=S.lit(),lv=LV[QL]","if(S.bare){ptN=0;for(let i=0;i<N.l*3;i++)uL[i]=[.42,.23,.085][i%3]}const sol=S.solid(),lit=S.lit(),lv=LV[QL]");
-r("if(E<.02){n=0;","if(E<.02&&!S.bare){n=0;");r("if(inT>=IN_STAR1){const s=.066","if(inT>=IN_STAR1&&!S.bare){const s=.066");
+r("{n=0;for(let i=0;i<BEAD","if(!S.bare){n=0;for(let i=0;i<BEAD");r("if(inT>=IN_STAR1){const s=.066","if(inT>=IN_STAR1&&!S.bare){const s=.066");
 r("const sa=(1-TM)*","const sa=(S.bare?0:1)*(1-TM)*");r("g.uniform1i(u.uGn,n);","g.uniform1i(u.uGn,S.bare?0:n);");
 fs.writeFileSync(TMP,h);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});

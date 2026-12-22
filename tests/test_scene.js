@@ -13,7 +13,11 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     assert.equal(await p.evaluate(()=>!!W3&&W3.on()),!!gl,'3D 켜짐 상태');
     await p.evaluate(()=>__run(6,1000)); // 시작 장면
     for(let i=0;i<11;i++){await p.evaluate(i=>{cur=SCENES[i];sceneT0=T;palA=palB;palB=i%6;palM=.5;for(let k=0;k<3;k++){sceneT0-=6;__run(1,50)}},i);assert(await lum()>4,`gl=${gl} 장면 ${i}이 비어 있음`)}
-    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','2']){setQMode(q);__run(1,50)}});
+    // 장면 순서: 인물은 첫 바퀴에 나오지 않고, 기본 설정에서는 문자 그림이 섞이지 않는다
+    const seq=await p.evaluate(()=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<(W3&&W3.on()?21:19);i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a});
+    assert(!seq.slice(0,gl?10:9).some(q=>q[0])&&seq.slice(gl?10:9).filter(q=>q[0]).length===1,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');
+    await p.evaluate(()=>{$('lookChips').children[1].click();nextScene(T);if(tmT+amT!==1)throw new Error('문자 그림 섞기가 동작하지 않음');$('lookChips').children[0].click()});
+    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','2']){setQMode(q);__run(1,50)}setQMode('auto');probeGPU();setQMode('2');__run(1,50)});
     if(gl){
       await p.evaluate(()=>{window.__x=W3.gl().getExtension('WEBGL_lose_context');__x.loseContext()});await p.waitForTimeout(200);
       await p.evaluate(()=>__run(2,50));assert.equal(await p.evaluate(()=>W3.on()),false);assert(await lum()>4,'GPU 화면이 지워진 동안 비어 있음');
