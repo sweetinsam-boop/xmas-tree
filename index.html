@@ -245,14 +245,14 @@ const QSET=[ // rs: 그리는 해상도 배율 상한, px: 한 프레임에 그�
   // sn: 눈송이 비율, lite: 1이면 겹쳐 그리던 덧칠(전구 흰 심·가지 위 눈)과 회전 눈 결정을 줄인다
   {name:'최저',rs:.5,p:.18,px:3.2e5,fps:30,ascii:0,sn:.3,lite:1},
   {name:'낮음',rs:.7,p:.3,px:6.5e5,fps:30,ascii:0,sn:.45,lite:1}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
-  {name:'보통',rs:1,p:.45,px:1.1e6,fps:60,ascii:1,sn:.75,lite:0},
+  {name:'보통',rs:1,p:.45,px:1.1e6,fps:30,ascii:1,sn:.75,lite:0},
   {name:'높음',rs:1.5,p:.6,px:2.2e6,fps:60,ascii:1,sn:1,lite:0}];
 const TV=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|CrKey|AFT[A-Z]|Android TV|GoogleTV|VIDAA/i.test(navigator.userAgent);
 const CORES=navigator.hardwareConcurrency||4,MEM=navigator.deviceMemory||4;
 // 이름표(UA)로 TV를 못 알아보는 기기도 있어, 처음 한 번 짧은 계산 시간을 재서 느린 기기를 함께 찾는다(이 계산이 데스크톱은 1~3ms, TV급은 그 몇 배 걸린다고 보고 12ms를 기준으로 삼았다. 실측 기준이 아니라 추정)
 const SLOWCPU=(()=>{const a=performance.now();let x=0;for(let i=0;i<100000;i++)x+=Math.sin(i*.001)*Math.sqrt(i);return performance.now()-a>12&&x!==0})();
 const LITE=TV||SLOWCPU||CORES<=2||MEM<=2; // 스마트 TV·모니터급 기기: 입자 풀·음원 합성·오디오 노드를 처음부터 가볍게
-const QMAX=LITE?1:2; // 자동으로 오를 수 있는 가장 높은 단계. 늘 켜 두는 화면이라 '높음'은 직접 고를 때만 쓴다
+const QMAX=LITE?1:2; // 자동으로 오를 수 있는 가장 높은 단계. 늘 켜 두는 화면이라 초당 60장을 그리는 '높음'은 직접 고를 때만 쓴다
 let QAUTO=QMAX; // 자동일 때 시작 단계. 첫 장면 전에 GPU 시간을 재서 느린 기기는 더 낮춘다(probeGPU)
 // TV급 기기는 자동으로 '보통' 이상(초당 60장·화면 되읽기)으로 올리지 않는다. 잠깐 빨라 보여도 곧 다시 느려져 오르내릴 때마다 멈칫한다
 let qMode='auto',qSaved='auto',QL=QAUTO,QS=QSET[QL],Q=QS.p,QZ=1,qCeil=QMAX; // qSaved: 저장할 화질(주소의 시험값 ?q= 는 저장하지 않는다)
@@ -1439,16 +1439,14 @@ const FB=(()=>{const load=(id,m)=>{const im=new Image(),o={im,m,ok:false};im.onl
 let animStopped=false,animRaf=0,paused=false,pausedAt=0,tOff=0; // tOff: 멈춰 있던 시간(ms)은 장면 시계에서 뺀다
 // 실제로 그린 프레임 간격으로 화질을 고른다. 가려진 탭·멈춤 뒤의 긴 간격은 버린다.
 // 초당 30장 단계에서는 '그린 직후 다음 화면 갱신까지 걸린 시간'이 짧으면 여유가 있다고 본다
-let lastF=0,skipN=0,qLate=0,qAcc=0,qN=0,pdAcc=0,pdN=0,qGood=0,qUpAt=-99,qWk=0,qWn=0,qWslow=0,qGap=0,gpuMs=99; // gpuMs: 첫 장면 전에 잰 GPU 시간, qGap: 43ms 넘게 벌어진 간격 수
+let lastF=0,skipN=0,qLate=0,qAcc=0,qN=0,pdAcc=0,pdN=0,qGood=0,qUpAt=-99,qWk=0,qWn=0,qWslow=0;
 function qWatch(iv){
   if(qMode!=='auto'||T<4||iv>250)return;
-  if(iv>1000/QS.fps*1.6)qLate++;if(iv>43)qGap++; // 평균이 괜찮아도 중간중간 끊기는 프레임이 많으면 낮춘다
+  if(iv>1000/QS.fps*1.6)qLate++; // 평균이 괜찮아도 중간중간 끊기는 프레임이 많으면 낮춘다
   qAcc+=iv;qN++;if(qAcc<3000)return;
-  const n=qN,late=qLate,avg=qAcc/n,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19,wk=qWn?qWk/qWn:0,cap30=avg<37&&qGap<n*.05&&gpuMs<10;qGap=0;qAcc=qN=qLate=pdAcc=pdN=qWk=qWn=0;
+  const n=qN,late=qLate,avg=qAcc/n,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19,wk=qWn?qWk/qWn:0;qAcc=qN=qLate=pdAcc=pdN=qWk=qWn=0;
   // 화면 간격이 괜찮아 보여도, 한 장을 그리는 데 쓴 시간(작업 시간)이 목표 간격의 85%를 두 번 연속 넘으면 여유가 없는 것이라 미리 낮춘다
   qWslow=wk>tg*.85?qWslow+1:0;
-  // 휴대폰 절전 모드처럼 화면 갱신 자체가 초당 30번으로 묶인 경우: 기기는 여유가 있으니 화질을 내리지 않는다
-  if(cap30&&qWslow<2)return;
   if((avg>tg*1.3||late>n*.1||qWslow>=2)&&QL>0){qWslow=0;if(T-qUpAt<30)qCeil=QL-1;setQL(QL-1);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
   else if(avg<tg*1.12&&late<n*.04&&room&&wk<tg*.5&&QL<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setQL(QL+1)}}
   else qGood=0;
@@ -1463,7 +1461,7 @@ function probeGPU(){
   if(qMode!=='auto'||!W3||!W3.on())return;
   setCam();let ms=W3.time();
   while(QL>0&&ms>800/QS.fps){setQL(QL-1);ms*=.62} // .62: 한 단계 내릴 때 줄어드는 비율(M5 Pro 실측 .64~.80, 느린 기기는 칠하는 양에 더 좌우된다고 본 추정)
-  QAUTO=qCeil=QL;gpuMs=ms;
+  QAUTO=qCeil=QL;
 }
 function frame(now){
   if(animStopped)return;
