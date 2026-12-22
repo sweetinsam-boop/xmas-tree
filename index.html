@@ -2379,12 +2379,13 @@ for(let i=0;i<N.s;i++){sX[i]=(rnd()-.5)*3.2;sY[i]=rnd()*1.8-.1;sZ[i]=(rnd()-.5)*
 let acc=1; // 바닥과 가지에 쌓인 눈 양 0~1 (숲속 설원이라 늘 쌓여 있다)
 // 먼 하늘 산타 썰매 + 별가루 꼬리 풀
 const STN=60,stX=F32(STN),stY=F32(STN),stVX=F32(STN),stVY=F32(STN),stL=F32(STN),stM=F32(STN),stC=new Uint8Array(STN);let stI=0;
-const santa={on:0,t:0,dur:16,next:2.5,dir:1,y0:.2,y1:.16,arc:-.08,emit:0,x:0,y:0,sc:1};
+const SKYK=3.9; // 하늘 산타 일행의 크기(인물 길이 1/100이 차지하는 픽셀)
+const santa={on:0,hide:0,t:0,dur:16,next:2.5,dir:1,y0:.2,y1:.16,arc:-.08,emit:0,x:0,y:0,sc:1};
 const starPos={x:0,y:0,vis:0};
 function startSanta(now){
   santa.on=1;santa.t=0;santa.dur=RM?26:15+rnd()*4;
   santa.y0=.12+rnd()*.18;santa.y1=.10+rnd()*.18;santa.arc=-(.05+rnd()*.06);
-  santa.emit=0;
+  santa.emit=0;santa.hide=0;
 }
 function addStardust(x,y,vx,vy,ci){
   stX[stI]=x;stY[stI]=y;stVX[stI]=vx;stVY[stI]=vy;
@@ -2914,50 +2915,14 @@ function drawChar(c){
 const o_front=c=>!(W3&&W3.on())||c.z<cam.dist; // 트리 뒤에 있는 인물의 반짝임은 트리 위에 비치지 않게 뺀다
 items.push(...CHARS);
 
-function drawReindeer(rx,ry,ph,rudolph){
-  const f1=Math.sin(ph),f2=Math.sin(ph+1.3),b1=Math.sin(ph+PI),b2=Math.sin(ph+PI+1.3);
-  cx.save();cx.translate(rx,ry);
-  cx.strokeStyle='rgba(215,228,255,.55)';cx.fillStyle='#242c4f';cx.lineWidth=1.1;cx.lineCap='round';cx.lineJoin='round';
-  // 다리 4개 (갤럽 애니메이션)
-  const leg=(ox,oy,a,dir)=>{
-    const k1=ox+Math.sin(a)*5*dir,ky1=oy+5+Math.cos(a)*1.5;
-    const k2=k1+Math.sin(a-.6*dir)*5*dir,ky2=ky1+4.5;
-    cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(k1,ky1);cx.lineTo(k2,ky2);cx.stroke();
-  };
-  cx.strokeStyle='#1d2442';cx.lineWidth=1.6;
-  leg(6,2,f2,1);leg(-7,2,b2,-1);
-  cx.strokeStyle='rgba(195,212,245,.7)';cx.lineWidth=1.5;
-  leg(7,2,f1,1);leg(-6,2,b1,-1);
-  // 몸통·목·머리·꼬리 실루엣
-  cx.fillStyle='#232b4d';cx.strokeStyle='rgba(220,232,255,.5)';cx.lineWidth=.9;
-  cx.beginPath();
-  cx.moveTo(-10,-1);cx.quadraticCurveTo(-13,-3,-11,-4); // 짧은 꼬리
-  cx.quadraticCurveTo(-3,-5,5,-4);                      // 등
-  cx.quadraticCurveTo(9,-8,10,-12);                     // 목 뒤
-  cx.lineTo(15,-10);cx.quadraticCurveTo(16,-8,14,-7);   // 주둥이
-  cx.lineTo(10,-6);                                     // 턱
-  cx.quadraticCurveTo(9,1,6,3);                         // 가슴
-  cx.quadraticCurveTo(-1,4,-8,2);                       // 배
-  cx.closePath();cx.fill();cx.stroke();
-  // 가지 뿔
-  cx.strokeStyle='rgba(255,224,165,.78)';cx.lineWidth=1;
-  cx.beginPath();
-  cx.moveTo(10,-12);cx.lineTo(8,-18);cx.lineTo(11,-20);
-  cx.moveTo(9,-15);cx.lineTo(6,-17);
-  cx.moveTo(11,-12);cx.lineTo(12,-17);cx.lineTo(14,-19);
-  cx.stroke();
-  // 목 방울
-  cx.fillStyle='#ffd27a';cx.beginPath();cx.arc(9.5,-5.5,1.2,0,TAU);cx.fill();
-  // 루돌프 빨간 코
-  if(rudolph){
-    const glowA=.75+.25*Math.sin(T*7);
-    cx.fillStyle=TOK.red;cx.beginPath();cx.arc(15.5,-9,1.8,0,TAU);cx.fill();
-    const prevOp=cx.globalCompositeOperation,prevAl=cx.globalAlpha;
-    cx.globalCompositeOperation='lighter';
-    spr(LGL[0],15.5,-9,20+6*glowA,prevAl*glowA);
-    cx.globalCompositeOperation=prevOp;cx.globalAlpha=prevAl;
-  }
-  cx.restore();
+// 먼 하늘의 산타 일행: 산타 방문과 같은 3D 모델을 화면의 (x,y) 자리에, 트리보다 먼 곳에 세운다
+const SKY={id:'sv',al:1,O:[0,0,0],X:[1,0,0],Y:[0,1,0],Z:[0,0,1],J:new Float32Array(7),sh:0},skyAt=(x,y,z)=>[0,1,2].map(i=>SKY.O[i]+(SKY.X[i]*x+SKY.Y[i]*y+SKY.Z[i]*z)*.01);
+function placeSky(x,y,px,dir,p,al){ // px: 인물 길이 1/100의 화면 픽셀 수, p: 앞을 든 각도
+  const d=cam.dist+1.4,k=px*100*d/FOC,a=.30,R=[rx,0,rz],U=[ux,uy,uz],F=[fx,fy,fz],mix=(A,m,B,n)=>A.map((v,i)=>v*m+B[i]*n);
+  const X=mix(R,dir*Math.cos(a),F,-Math.sin(a)); // 진행 방향. 보는 이 쪽으로 조금 돌아선다
+  SKY.X=mix(X,k*Math.cos(p),U,k*Math.sin(p));SKY.Y=mix(X,-k*Math.sin(p),U,k*Math.cos(p));SKY.Z=mix(F,k*Math.cos(a),R,k*dir*Math.sin(a)); // 오른쪽으로 날 때는 좌우를 뒤집어 얼굴이 늘 보이는 쪽에 오게
+  const X_=(x-W*.5)/FOC*d,Y_=(H*.47-y)/FOC*d;SKY.O=[CX,CY,CZ].map((v,i)=>v+F[i]*d+R[i]*X_+U[i]*Y_-(SKY.X[i]*10+SKY.Y[i]*18)*.01); // (10,18): 일행의 가운데
+  const J=SKY.J;J[1]=.5+.28*Math.sin(T*7);J[2]=.55+.6*Math.sin(T*8);J[3]=.55+.6*Math.sin(T*8+.7);J[4]=-.5+.55*Math.sin(T*8+2.6);J[5]=-.5+.55*Math.sin(T*8+3.3);J[6]=.12+.03*Math.sin(T*1.3);SKY.al=al;
 }
 function drawSanta(dt){
   // 별가루 꼬리 업데이트 및 그리기
@@ -2970,10 +2935,11 @@ function drawSanta(dt){
     if(i%10<TM*10)sprW(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_,a);
     else sprW(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_,a);
   }
-  if(!santa.on){if(T>=santa.next&&cur!==INTRO&&cur.fx!=='sv'&&cur.fx!=='gl')startSanta(T);return}
+  if(!santa.on){if(T>=santa.next&&cur!==INTRO&&cur.fx!=='sv'&&cur.fx!=='gl'&&!(W3&&W3.on()&&!W3.has('sv')))startSanta(T);return}
   santa.t+=dt;
   const u=santa.t/santa.dur;
-  if(u>=1){santa.on=0;santa.dir=-santa.dir;santa.next=T+(RM?24:11+rnd()*8);return}
+  santa.hide=cur.fx==='sv'?santa.hide+dt*1.5:0; // 산타 방문이 시작되면 하늘의 산타는 곧 사라진다
+  if(u>=1||santa.hide>=1){santa.on=0;santa.dir=-santa.dir;santa.next=T+(RM?24:11+rnd()*8);return}
   const sc=Math.max(.58,Math.min(1.12,Math.min(W,H)/760));
   const pad=155*sc,dir=santa.dir;
   const posAt=uu=>[
@@ -2983,51 +2949,24 @@ function drawSanta(dt){
   const[x,y]=posAt(u),[x2,y2]=posAt(u+.004);
   santa.x=x;santa.y=y;santa.sc=sc;
   const ang=Math.atan2(y2-y,(x2-x)*dir);
-  const fade=Math.min(1,u*10,(1-u)*10)*(1-K*.35)*(1-FX.gl);
+  const fade=Math.min(1,u*10,(1-u)*10)*(1-K*.35)*(1-FX.gl)*(1-santa.hide);
   // 썰매 뒤 별가루 생성
-  santa.emit+=dt*(RM?10:28);
+  santa.emit+=dt*(RM?10:28)*(1-K);
   const ca=Math.cos(ang),sa=Math.sin(ang);
   while(santa.emit>=1){
     santa.emit-=1;
-    const lx=-42*sc,ly=(8+(rnd()-.5)*8)*sc;
+    const lx=(TM>.5?-42:-92)*sc,ly=((TM>.5?8:40)+(rnd()-.5)*10)*sc;
     const wx=x+dir*(lx*ca-ly*sa),wy=y+(lx*sa+ly*ca);
     addStardust(wx,wy,-dir*(14+rnd()*18)*sc,(rnd()-.5)*14*sc,rnd()<.4?1:0);
   }
   const deerX=[34,66,98];
   const deerY=deerX.map((_,idx)=>-4-idx*1.2+Math.sin(T*5.2-idx*1.1)*2.2);
-  // 그래픽 버전
-  if(TM<.99){
-    cx.save();cx.translate(x,y);if(dir<0)cx.scale(-1,1);cx.rotate(ang);cx.scale(sc,sc);
-    cx.globalCompositeOperation='source-over';cx.globalAlpha=fade*(1-TM)*.85;
-    // 고삐 (산타 손 → 순록 목)
-    cx.strokeStyle='rgba(255,220,150,.5)';cx.lineWidth=.9;cx.beginPath();
-    for(let i=0;i<3;i++){cx.moveTo(-3,-8);cx.quadraticCurveTo((deerX[i]-3)*.5,deerY[i]+3,deerX[i]+9,deerY[i]-5)}
-    cx.stroke();
-    // 썰매 날 & 지지대
-    cx.strokeStyle='#ffd27a';cx.lineWidth=1.6;cx.lineCap='round';
-    cx.beginPath();cx.moveTo(-44,11);cx.lineTo(7,11);cx.quadraticCurveTo(16,11,15,3);cx.quadraticCurveTo(14,0,11,1);cx.stroke();
-    cx.lineWidth=1.2;cx.beginPath();cx.moveTo(-30,11);cx.lineTo(-30,5);cx.moveTo(-5,11);cx.lineTo(-5,5);cx.stroke();
-    // 선물 보따리
-    cx.fillStyle='#522a4e';cx.strokeStyle='rgba(255,215,150,.55)';cx.lineWidth=.9;
-    cx.beginPath();cx.ellipse(-28,-4,9,8,-.2,0,TAU);cx.fill();cx.stroke();
-    cx.fillStyle='#ffd27a';cx.fillRect(-31,-12,6,2);
-    // 산타클로스
-    cx.fillStyle='#d23446';cx.beginPath();cx.ellipse(-12,-3,6.5,7.5,0,0,TAU);cx.fill(); // 몸통
-    cx.fillStyle='#ffe4c4';cx.beginPath();cx.arc(-11,-12.5,3.3,0,TAU);cx.fill();         // 얼굴
-    cx.fillStyle='#f4f7ff';cx.beginPath();cx.ellipse(-9.5,-10,2.8,3.2,.2,0,TAU);cx.fill(); // 수염
-    const hatWag=Math.sin(T*6)*1.4;
-    cx.fillStyle='#d92b46';cx.beginPath();cx.moveTo(-14.5,-14);cx.quadraticCurveTo(-18,-19,-22,-15+hatWag);cx.lineTo(-9,-15);cx.closePath();cx.fill(); // 모자
-    cx.fillStyle='#fff';cx.beginPath();cx.arc(-22.5,-15+hatWag,1.8,0,TAU);cx.fill();     // 모자 방울
-    cx.strokeStyle='#d23446';cx.lineWidth=2.2;cx.beginPath();cx.moveTo(-10,-5);cx.lineTo(-3,-8);cx.stroke(); // 팔
-    // 썰매 본체
-    cx.fillStyle='#242b4e';cx.strokeStyle='#ffd27a';cx.lineWidth=1.2;
-    cx.beginPath();
-    cx.moveTo(-40,-10);cx.quadraticCurveTo(-36,5,-32,6);cx.lineTo(4,6);cx.quadraticCurveTo(10,5,11,-4);
-    cx.quadraticCurveTo(6,-4,3,0);cx.lineTo(-22,0);cx.quadraticCurveTo(-32,-2,-40,-10);
-    cx.closePath();cx.fill();cx.stroke();
-    // 순록 3마리 (맨 앞이 루돌프)
-    for(let i=0;i<3;i++)drawReindeer(deerX[i],deerY[i],T*7.5-i*1.15,i===2);
-    cx.restore();
+  // 그래픽 버전: 3D 모델, 3D를 못 쓰면 찍어 둔 그림
+  const al=fade*(1-TM)*(1-K); // 밤하늘 글자 장면에서는 글자를 가리지 않게 비킨다
+  if(al>.01){
+    placeSky(x,y,sc*SKYK,dir,-ang,al);
+    if(W3&&W3.on()){FIGS.push(SKY);W3.point(...skyAt(...VNOSE),.07*Math.hypot(...SKY.X),.75*al,.05*al,.06*al,1)}
+    else if(FB.on())FB.sky(sc*SKYK*30,dir,al);
   }
   // 문자 버전
   if(TM>.01){
@@ -3095,7 +3034,7 @@ function stepVisit(u){
   FIGS.push(VIS);J[6]=g*.12+(u>.6&&u<.85?.05*Math.sin(T*6):.03*Math.sin(T*1.3)); // 투덜거릴 때 고개를 까딱인다
 }
 const VNOSE=[36.3,16.6,-6.3]; // 루돌프 코의 자리(인물 기준)
-const visAt=(x,y,z)=>{proj(...[0,1,2].map(i=>VIS.O[i]+(VIS.X[i]*x+VIS.Y[i]*y+VIS.Z[i]*z)*.01));return PZ>0?[PX,PY]:null};
+const pt2=p=>{proj(...p);return PZ>0?[PX,PY]:null},visAt=(x,y,z)=>pt2([0,1,2].map(i=>VIS.O[i]+(VIS.X[i]*x+VIS.Y[i]*y+VIS.Z[i]*z)*.01));
 function drawVisit(u){ // u: 장면 진행도 0~1
   const land=sm((u-.04)/.32),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
   const fly=land<1||off>0,wave=u>.38&&u<.86;let nose,tail,mouth,ears,px;
@@ -3698,6 +3637,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   // 인물 모양은 처음 쓸 때까지 미뤄 두고, 시작 장면이 끝난 뒤 한 장에 조금씩 만들어 둔다. 필요한 순간까지 덜 됐으면 그때 마저 만든다
   const FIG={sv:{j:JP,b:rig}};FOLK.forEach((b,i)=>FIG['c'+i]={j:DJ,b});
   const make=(f,ms)=>{if(f.d)return;if(!f.k)f.g=f.b(f.k=kit());const t=performance.now();do{if(f.g.next().done){f.d=f.k.done();f.k=f.g=null;return}}while(performance.now()-t<ms)};
+  S.has=id=>!!FIG[id].d;
   S.prep=()=>{if(!S.on())return;const f=Object.values(FIG).find(f=>!f.d);if(f)make(f,2)};
   // 모아 둔 인물을 그린다. al<1이면 겉면만 남도록 깊이를 먼저 그리고 비쳐 보이게 겹친다
   const drawFigs=()=>{if(!FIGS.length)return;const u=use('fig');g.uniform1f(u.uNo,.75+.25*Math.sin(T*5));
@@ -3843,8 +3783,10 @@ const FB=(()=>{const load=(id,m)=>{const im=new Image(),o={im,m,ok:false};im.onl
     // 동화 인물: 부른 쪽이 발 자리로 옮기고 뒤집어 둔 좌표에 그린다. 불꽃 자리를 돌려준다
     char(c,a,k){const[x,y,w,h,ax,ay,m,qx,qy]=FM[c.n],s=k/m;if(!f.ok)return;cx.globalAlpha=a;cx.drawImage(f.im,x,y,w,h,-ax*s,-ay*s,w*s,h*s);return[(qx-ax)*s,(qy-ay)*s]},
     // 산타 썰매: 몸 그림 위에 흔드는 팔 그림을 어깨에서 돌려 얹는다
-    visit(){const o=visAt(0,0,0),q=visAt(0,30,0);if(!o||!q||!f.ok)return;const l=Math.hypot(q[0]-o[0],q[1]-o[1]),r=Math.atan2(q[0]-o[0],o[1]-q[1]);cx.save();cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.translate(...o);cx.rotate(r-FM[9][7]);cx.scale(l/FM[9][6],l/FM[9][6]);
-      const[x,y,w,h,ax,ay]=FM[9],[X,Y,Wd,Hh,bx,by,px,py]=FM[10];cx.drawImage(f.im,x,y,w,h,-ax,-ay,w,h);cx.translate(px,py);cx.rotate(VIS.J[1]);cx.drawImage(f.im,X,Y,Wd,Hh,-bx-px,-by-py,Wd,Hh);cx.restore();
+    sled(o,l,r,wave,fl,al){cx.save();cx.globalCompositeOperation='source-over';cx.globalAlpha=al;cx.translate(...o);cx.scale(fl,1);cx.rotate(r-FM[9][7]);cx.scale(l/FM[9][6],l/FM[9][6]);
+      const[x,y,w,h,ax,ay]=FM[9],[X,Y,Wd,Hh,bx,by,px,py]=FM[10];cx.drawImage(f.im,x,y,w,h,-ax,-ay,w,h);cx.translate(px,py);cx.rotate(wave);cx.drawImage(f.im,X,Y,Wd,Hh,-bx-px,-by-py,Wd,Hh);cx.restore()},
+    sky(l,dir,al){if(!f.ok)return;const o=pt2(skyAt(0,0,0)),q=pt2(skyAt(0,30,0));if(o&&q)this.sled(o,l,Math.atan2(q[0]-o[0],o[1]-q[1])*-dir,SKY.J[1],-dir,al)},
+    visit(){const o=visAt(0,0,0),q=visAt(0,30,0);if(!o||!q||!f.ok)return;const l=Math.hypot(q[0]-o[0],q[1]-o[1]),r=Math.atan2(q[0]-o[0],o[1]-q[1]),[,,,,ax,ay]=FM[9];this.sled(o,l,r,VIS.J[1],1,1);
       const s=l/FM[9][6],a=r-FM[9][7],nx=(FM[9][8]-ax)*s,ny=(FM[9][9]-ay)*s;return[o[0]+nx*Math.cos(a)-ny*Math.sin(a),o[1]+nx*Math.sin(a)+ny*Math.cos(a)]}}})(); // 코 자리를 돌려준다
 let animStopped=false,animRaf=0,paused=false,pausedAt=0,tOff=0; // tOff: 멈춰 있던 시간(ms)은 장면 시계에서 뺀다
 // 실제로 그린 프레임 간격으로 화질을 고른다. 가려진 탭·멈춤 뒤의 긴 간격은 버린다.
