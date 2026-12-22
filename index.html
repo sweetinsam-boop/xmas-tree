@@ -1058,9 +1058,10 @@ function frame(now){
   if(cur===INTRO&&!inLand&&inT>=IN_STAR1){inLand=true;inRing=1;starP=2.2;playChime(1,1);setCam();proj(0,1.07,0);if(PZ>0){burst(PX,PY,60,null,1.4);addRing(PX,PY,160*SC_,1)}}
   const tg=cur===INTRO?introCam():cur,wob=cur===INTRO?0:1;
   damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt);cam.yaw+=cam.ys*dt; // 곡이 빠르고 음이 촘촘할수록 빨리 돈다
-  damp('pitch',tg.pitch+Math.sin(T*.13)*.07*wob,2.8,dt);
-  damp('dist',tg.dist+Math.sin(T*.09)*.12*wob,2.8,dt);
-  damp('ty',tg.ty,2.8,dt);
+  const ct=cur===INTRO?1.1:2.8; // 시작 장면은 떨어지는 별을 바로 따라가도록 카메라가 빨리 따라붙는다
+  damp('pitch',tg.pitch+Math.sin(T*.13)*.07*wob,ct,dt);
+  damp('dist',tg.dist+Math.sin(T*.09)*.12*wob,ct,dt);
+  damp('ty',tg.ty,ct,dt);
   G+=(cur.g-G)*(1-Math.exp(-dt*.7));LP=cur.lp;palM=Math.min(1,palM+dt/6);mixM=Math.min(1,mixM+dt/3.5);
   const ramp=(v,to,sec)=>v+Math.sign(to-v)*Math.min(Math.abs(to-v),dt/sec);
   chR=ramp(chR,cur.chars?1:0,2.5);CHR=sm(chR);nlR=ramp(nlR,nightOn?1:0,3);NL=sm(nlR);tmR=ramp(tmR,tmT,4);TM=sm(tmR);AM=ramp(AM,amT,3.6);
