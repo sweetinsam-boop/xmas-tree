@@ -1962,21 +1962,24 @@ if(/[?&]debug=1/.test(location.search)){
   hud.style.cssText='position:fixed;left:8px;top:8px;z-index:60;font:12px/1.45 ui-monospace,Menlo,monospace;color:#bfffcf;background:rgba(0,0,0,.66);padding:6px 9px;border-radius:6px;white-space:pre;pointer-events:none';
   document.body.appendChild(hud);
   PRF=new Float64Array(10);const PRN=['배경','바닥·효과','숲','뒤장식','잎','장식줄','전구','앞장식','눈','기타'];
-  let di=0;const _di=cx.drawImage;cx.drawImage=function(){di++;return _di.apply(this,arguments)};
+  // 칠한 넓이: 그림마다 화면에 덮는 픽셀 수를 더해 화면 몇 장 분량인지 본다(느린 기기는 이 양에 비례해 느려진다)
+  let di=0,ar=0,arN=0;const _di=cx.drawImage,_fr=cx.fillRect;
+  cx.drawImage=function(im,a,b,c,d,e,f,g,h){di++;const m=this.getTransform(),k=Math.abs(m.a*m.d-m.b*m.c);ar+=(arguments.length>=9?g*h:arguments.length>=5?c*d:im.width*im.height)*k;return _di.apply(this,arguments)};
+  cx.fillRect=function(x,y,w,h){const m=this.getTransform();ar+=Math.abs(w*h*(m.a*m.d-m.b*m.c));return _fr.apply(this,arguments)};
   const P=window.__perf={frames:0,long:0,worst:0,work:0,draws:0,t0:performance.now()};
   let last=0,gaps=[],works=[],wdi=0,wn=0,wgl=0;const _frame=frame;
   const SCN={},p0=new Float64Array(10); // 장면(+화면 모양)별 누적: 장 수, 작업 시간, 구간별 시간
   frame=function(now){const a=performance.now(),d0=di,g0=GLB?GLB.drawn:0;p0.set(PRF);_frame(now);if(di===d0)return;
-    {const k=cur===INTRO?'시작':SCENES.indexOf(cur)+['','문자','ASCII'][look],o=SCN[k]||(SCN[k]={n:0,w:0,p:new Float64Array(10)});o.n++;o.w+=performance.now()-a;for(let i=0;i<10;i++)o.p[i]+=PRF[i]-p0[i]}wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
+    {const k=cur===INTRO?'시작':SCENES.indexOf(cur)+['','문자','ASCII'][look],o=SCN[k]||(SCN[k]={n:0,w:0,p:new Float64Array(10)});o.n++;o.w+=performance.now()-a;o.ar=(o.ar||0)+ar/(cv.width*cv.height);arN+=ar/(cv.width*cv.height);ar=0;for(let i=0;i<10;i++)o.p[i]+=PRF[i]-p0[i]}wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
     hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}  장면 ${SCENES.indexOf(cur)}\n`+
-      '구간 ms '+PRN.map((k,i)=>k+' '+f1(wn?PRF[i]/wn:0)).join('  ')+
-      Object.entries(SCN).map(([k,o])=>`\n장면 ${k}: 작업 ${f1(o.w/o.n)}ms (`+[...o.p.keys()].sort((x,y)=>o.p[y]-o.p[x]).slice(0,3).map(i=>PRN[i]+' '+f1(o.p[i]/o.n)).join(', ')+')').join('');
-    PRF.fill(0);gaps=[];works=[];wdi=wn=wgl=0},1000);
+      `칠한 넓이 화면 ${f1(wn?arN/wn:0)}장/장\n`+'구간 ms '+PRN.map((k,i)=>k+' '+f1(wn?PRF[i]/wn:0)).join('  ')+
+      Object.entries(SCN).map(([k,o])=>`\n장면 ${k}: 작업 ${f1(o.w/o.n)}ms 칠함 ${f1(o.ar/o.n)}장 (`+[...o.p.keys()].sort((x,y)=>o.p[y]-o.p[x]).slice(0,3).map(i=>PRN[i]+' '+f1(o.p[i]/o.n)).join(', ')+')').join('');
+    PRF.fill(0);arN=0;gaps=[];works=[];wdi=wn=wgl=0},1000);
 }
 queueGlyphs();
 console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
