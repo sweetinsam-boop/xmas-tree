@@ -190,6 +190,7 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="0">최저</button>
   </div>
   <p class="note">스마트 모니터·TV처럼 느린 기기에서 끊기면 낮춰 보세요. 자동은 실제 속도를 보고 스스로 맞춥니다.</p>
+  <p class="note" id="gpuNote"></p>
   <h3>로우라이트 (심야용) <span class="stat" id="nightStat"></span></h3>
   <div class="chips" id="nightChips">
     <button data-v="off">끄기</button>
@@ -446,11 +447,20 @@ gl_Position=vec4(xy.x/V.x*2.-1.,1.-xy.y/V.y*2.,0.,1.);uv=(vec2(mod(r.y,S),floor(
   }
   B.add=(img,x,y,s,a,rot)=>{const h=s*.5;if(x<-h||y<-h||x>W+h||y>H+h)return;const k=slot(img);if(B.n>=MAXI)flush();const o=B.n++*F;buf[o]=x;buf[o+1]=y;buf[o+2]=s;buf[o+3]=a>1?1:a;buf[o+4]=rot;buf[o+5]=k};
   B.flush=flush;
-  c.addEventListener('webglcontextlost',e=>{e.preventDefault();B.ok=false;B.n=0}); // GPU 화면이 지워지면 그동안은 2D로 그린다
-  c.addEventListener('webglcontextrestored',()=>{try{B.ok=init()}catch(e){B.ok=false}}); // 되살아나면 그림 칸을 새로 채워 다시 GPU로 그린다
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();B.ok=false;B.n=0;gpuNote()}); // GPU 화면이 지워지면 그동안은 2D로 그린다
+  c.addEventListener('webglcontextrestored',()=>{try{B.ok=!B.soft&&init()}catch(e){B.ok=false}gpuNote()}); // 되살아나면 그림 칸을 새로 채워 다시 GPU로 그린다
   try{B.ok=init()}catch(e){B.ok=false;B.err=e.message}
+  // 브라우저 하드웨어 가속이 꺼져 있으면 WebGL을 CPU가 흉내 내서(SwiftShader 등) 오히려 무거우므로 2D로 그린다
+  if(B.ok){const x=g.getExtension('WEBGL_debug_renderer_info'),r=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'');
+    if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)){B.ok=false;B.soft=true;B.err='하드웨어 가속 꺼짐'}}
   return B;
 })();
+// 설정 창 화질 아래에 그래픽 가속 상태와 켜는 방법을 알려 준다
+function gpuNote(){const e=document.getElementById('gpuNote');if(!e)return;
+  e.textContent=!GLB?'그래픽 가속: 주소에 gl=0이 있어 GPU 없이 그리는 중입니다.'
+    :GLB.ok?'그래픽 가속: 켜짐. 트리 빛을 GPU로 그려 CPU 부담과 PC 팬 소음이 적습니다.'
+    :'그래픽 가속: 꺼짐. 브라우저 설정에서 하드웨어 가속을 켜면 CPU 부담과 PC 팬 소음이 줄어듭니다. 크롬은 설정 > 시스템 > "가능한 경우 그래픽 가속 사용", 엣지는 설정 > 시스템 및 성능에서 켜고 브라우저를 다시 시작하세요.'}
+gpuNote();
 // 빛점 하나: GPU가 켜져 있으면 모아 두고, 아니면 바로 2D로 그린다. rot: 회전(라디안)
 function bq(img,x,y,s,a,rot=0){if(NL&&img===FLARE)a*=1-.8*NL;if(a<.01||s<.5)return;
   if(GLB&&GLB.ok)GLB.add(img,x,y,s,a,rot);
