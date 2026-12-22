@@ -410,14 +410,14 @@ const GLB=(()=>{
   function init(){
     g=c.getContext('webgl2',opt);
     if(g)ia={div:(l,d)=>g.vertexAttribDivisor(l,d),draw:n=>g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,n)};
-    else{g=c.getContext('webgl',opt);const x=g&&g.getExtension('ANGLE_instanced_arrays');if(!x)return false;
+    else{g=c.getContext('webgl',opt);const x=g&&g.getExtension('ANGLE_instanced_arrays');if(!x){B.err=g?'인스턴싱 없음':'WebGL 없음';return false}
       ia={div:(l,d)=>x.vertexAttribDivisorANGLE(l,d),draw:n=>x.drawArraysInstancedANGLE(g.TRIANGLE_STRIP,0,4,n)}}
     prog=g.createProgram();
     g.attachShader(prog,sh(g.VERTEX_SHADER,`attribute vec2 q;attribute vec4 p;attribute vec2 r;uniform vec2 V;uniform float S;varying vec2 uv;varying float A;
 void main(){vec2 o=(q-.5)*p.z;float c=cos(r.x),s=sin(r.x);o=vec2(o.x*c-o.y*s,o.x*s+o.y*c);vec2 xy=p.xy+o;
 gl_Position=vec4(xy.x/V.x*2.-1.,1.-xy.y/V.y*2.,0.,1.);uv=(vec2(mod(r.y,S),floor(r.y/S))+q)/S;A=p.w;}`));
     g.attachShader(prog,sh(g.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D t;varying vec2 uv;varying float A;void main(){gl_FragColor=texture2D(t,uv)*A;}`));
-    g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))return false;g.useProgram(prog);
+    g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS)){B.err='셰이더 연결 실패';return false}g.useProgram(prog);
     uV=g.getUniformLocation(prog,'V');uS=g.getUniformLocation(prog,'S');aQ=g.getAttribLocation(prog,'q');aP=g.getAttribLocation(prog,'p');aR=g.getAttribLocation(prog,'r');
     vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),g.STATIC_DRAW);
     g.enableVertexAttribArray(aQ);g.vertexAttribPointer(aQ,2,g.FLOAT,false,0,0);
@@ -448,7 +448,7 @@ gl_Position=vec4(xy.x/V.x*2.-1.,1.-xy.y/V.y*2.,0.,1.);uv=(vec2(mod(r.y,S),floor(
   B.flush=flush;
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();B.ok=false;B.n=0}); // GPU 화면이 지워지면 그동안은 2D로 그린다
   c.addEventListener('webglcontextrestored',()=>{try{B.ok=init()}catch(e){B.ok=false}}); // 되살아나면 그림 칸을 새로 채워 다시 GPU로 그린다
-  try{B.ok=init()}catch(e){B.ok=false}
+  try{B.ok=init()}catch(e){B.ok=false;B.err=e.message}
   return B;
 })();
 // 빛점 하나: GPU가 켜져 있으면 모아 두고, 아니면 바로 2D로 그린다. rot: 회전(라디안)
@@ -1956,7 +1956,7 @@ if(/[?&]debug=1/.test(location.search)){
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
-    hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'}\n`+
+    hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}`;
     gaps=[];works=[];wdi=wn=wgl=0},1000);
