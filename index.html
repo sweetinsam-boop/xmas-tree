@@ -910,7 +910,15 @@ const SVP=[{px:SV_S},{px:svArm({5:'...........sssssss.s',6:'..........wwwsssww.r
   {px:['..n...n........','..nn.nn........','...nnn.........','..lllll........','.llkllll.......','rllllll........','.lllll.........','...lll.........','...llllllllll..','...lllllllllll.','...lwlllllllll.','...llllllllll..','....l.l...l.l..','....l.l...l.l..','....k.k...k.k..']}];
 SVP.forEach(mkPix);
 const svAt=(c,col,row,p)=>[p[0]-p[3]/2+(col+1.5)/(c.px[0].length+2)*p[3],p[1]+(row+1.5)/(c.px.length+2)*p[2]]; // 그림 안 칸의 화면 위치
-let svCap=-1;
+let svCap=-1,svLine='';
+const RUDY=['산타할아버지 작년 보다 좀 찌셨나봐..','오늘 되게 추워서 코가 더 빨개졌네.','아직 5893299475 집이나 남았네..','오늘은 야근이다!','빨리 끝내고 퇴근하자~','썰매가 왜 이렇게 무거워요..','배달 끝나면 당근 주시는 거죠?'];
+function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의 머리를 가리킨다
+  if(a<=0)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
+  const tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.max(8,Math.min(W-pw-8,x-pw*.5)),by=y-fs*1.5,r=ph*.45;
+  cx.fillStyle='rgba(255,250,240,.94)';cx.beginPath();cx.moveTo(bx+r,by-ph/2);cx.arcTo(bx+pw,by-ph/2,bx+pw,by+ph/2,r);cx.arcTo(bx+pw,by+ph/2,bx,by+ph/2,r);
+  cx.lineTo(x+fs*.3,by+ph/2);cx.lineTo(x,y);cx.lineTo(x-fs*.3,by+ph/2);cx.arcTo(bx,by+ph/2,bx,by-ph/2,r);cx.arcTo(bx,by-ph/2,bx+pw,by-ph/2,r);cx.fill();
+  cx.fillStyle=col;cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,bx+fs*.6,by+fs*.05);
+}
 function drawVisit(u){ // u: 장면 진행도 0~1
   const land=sm((u-.04)/.32),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
   const up=(1-land)*2.1+off*2.6,side=(1-land)*1.6-off*2,fly=land<1||off>0; // 오른쪽 하늘에서 비스듬히 내려앉고, 왼쪽 위로 날아간다
@@ -925,13 +933,9 @@ function drawVisit(u){ // u: 장면 진행도 0~1
   cx.globalCompositeOperation='lighter';
   if(rp){const[nx,ny]=svAt(SVP[3],0,5,rp);spr(glowC('#ff4d5e'),nx,ny,rp[2]*.45*(.8+.2*Math.sin(T*5)),A*.85)} // 빨간 코
   if(sp&&fly){const[rx0,ry0]=svAt(SL,18,15,sp);if(rnd()<.8)addStardust(rx0,ry0,(rnd()+.2)*30*SC_,(rnd()-.5)*14*SC_,rnd()<.5?1:0)} // 썰매 뒤 별가루
-  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;showCap('산타: 메리 크리스마스!');if(sp){const[x,y]=svAt(SL,14,4,sp);burst(x,y,40,null,1);addRing(x,y,120*SC_,1)}playChime(1,1)}
-  if(sp&&u>.4&&u<.84){const[x,y]=svAt(SL,14,0,sp),a=Math.min(1,(u-.4)*20,(.84-u)*20)*A,fs=Math.max(15,Math.min(40,sp[2]*.17)); // 말풍선
-    cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px 'IM Fell English SC',Georgia,serif`;
-    const t='Merry Christmas!',tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.max(8,Math.min(W-pw-8,x-pw*.5)),by=y-fs*1.5,r=ph*.45;
-    cx.fillStyle='rgba(255,250,240,.94)';cx.beginPath();cx.moveTo(bx+r,by-ph/2);cx.arcTo(bx+pw,by-ph/2,bx+pw,by+ph/2,r);cx.arcTo(bx+pw,by+ph/2,bx,by+ph/2,r);
-    cx.lineTo(x+fs*.3,by+ph/2);cx.lineTo(x,y);cx.lineTo(x-fs*.3,by+ph/2);cx.arcTo(bx,by+ph/2,bx,by-ph/2,r);cx.arcTo(bx,by-ph/2,bx+pw,by-ph/2,r);cx.fill();
-    cx.fillStyle='#c8203a';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,bx+fs*.6,by+fs*.05)}
+  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];showCap('산타: 메리 크리스마스!');if(sp){const[x,y]=svAt(SL,14,4,sp);burst(x,y,40,null,1);addRing(x,y,120*SC_,1)}playChime(1,1)}
+  if(sp&&u>.4&&u<.64)svBubble(...svAt(SL,14,0,sp),'Merry Christmas!',Math.min(1,(u-.4)*20,(.64-u)*20)*A,Math.max(15,Math.min(40,sp[2]*.17)),"'IM Fell English SC',Georgia,serif",'#c8203a');
+  if(rp&&u>.6&&u<.85)svBubble(...svAt(SVP[3],2,0,rp),svLine,Math.min(1,(u-.6)*20,(.85-u)*20)*A,Math.max(14,Math.min(30,rp[2]*.13)),"'Gowun Batang',sans-serif",'#6a3a14'); // 루돌프의 투덜거림
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
 // 시작 장면(초): 0~ 눈 덮인 숲 위 하늘을 올려다보고 별똥별 여러 개가 떨어지다 사라짐 · 2.2~6 그중 한 별만 끝까지 내려오고 카메라가 따라 내려가며 다가감
