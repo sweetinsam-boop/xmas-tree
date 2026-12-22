@@ -17,7 +17,7 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     const seq=await p.evaluate(()=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<(W3&&W3.on()?21:19);i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a});
     assert(!seq.slice(0,gl?10:9).some(q=>q[0])&&seq.slice(gl?10:9).filter(q=>q[0]).length===1,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');
     await p.evaluate(()=>{$('lookChips').children[1].click();nextScene(T);if(tmT+amT!==1)throw new Error('문자 그림 섞기가 동작하지 않음');$('lookChips').children[0].click()});
-    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','2']){setQMode(q);__run(1,50)}setQMode('auto');probeGPU();setQMode('2');__run(1,50)});
+    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','2']){setQMode(q);__run(1,50)}setQMode('auto');probeGPU();{const f=(ms,g)=>{QL=2;QS=QSET[2];gpuMs=g;for(let i=0;i<200;i++)qWatch(ms);return QL};const t=T;T=100;if(f(33.3,3)!==2||f(33.3,30)>=2||f(60,3)>=2)throw new Error('자동 화질 판단');T=t}setQMode('2');__run(1,50)});
     if(gl){
       await p.evaluate(()=>{window.__x=W3.gl().getExtension('WEBGL_lose_context');__x.loseContext()});await p.waitForTimeout(200);
       await p.evaluate(()=>__run(2,50));assert.equal(await p.evaluate(()=>W3.on()),false);assert(await lum()>4,'GPU 화면이 지워진 동안 비어 있음');
