@@ -914,6 +914,7 @@ let svCap=-1,svLine='';
 const RUDY=['산타할아버지 작년 보다 좀 찌셨나봐..','오늘 되게 추워서 코가 더 빨개졌네.','아직 5893299475 집이나 남았네..','오늘은 야근이다!','빨리 끝내고 퇴근하자~','썰매가 왜 이렇게 무거워요..','배달 끝나면 당근 주시는 거죠?'];
 function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의 머리를 가리킨다
   if(a<=0)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
+  const fit=(W-16)/(cx.measureText(t).width+fs*1.2);if(fit<1){fs=Math.max(11,fs*fit|0);cx.font=`700 ${fs}px ${font}`} // 좁은 세로 화면에서는 글자를 줄여 말풍선이 화면 안에 들어오게
   const tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.max(8,Math.min(W-pw-8,x-pw*.5)),by=y-fs*1.5,r=ph*.45;
   cx.fillStyle='rgba(255,250,240,.94)';cx.beginPath();cx.moveTo(bx+r,by-ph/2);cx.arcTo(bx+pw,by-ph/2,bx+pw,by+ph/2,r);cx.arcTo(bx+pw,by+ph/2,bx,by+ph/2,r);
   cx.lineTo(x+fs*.3,by+ph/2);cx.lineTo(x,y);cx.lineTo(x-fs*.3,by+ph/2);cx.arcTo(bx,by+ph/2,bx,by-ph/2,r);cx.arcTo(bx,by-ph/2,bx+pw,by-ph/2,r);cx.fill();
@@ -921,13 +922,13 @@ function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의
 }
 function drawVisit(u){ // u: 장면 진행도 0~1
   const land=sm((u-.04)/.32),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
-  const up=(1-land)*2.1+off*2.6,side=(1-land)*1.6-off*2,fly=land<1||off>0; // 오른쪽 하늘에서 비스듬히 내려앉고, 왼쪽 위로 날아간다
+  const up=(1-land)*2.1+off*2.6,side=(1-land)*1.6-off*2,fly=land<1||off>0; // 오른쪽 하늘에서 비스듬히 트리 앞으로 내려앉고, 왼쪽 위로 날아간다
   const put=(c,r,d,hh,bob)=>{const img=TM>.5?c.txt:c.img,[x,z]=front(r+side,d);proj(x,0,z);if(PZ<0)return null;const gx=PX,gy=PY;proj(x,up+bob,z);if(PZ<0)return null;
     const k=FOC/PZ,h=hh*k,w=h*img.width/img.height;
     cx.save();cx.globalCompositeOperation='source-over';cx.globalAlpha=A*.35*land*(1-off);cx.fillStyle='#02030a';cx.beginPath();cx.ellipse(gx,gy,w*.38,w*.07,0,0,TAU);cx.fill();
     cx.globalAlpha=A;cx.drawImage(img,PX-w/2,PY-h,w,h);cx.restore();return[PX,PY-h,h,w]};
   const wave=u>.38&&u<.86,gal=fly?Math.abs(Math.sin(T*7))*.03:0;
-  const rp=put(SVP[3],.55,.06,.2,gal),SL=SVP[wave?1+((T*3.2|0)%2):0],sp=put(SL,.93,.06,.27,0);
+  const rp=put(SVP[3],-.22,.5,.2,gal),SL=SVP[wave?1+((T*3.2|0)%2):0],sp=put(SL,.16,.5,.27,0); // 트리 바로 앞, 가운데에 내려앉아 세로 화면에서도 다 보인다
   if(rp&&sp){const[hx,hy]=svAt(SL,9,8,sp),[nx,ny]=svAt(SVP[3],4,6,rp); // 고삐
     cx.globalCompositeOperation='source-over';cx.globalAlpha=A*.85;cx.strokeStyle=TOK.gold;cx.lineWidth=Math.max(1,sp[2]*.012);cx.beginPath();cx.moveTo(hx,hy);cx.quadraticCurveTo((hx+nx)/2,Math.max(hy,ny)+sp[2]*.08,nx,ny);cx.stroke()}
   cx.globalCompositeOperation='lighter';
