@@ -383,7 +383,8 @@ let G=0,E=0,K=0,LP=0,burstStar=0,starP=0,TM=0,tmT=0; // TM: 0=그래픽 버전, 
 const env=(u,a,b,c,d)=>{const s=x=>x<=0?0:x>=1?1:x*x*(3-2*x);return s((u-a)/(b-a))*(1-s((u-c)/(d-c)))};
 
 // ---------- 투영 ----------
-let W,H,DPR,FOC,SC_=1,BG,CX,CY,CZ,rx,rz,ux,uy,uz,fx,fy,fz,PX,PY,PZ,WX,WY,WZ,T=0;
+let bgY=-9,bgA=-1,bgG=null,skyY=0; // 배경 그라디언트(지평선 높이·바닥 진하기가 바뀔 때만 새로 만든다)
+let W,H,DPR,FOC,SC_=1,CX,CY,CZ,rx,rz,ux,uy,uz,fx,fy,fz,PX,PY,PZ,WX,WY,WZ,T=0;
 const TX=F32(N.f),TY=F32(N.f);
 function setCam(){
   const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);
@@ -437,15 +438,20 @@ gl_Position=vec4(xy.x/V.x*2.-1.,1.-xy.y/V.y*2.,0.,1.);uv=(vec2(mod(r.y,S),floor(
     k=next++;sg.clearRect(0,0,CELL,CELL);sg.drawImage(img,1,1,CELL-2,CELL-2);
     g.texSubImage2D(g.TEXTURE_2D,0,(k%PER)*CELL,(k/PER|0)*CELL,g.RGBA,g.UNSIGNED_BYTE,scr);slots.set(img,k);return k;
   }
+  let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9; // 이번 묶음 빛점들이 차지하는 화면 범위
   function flush(){ // 모아 둔 빛점을 GPU로 그리고 2D 화면에 더한다
-    if(!B.n)return;const w=cv.width,h=cv.height;
+    if(!B.n)return;const w=cv.width,h=cv.height,k=w/W;
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-    g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.uniform2f(uV,W,H);
+    // 빛점이 있는 범위만 지우고 더한다(나무 잎은 화면 일부만 차지하므로, 화면 전체를 더하던 때보다 칠하는 넓이가 줄어든다)
+    const sx=Math.max(0,bx0*k|0),sy=Math.max(0,by0*k|0),ex=Math.min(w,Math.ceil(bx1*k)+1),ey=Math.min(h,Math.ceil(by1*k)+1);bx0=by0=1e9;bx1=by1=-1e9;
+    if(ex<=sx||ey<=sy){B.n=0;return}
+    g.viewport(0,0,w,h);g.enable(g.SCISSOR_TEST);g.scissor(sx,h-ey,ex-sx,ey-sy);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.uniform2f(uV,W,H);
     g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferSubData(g.ARRAY_BUFFER,0,buf.subarray(0,B.n*F));ia.draw(B.n);
-    const op=cx.globalCompositeOperation;cx.globalCompositeOperation='lighter';cx.globalAlpha=1;cx.drawImage(c,0,0,W,H);cx.globalCompositeOperation=op;
+    const op=cx.globalCompositeOperation;cx.globalCompositeOperation='lighter';cx.globalAlpha=1;cx.drawImage(c,sx,sy,ex-sx,ey-sy,sx/k,sy/k,(ex-sx)/k,(ey-sy)/k);cx.globalCompositeOperation=op;
     B.drawn+=B.n;B.flushes++;B.n=0;
   }
-  B.add=(img,x,y,s,a,rot)=>{const h=s*.5;if(x<-h||y<-h||x>W+h||y>H+h)return;const k=slot(img);if(B.n>=MAXI)flush();const o=B.n++*F;buf[o]=x;buf[o+1]=y;buf[o+2]=s;buf[o+3]=a>1?1:a;buf[o+4]=rot;buf[o+5]=k};
+  B.add=(img,x,y,s,a,rot)=>{const h=s*.5;if(x<-h||y<-h||x>W+h||y>H+h)return;const k=slot(img),r=rot?h*1.42:h; // 돌린 빛점은 대각선만큼 더 넓게 잡는다
+    if(x-r<bx0)bx0=x-r;if(y-r<by0)by0=y-r;if(x+r>bx1)bx1=x+r;if(y+r>by1)by1=y+r;if(B.n>=MAXI)flush();const o=B.n++*F;buf[o]=x;buf[o+1]=y;buf[o+2]=s;buf[o+3]=a>1?1:a;buf[o+4]=rot;buf[o+5]=k};
   B.flush=flush;
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();B.ok=false;B.n=0;gpuNote()}); // GPU 화면이 지워지면 그동안은 2D로 그린다
   c.addEventListener('webglcontextrestored',()=>{try{B.ok=!B.soft&&init()}catch(e){B.ok=false}gpuNote()}); // 되살아나면 그림 칸을 새로 채워 다시 GPU로 그린다
@@ -487,7 +493,7 @@ function applyRes(){
 function resize(){
   W=innerWidth;H=innerHeight;applyRes();
   FOC=2.6*Math.min(H*.8/1.25,W*.9/1.0);SC_=Math.min(W,H)/700+.35;
-  BG=cx.createLinearGradient(0,0,0,H);BG.addColorStop(0,'#03040c');BG.addColorStop(.55,'#0b1030');BG.addColorStop(1,'#1a1438');
+  bgG=null; // 크기가 바뀌면 배경 그라디언트를 다시 만든다
   sampleText();
 }
 // TV·모니터는 화면 전환 때 크기 바뀜 알림이 연달아 오므로 잠잠해진 뒤 한 번만 다시 잡는다(캔버스를 새로 만들고 글자 위치를 다시 뽑는 일이 무겁다)
@@ -1081,13 +1087,19 @@ function introStar(){ // 그중 한 별: 하늘 높이서 떨어져 내려와 �
   cx.globalCompositeOperation='source-over';
 }
 
-// 눈 쌓인 바닥: 지평선부터 화면 아래까지 푸른빛 도는 눈밭을 깐다(지평선 쪽은 옅게, 가까울수록 밝게)
-let sfY=-1,sfG=null;
-function snowField(){
-  const l=Math.hypot(fx,fz)||1;proj(CX+fx/l*300,0,CZ+fz/l*300);const hy=PZ>0?Math.max(-H,PY):-H;
-  const a=(1-FX.gl*.85)*(1-FX.fw*.6)*(1-.5*TM);if(a<.02||hy>=H)return;
-  if(!sfG||Math.abs(hy-sfY)>1){sfY=hy;sfG=cx.createLinearGradient(0,hy,0,Math.max(hy+H*.5,H));sfG.addColorStop(0,'rgba(120,140,190,0)');sfG.addColorStop(.06,'rgba(150,168,215,.13)');sfG.addColorStop(1,'rgba(205,218,245,.3)')}
-  cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.fillStyle=sfG;cx.fillRect(0,Math.max(0,hy),W,H-Math.max(0,hy));
+// 배경: 밤하늘 그라디언트와 지평선 아래 눈 쌓인 바닥(지평선 쪽은 옅게, 가까울수록 밝게)을 한 번의 칠하기로 그린다.
+// 예전에는 배경을 칠한 뒤 설원을 다시 덮어 칠해서 화면 0.3~1장 분량을 더 칠했는데, 느린 기기는 칠한 넓이에 비례해 느려진다
+const BGC=[[0,[3,4,12]],[.55,[11,16,48]],[1,[26,20,56]]],SFC=[[0,[120,140,190],0],[.06,[150,168,215],.13],[1,[205,218,245],.3]];
+const lerpStops=(st,t)=>{let i=1;while(i<st.length-1&&st[i][0]<t)i++;const[a,b]=[st[i-1],st[i]],k=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));return[a,b,k]};
+function drawBg(){
+  const l=Math.hypot(fx,fz)||1;proj(CX+fx/l*300,0,CZ+fz/l*300);const hy=PZ>0?Math.max(-H,PY):-H; // 지평선 높이
+  const fa=hy>=H?0:(1-FX.gl*.85)*(1-FX.fw*.6)*(1-.5*TM);skyY=fa>.02?hy:H; // 설원이 보이면 그 아래 하늘 별은 그리지 않는다
+  if(!bgG||Math.abs(hy-bgY)>1||Math.abs(fa-bgA)>.01){bgY=hy;bgA=fa;bgG=cx.createLinearGradient(0,0,0,H);
+    const L=Math.max(hy+H*.5,H)-hy,ys=[0,.55*H,H];for(let k=1;k<12;k++)ys.push(H*k/12);if(hy>0&&hy<H)ys.push(hy,hy+L*.06);ys.sort((a,b)=>a-b);
+    for(const y of ys){const[a,b,k]=lerpStops(BGC,y/H),c=a[1].map((v,i)=>v+(b[1][i]-v)*k);
+      if(fa>0&&y>=hy){const[p,q,m]=lerpStops(SFC,(y-hy)/L),al=fa*(p[2]+(q[2]-p[2])*m);for(let i=0;i<3;i++)c[i]+=(p[1][i]+(q[1][i]-p[1][i])*m-c[i])*al}
+      bgG.addColorStop(Math.max(0,Math.min(1,y/H)),`rgb(${c.map(v=>v|0)})`)}}
+  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle=bgG;cx.fillRect(0,0,W,H);
 }
 function lightB(p,i,tn){
   if(p===3&&nightOn)p=0; // 심야에는 딱딱 끊기는 점멸 대신 은은한 반짝임
@@ -1157,19 +1169,18 @@ function frame(now){
     while(fwQ.length&&fwQ[0]<=AC.currentTime){if(AC.currentTime-fwQ.shift()<.25)fwBeat=1}}
   const kick=MB*.06*mk;cam.dist-=kick;setCam();cam.dist+=kick; // 박마다 살짝 다가섰다 물러난다
 
-  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle=BG;cx.fillRect(0,0,W,H);
+  drawBg();
   cx.globalCompositeOperation='lighter';
-  for(let si=0,sn=SKY.length*QS.sk|0;si<sn;si++){const s=SKY[si],x=((s[0]*W+cam.yaw*40)%W+W)%W;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}pm(0);
+  for(let si=0,sn=SKY.length*QS.sk|0;si<sn;si++){const s=SKY[si],x=((s[0]*W+cam.yaw*40)%W+W)%W;const sy=s[1]*H;if(sy>skyY)continue;const sa=.25+.25*Math.sin(T*s[3]+s[2])+.16*MB;if(s[2]/TAU<TM)spr(glyph(s[3]>1.4?'+':'·',8),x,s[1]*H,s[3]*6,sa);else spr(DOT[8],x,s[1]*H,s[3]*3,sa)}pm(0);
   if(FX.au>.01)drawAurora(FX.au);
   drawMeteors(dt,FX.au,u);
   if(FX.fw>.01)drawVillage(FX.fw);
   if(FX.fw>.01||fws.length)drawFireworks(dt,FX.fw);
   drawSanta(dt);
   if(FX.gl>.01)globeBase(FX.gl);
-  pm(10);cx.globalCompositeOperation='lighter';
-  snowField();pm(11);
+  pm(10);
   cx.globalCompositeOperation='lighter';
-  proj(0,.02,0);if(PZ>0)spr(LGL[1],PX,PY,FOC/PZ*1.05,.16*(inT<IN_DECO0?0:inP));
+  proj(0,.02,0);if(PZ>0&&!QS.lite)spr(LGL[1],PX,PY,FOC/PZ*1.05,.16*(inT<IN_DECO0?0:inP));
   proj(0,0,0);if(PZ>0){const w=FOC/PZ*2.1,h=w*Math.max(.12,Math.abs(Math.sin(cam.pitch))*.9);cx.globalAlpha=(.05+.22*acc+.14*MB)*(1-K)*(1-FX.gl*.8);cx.drawImage(DOT[8],PX-w/2,PY-h/2,w,h)} // 눈 이불
   pm(12);
   for(let i=0,n=N.gr*(QS.lite?Q:Math.max(.4,Q))|0;i<n;i++){if(grR[i]>.35+.6*acc)continue;const gk=grR[i]>.5?1-FX.gl:1;proj(Math.cos(grA[i])*grR[i],0,Math.sin(grA[i])*grR[i]);if(PZ>0){const gs=Math.min(14,FOC/PZ*.012);if(grA[i]/TAU<TM)sprW(glyph(i%3?'·':'*',8),PX,PY,gs*2.4,depth(PZ)*(.25+.35*acc)*(1-K)*gk);else sprW(DOT[8],PX,PY,gs*(1+acc),depth(PZ)*(.2+.35*acc)*(1-K)*gk)}}
