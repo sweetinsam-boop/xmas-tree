@@ -31,11 +31,11 @@ const figs=async()=>{const p=await b.newPage({viewport:{width:1400,height:900}})
    const d=X.getImageData(0,0,c.width,c.height).data;let x0=1e9,x1=0,y0=1e9,y1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
    x0-=4;y0-=4;x1+=4;y1+=4;const s=hgt||300/(y1-y0),w=Math.ceil((x1-x0)*s),h=Math.ceil((y1-y0)*s),q=document.createElement('canvas');q.width=w;q.height=h;const Q=q.getContext('2d');Q.imageSmoothingQuality='high';Q.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,w,h);
    return{q,w,h,s,m:mk((x,y)=>[(x*DPR-x0)*s,(y*DPR-y0)*s],s)}};
-  const L=CHARS.map(c=>{const a=.75,X=[rx*Math.cos(a)-fx*Math.sin(a),0,rz*Math.cos(a)-fz*Math.sin(a)],l=Math.hypot(...X),k=1.12;X.forEach((v,i)=>X[i]=v/l);
+  const L=CHARS.map(c=>{const a=.75,X=[rx*Math.cos(a)-fx*Math.sin(a),0,rz*Math.cos(a)-fz*Math.sin(a)],l=Math.hypot(...X),k=1.28;X.forEach((v,i)=>X[i]=v/l);
    const f={id:c.id,al:1,sh:0,O:[0,0,0],X:X.map(v=>v*k),Y:[0,k,0],Z:[-X[2]*k,0,X[0]*k],J:new Float32Array(7)};if(!['spin','glide','float','hop'].includes(c.gait)){f.J[2]=.28;f.J[3]=-.28;f.J[5]=.2}
    return cut(f,0,0,(P,s)=>{proj(0,0,0);const o=P(PX,PY),k=FOC/PZ*DPR*s,q=c.fx==='fire'?FIRE[c.n===4?0:1]:[0,0,0];proj(...[0,1,2].map(i=>(f.X[i]*q[0]+f.Y[i]*q[1]+f.Z[i]*q[2])*.01));return[...o,k,...P(PX,PY)]})});
   cur=SCENES[10];TM=0;stepVisit(.5);VIS.O=[-VIS.X[0]*.12,0,-VIS.X[2]*.12];VIS.J.fill(0);const sv=(arm,s0,mk)=>cut(VIS,arm,s0,(P)=>{const o=P(...visAt(0,0,0)),q=P(...visAt(0,30,0));return mk(o,q,P)});
-  const s=sv(1,0,()=>[]).s*1.35;const A2=sv(1,s,(o,q,P)=>[...o,Math.hypot(q[0]-o[0],q[1]-o[1]),Math.atan2(q[0]-o[0],o[1]-q[1]),...P(...visAt(40.8,20.4,-2.5))]),B2=sv(2,s,(o,q,P)=>{const p=P(...visAt(-7.6,21,-2.5));return[...o,p[0]-o[0],p[1]-o[1]]});L.push(A2,B2);
+  const s=sv(1,0,()=>[]).s*1.35;const A2=sv(1,s,(o,q,P)=>[...o,Math.hypot(q[0]-o[0],q[1]-o[1]),Math.atan2(q[0]-o[0],o[1]-q[1]),...P(...visAt(...VNOSE))]),B2=sv(2,s,(o,q,P)=>{const p=P(...visAt(-7.6,21,-2.5));return[...o,p[0]-o[0],p[1]-o[1]]});L.push(A2,B2);
   const W=1024,C=document.createElement('canvas');let x=0,y=0,rh=0;for(const i of L){if(x+i.w>W){x=0;y+=rh+4;rh=0}i.x=x;i.y=y;x+=i.w+4;rh=Math.max(rh,i.h)}C.width=W;C.height=y+rh;const G=C.getContext('2d');for(const i of L)G.drawImage(i.q,i.x,i.y);
   return{u:C.toDataURL('image/webp',.82),m:L.map(i=>[i.x,i.y,i.w,i.h,...i.m].map(v=>+v.toFixed(2)))}});await p.close();return o};
 const [t,g,f]=await Promise.all([shot(1300,1200,1),shot(1440,900,0),figs()]);
