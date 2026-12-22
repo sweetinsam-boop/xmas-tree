@@ -398,6 +398,66 @@ function spr(img,x,y,s,a){if(NL&&img===FLARE)a*=1-.8*NL; if(a<.01||s<.5)return;c
 // 화면 좌표 그대로 그릴 때(이동·회전 없음): 화면 밖이면 투명도 설정과 그리기 호출을 아예 하지 않는다
 function sprW(img,x,y,s,a){const h=s*.5;if(x<-h||y<-h||x>W+h||y>H+h)return;spr(img,x,y,s,a)}
 
+// ---------- WebGL 묶어 그리기: 트리 잎·가랜드·전구·눈처럼 수백~수천 개의 빛점을 한 번에 GPU로 그린다 ----------
+// 위치·색·밝기 계산은 그대로 두고, 점마다 하던 drawImage를 모아 두었다가 한 번의 그리기 명령으로 그린 뒤 2D 화면에 '더하기'로 한 장 얹는다.
+// 그래서 그리는 순서(앞뒤 장식과의 겹침)와 모양은 2D와 같다. WebGL을 못 쓰거나 GPU 화면이 지워진 동안은 예전처럼 2D로 그린다. ?gl=0 이면 늘 2D.
+const GLB=(()=>{
+  if(/[?&]gl=0/.test(location.search))return null;
+  const c=document.createElement('canvas'),opt={alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false};
+  const CELL=64,AT=2048,PER=AT/CELL,MAXI=8192,F=6,buf=new Float32Array(MAXI*F),scr=document.createElement('canvas'),sg=scr.getContext('2d');scr.width=scr.height=CELL;
+  const B={ok:false,n:0,drawn:0,flushes:0};let g,ia,prog,vb,ib,tex,slots,next,uV,uS,aQ,aP,aR;
+  const sh=(t,src)=>{const o=g.createShader(t);g.shaderSource(o,src);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o};
+  function init(){
+    g=c.getContext('webgl2',opt);
+    if(g)ia={div:(l,d)=>g.vertexAttribDivisor(l,d),draw:n=>g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,n)};
+    else{g=c.getContext('webgl',opt);const x=g&&g.getExtension('ANGLE_instanced_arrays');if(!x)return false;
+      ia={div:(l,d)=>x.vertexAttribDivisorANGLE(l,d),draw:n=>x.drawArraysInstancedANGLE(g.TRIANGLE_STRIP,0,4,n)}}
+    prog=g.createProgram();
+    g.attachShader(prog,sh(g.VERTEX_SHADER,`attribute vec2 q;attribute vec4 p;attribute vec2 r;uniform vec2 V;uniform float S;varying vec2 uv;varying float A;
+void main(){vec2 o=(q-.5)*p.z;float c=cos(r.x),s=sin(r.x);o=vec2(o.x*c-o.y*s,o.x*s+o.y*c);vec2 xy=p.xy+o;
+gl_Position=vec4(xy.x/V.x*2.-1.,1.-xy.y/V.y*2.,0.,1.);uv=(vec2(mod(r.y,S),floor(r.y/S))+q)/S;A=p.w;}`));
+    g.attachShader(prog,sh(g.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D t;varying vec2 uv;varying float A;void main(){gl_FragColor=texture2D(t,uv)*A;}`));
+    g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))return false;g.useProgram(prog);
+    uV=g.getUniformLocation(prog,'V');uS=g.getUniformLocation(prog,'S');aQ=g.getAttribLocation(prog,'q');aP=g.getAttribLocation(prog,'p');aR=g.getAttribLocation(prog,'r');
+    vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),g.STATIC_DRAW);
+    g.enableVertexAttribArray(aQ);g.vertexAttribPointer(aQ,2,g.FLOAT,false,0,0);
+    ib=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferData(g.ARRAY_BUFFER,buf.byteLength,g.DYNAMIC_DRAW);
+    g.enableVertexAttribArray(aP);g.vertexAttribPointer(aP,4,g.FLOAT,false,F*4,0);ia.div(aP,1);
+    g.enableVertexAttribArray(aR);g.vertexAttribPointer(aR,2,g.FLOAT,false,F*4,16);ia.div(aR,1);
+    tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,AT,AT,0,g.RGBA,g.UNSIGNED_BYTE,null);
+    for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
+    g.uniform1f(uS,PER);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE); // 2D의 'lighter'와 같은 더하기
+    slots=new WeakMap();next=0;return true;
+  }
+  function slot(img){ // 그림마다 처음 한 번만 64px 칸에 올려 두고 다음부터는 칸 번호만 쓴다
+    let k=slots.get(img);if(k!=null)return k;
+    if(next>=PER*PER){flush();slots=new WeakMap();next=0} // 칸이 다 차면 비우고 다시 채운다
+    k=next++;sg.clearRect(0,0,CELL,CELL);sg.drawImage(img,1,1,CELL-2,CELL-2);
+    g.texSubImage2D(g.TEXTURE_2D,0,(k%PER)*CELL,(k/PER|0)*CELL,g.RGBA,g.UNSIGNED_BYTE,scr);slots.set(img,k);return k;
+  }
+  function flush(){ // 모아 둔 빛점을 GPU로 그리고 2D 화면에 더한다
+    if(!B.n)return;const w=cv.width,h=cv.height;
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.uniform2f(uV,W,H);
+    g.bindBuffer(g.ARRAY_BUFFER,ib);g.bufferSubData(g.ARRAY_BUFFER,0,buf.subarray(0,B.n*F));ia.draw(B.n);
+    const op=cx.globalCompositeOperation;cx.globalCompositeOperation='lighter';cx.globalAlpha=1;cx.drawImage(c,0,0,W,H);cx.globalCompositeOperation=op;
+    B.drawn+=B.n;B.flushes++;B.n=0;
+  }
+  B.add=(img,x,y,s,a,rot)=>{const h=s*.5;if(x<-h||y<-h||x>W+h||y>H+h)return;const k=slot(img);if(B.n>=MAXI)flush();const o=B.n++*F;buf[o]=x;buf[o+1]=y;buf[o+2]=s;buf[o+3]=a>1?1:a;buf[o+4]=rot;buf[o+5]=k};
+  B.flush=flush;
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();B.ok=false;B.n=0}); // GPU 화면이 지워지면 그동안은 2D로 그린다
+  c.addEventListener('webglcontextrestored',()=>{try{B.ok=init()}catch(e){B.ok=false}}); // 되살아나면 그림 칸을 새로 채워 다시 GPU로 그린다
+  try{B.ok=init()}catch(e){B.ok=false}
+  return B;
+})();
+// 빛점 하나: GPU가 켜져 있으면 모아 두고, 아니면 바로 2D로 그린다. rot: 회전(라디안)
+function bq(img,x,y,s,a,rot=0){if(NL&&img===FLARE)a*=1-.8*NL;if(a<.01||s<.5)return;
+  if(GLB&&GLB.ok)GLB.add(img,x,y,s,a,rot);
+  else if(rot){const c=Math.cos(rot)*DPR,n=Math.sin(rot)*DPR;cx.globalAlpha=a>1?1:a;cx.setTransform(c,n,-n,c,x*DPR,y*DPR);cx.drawImage(img,-s/2,-s/2,s,s);cx.setTransform(DPR,0,0,DPR,0,0)}
+  else sprW(img,x,y,s,a)}
+function bflush(){if(GLB&&GLB.ok)GLB.flush()}
+
 function sampleText(){ // 'MERRY CHRISTMAS' 글자 모양의 점 위치. 절반 해상도로 뽑아도 점 자리는 충분히 정확하다
   const k=.5,w=Math.max(1,W*k|0),h=Math.max(1,H*k|0),oc=document.createElement('canvas');oc.width=w;oc.height=h;
   const o=oc.getContext('2d');o.font='900 100px Georgia,"Times New Roman",serif';
@@ -1123,16 +1183,16 @@ function frame(now){
     if(inT<INTRO.dur){lt=sm(inState(Math.min(1,1.05-fY[i]))-1);if(lt<.01)continue}
     let a=(d*(.22+.8*sp)+K*.25)*lt*fBt*ex;const dh=fY[i]-bandY;if(dh*dh<.005)a*=1+bandA*(1-dh*dh/.005);
     if(x<-s*2||y<-s*2||x>W+s*2||y>H+s*2)continue; // 화면 밖(가까이 다가간 장면에서 많다)
-    if(fG[i]<GX)spr(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(1.75+.6*TM),a*(.75+.25*TM));else spr(DOT[ci],x,y,s*1.8,a*1.22);
-    if(!QS.lite&&i>=40&&fH[i]<acc*.22&&TM<.99)spr(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈(낮은 화질에서는 겹쳐 그리지 않음)
-    if(sp>.8&&d>.55&&lt>.99){spr(FLARE,x,y,s*3.8,(sp-.8)*5.2*d*(1-TM));if(TM>.01)spr(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
+    if(fG[i]<GX)bq(glyph(fQ[i]<mixM*1.01?chB[i%chB.length]:chA[i%chA.length],ci),x,y,s*(1.75+.6*TM),a*(.75+.25*TM));else bq(DOT[ci],x,y,s*1.8,a*1.22);
+    if(!QS.lite&&i>=40&&fH[i]<acc*.22&&TM<.99)bq(DOT[8],x,y-s*.35,s*1.1,a*.4*(1-K)*(1-TM)); // 가지에 쌓인 눈(낮은 화질에서는 겹쳐 그리지 않음)
+    if(sp>.8&&d>.55&&lt>.99){bq(FLARE,x,y,s*3.8,(sp-.8)*5.2*d*(1-TM));if(TM>.01)bq(glyph('✦',8),x,y,s*3.2,(sp-.8)*5*d*TM)}
   }
   const gStep=QS.lite?3:Q<.7?2:1;
   for(let i=0;i<N.g;i+=gStep){
     place(gA[i],gR[i],gY[i],gH[i]);proj(WX,WY,WZ);if(PZ<0)continue;
     const b=.25+.75*(.5+.5*Math.sin(gS[i]*46-MPh*5))**4;
     const ga=depth(PZ)*b*(1-K*.85)*(inT<INTRO.dur?sm(inState(1-gS[i])-1):1);
-    if(gH[i]<TM)sprW(glyph(i%2?'~':'*',i%3?6:8),PX,PY,Math.min(44,FOC/PZ*.032),ga);else sprW(DOT[i%3?6:8],PX,PY,Math.min(30,FOC/PZ*.02),ga);
+    if(gH[i]<TM)bq(glyph(i%2?'~':'*',i%3?6:8),PX,PY,Math.min(44,FOC/PZ*.032),ga);else bq(DOT[i%3?6:8],PX,PY,Math.min(30,FOC/PZ*.02),ga);
   }
   for(let i=0;i<N.l;i++){
     place(lA[i],lR[i],lY[i],lH[i]);
@@ -1146,9 +1206,10 @@ function frame(now){
     b+=lF[i];if(lF[i]>.35)ci=lFC[i];lF[i]*=Math.exp(-dt*3);
     const d=depth(PZ)*(1-K*.85),s=Math.min(80,FOC/PZ*.055)*(.6+.45*b);
     if(PX<-s||PY<-s||PX>W+s||PY>H+s)continue;
-    if(lH[i]<TM){if(!QS.lite)spr(LGL[ci],PX,PY,s*.8,d*b*.35);spr(glyphC(LCH[i%4],LC[ci]),PX,PY,s*.8,d*b*1.1)}
-    else{spr(LGL[ci],PX,PY,s*.82,d*b*(QS.lite?1.2:1.05));if(!QS.lite)spr(DOT[8],PX,PY,s*.22,d*b)} // 빛점 가운데가 이미 흰색이라 낮은 화질에서는 흰 심을 따로 겹치지 않는다
+    if(lH[i]<TM){if(!QS.lite)bq(LGL[ci],PX,PY,s*.8,d*b*.35);bq(glyphC(LCH[i%4],LC[ci]),PX,PY,s*.8,d*b*1.1)}
+    else{bq(LGL[ci],PX,PY,s*.82,d*b*(QS.lite?1.2:1.05));if(!QS.lite)bq(DOT[8],PX,PY,s*.22,d*b)} // 빛점 가운데가 이미 흰색이라 낮은 화질에서는 흰 심을 따로 겹치지 않는다
   }
+  bflush();
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   if(cur.fx==='sv')drawVisit(u);
@@ -1170,14 +1231,13 @@ function frame(now){
     proj(sX[i],sY[i],sZ[i]);if(PZ<0)continue;
     const s=Math.min(smax,FOC/PZ*.011*sK[i]),dd=depth(PZ),a=.6*dd*(1-FX.gl*.75)*(1-FX.fw*.65);
     if(PX<-150||PY<-150||PX>W+150||PY>H+150||a<.01)continue;
-    if(sP[i]/TAU<TM){const w=Math.min(110,s*2.6);cx.globalAlpha=Math.min(1,a*1.1);cx.drawImage(glyph(i%3?'*':'❄',8),PX-w/2,PY-w/2,w,w);continue} // 문자 화면
+    if(sP[i]/TAU<TM){bq(glyph(i%3?'*':'❄',8),PX,PY,Math.min(110,s*2.6),a*1.1);continue} // 문자 화면
     const near=PZ<nearZ,mid=!near&&PZ<farZ;
     if(near||mid&&i%8===0){const w=Math.min(150,s*(near?2.4:2)); // 눈 결정(가까운 눈 전부와 중간 눈 조금), 천천히 돈다
-      cx.globalAlpha=Math.min(1,a*(near?.95:.8));
-      if(lite)cx.drawImage(glyph('❄',8),PX-w/2,PY-w/2,w,w);
-      else{const r=T*(.25+.3*sO[i])+sP[i],c=Math.cos(r)*DPR,n=Math.sin(r)*DPR;cx.setTransform(c,n,-n,c,PX*DPR,PY*DPR);cx.drawImage(glyph('❄',8),-w/2,-w/2,w,w);cx.setTransform(DPR,0,0,DPR,0,0)}}
-    else{const w=s*(mid?1.35:.8);cx.globalAlpha=Math.min(1,a*(mid?.9:.75));cx.drawImage(DOT[8],PX-w/2,PY-w/2,w,w)} // 중간은 조금 큰 점, 멀리는 작은 점
+      bq(glyph('❄',8),PX,PY,w,a*(near?.95:.8),lite?0:T*(.25+.3*sO[i])+sP[i])}
+    else bq(DOT[8],PX,PY,s*(mid?1.35:.8),a*(mid?.9:.75)); // 중간은 조금 큰 점, 멀리는 작은 점
   }
+  bflush();
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(FX.gl>.01)globeGlass(FX.gl);
   if(pAlive>0){pAlive=0; // 살아 있는 불꽃 입자가 없으면 520칸을 돌지 않는다
@@ -1891,15 +1951,15 @@ if(/[?&]debug=1/.test(location.search)){
   document.body.appendChild(hud);
   let di=0;const _di=cx.drawImage;cx.drawImage=function(){di++;return _di.apply(this,arguments)};
   const P=window.__perf={frames:0,long:0,worst:0,work:0,draws:0,t0:performance.now()};
-  let last=0,gaps=[],works=[],wdi=0,wn=0;const _frame=frame;
-  frame=function(now){const a=performance.now(),d0=di;_frame(now);if(di===d0)return;const w=performance.now()-a;
+  let last=0,gaps=[],works=[],wdi=0,wn=0,wgl=0;const _frame=frame;
+  frame=function(now){const a=performance.now(),d0=di,g0=GLB?GLB.drawn:0;_frame(now);if(di===d0)return;wgl+=(GLB?GLB.drawn:0)-g0;const w=performance.now()-a;
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
-    hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장\n`+
+    hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}`;
-    gaps=[];works=[];wdi=wn=0},1000);
+    gaps=[];works=[];wdi=wn=wgl=0},1000);
 }
 queueGlyphs();
 console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
