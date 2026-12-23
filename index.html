@@ -3087,9 +3087,9 @@ function stepSnowmen(dt){for(let i=SNOWMEN.length-1;i>=0;i--){const s=SNOWMEN[i]
 const throwPose=(c,J)=>{const s=T-(c.thrT||-9);J[2]=J[3]=0;J[4]=s<.55?-1.7*Math.sin(s/.55*PI):0;J[5]=0},rollPose=(c,J,t)=>{J[2]=J[3]=0;J[4]=J[5]=-.55+.25*Math.sin(t*4)};
 function stepPlay(dt){
   const u=T-sceneT0;
-  if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;const a=plB+1.0+(rnd()-.5)*.4;
-    plSM={k:'sm',a,r:1.95+rnd()*.3,y:.1,g:0,k3:0,t0:T};SNOWMEN.push(plSM);items.push(plSM)}
-  const P=[[plB-1.2,1.95],[plB-.82,2.25],[plSM.a-.2,plSM.r+.15],[plSM.a+.2,plSM.r+.15]];
+  if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;let a,r,n=0;do{a=plB+.78+(rnd()-.5)*.3;r=1.27+rnd()*.5}while(++n<12&&SNOWMEN.some(o=>!o.melt&&Math.hypot(Math.cos(o.a)*o.r-Math.cos(a)*r,Math.sin(o.a)*o.r-Math.sin(a)*r)<.35)); // 세로 화면에서도 보이는 트리 오른쪽 뒤, 먼저 만든 눈사람과 겹치지 않게
+    plSM={k:'sm',a,r,y:.1,g:0,k3:0,t0:T};SNOWMEN.push(plSM);items.push(plSM)}
+  const P=[[plB-.96,1.22],[plB-.56,1.78],[plSM.a-.15,plSM.r+.12],[plSM.a+.15,plSM.r+.12]]; // 트리 왼쪽 뒤에서 눈싸움, 오른쪽 뒤에서 눈사람
   for(const c of CHARS){const i=PLAY.indexOf(c.n);c.p*=Math.exp(-dt*2.4);
     if(i<0){c.off=1;stepChar(c);continue}c.off=0;
     const[ta,tr]=P[i],tx=Math.cos(ta)*tr,tz=Math.sin(ta)*tr,sa=ta+(i%2?.22:-.22),sx=Math.cos(sa)*3.6,sz=Math.sin(sa)*3.6;
