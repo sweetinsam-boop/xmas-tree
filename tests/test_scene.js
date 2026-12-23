@@ -81,7 +81,7 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     for(const st of['3d','2d']){await p.goto(URL_+'?gl=0&style='+st);await p.waitForFunction(d=>typeof SONG_EV!=='undefined'&&(typeof W3==='undefined')===d&&document.readyState==='complete',st==='2d');
       all.push(await p.evaluate(()=>{const len=x=>x.split(' ').reduce((a,z)=>a+ +z.split(':')[1],0);
         return{fast:SHOWN.filter(i=>new Set(SONG_EV[i].ev.filter(e=>e.k).map(e=>e.t.toFixed(2))).size/(SONG_EV[i].dur-2.4)>3).map(i=>SONGS[i].title),n:SHOWN.length,songs:JSON.stringify(SONGS),bad:SONGS.filter((s,i)=>[s.mel,...(s.low?s.low.split('|'):[])].some(v=>Math.abs(len(v)-len(s.ch))>1e-3)||SONG_EV[i].ev.some(e=>e.k&&!(e.m>=21&&e.m<=108&&e.d>0))).map(s=>s.title)}}))}
-    assert.equal(all[0].n,19);assert.deepEqual(all[0].fast,[],'1초에 소리가 평균 3번을 넘는 곡');assert.deepEqual(all[0].bad,[]);assert.equal(all[0].songs,all[1].songs,'3D·2D 곡 목록');
+    assert.equal(all[0].n,19);assert(JSON.parse(all[0].songs).every(s=>s.g>.5&&s.g<2),'곡별 음량 보정');assert.deepEqual(all[0].fast,[],'1초에 소리가 평균 3번을 넘는 곡');assert.deepEqual(all[0].bad,[]);assert.equal(all[0].songs,all[1].songs,'3D·2D 곡 목록');
     await p.goto(URL_+'?gl=0&style=3d');const key=await p.evaluate(()=>STORE_KEY);await c.addInitScript(k=>localStorage.setItem(k,JSON.stringify({playlist:[33,32],known:34})),key);
     await p.goto(URL_+'?gl=0&style=3d');assert.deepEqual(await p.evaluate(()=>playlist),[33,32,34,35,36,37],'저장된 재생목록');
     assert.deepEqual(errs,[]);console.log('통과 곡');await c.close()};
