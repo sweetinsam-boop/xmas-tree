@@ -1096,6 +1096,7 @@ const XMSG=[['Merry Christmas','크리스마스가 왔어요, 모두에게 기�
 function xmasStart(){const h=new Date().getHours();xm.t=T;xm.k=XMAS_PV?(xm.k+1)%XMSG.length:h%XMSG.length;xm.h=h;santa.next=T;
   if(cur===INTRO)return;if(cur.fx||cur.text||cur.burst||cur.chars){order.unshift(SCENES[0]);nextScene(T)} // 글자·특별 장면 위에 겹치지 않게 트리만 있는 정면 장면으로
   playChime(1,1)}
+const xmHint=()=>{const e=document.getElementById('hint'),r=e&&e.offsetParent!==null&&getComputedStyle(e).opacity>.05?e.getBoundingClientRect():null;return r&&r.height?Math.max(14,H*.045)+(innerHeight-r.top)*H/innerHeight:Math.max(14,H*.045)}; // '화면을 누르면' 안내가 떠 있으면 그 위로
 function drawXmas(dt){
   xmasCheck();const t=T-xm.t;
   if(t<XMAS_DUR){
@@ -1112,7 +1113,7 @@ function drawXmas(dt){
       cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
       let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
       const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};while(fs>18&&wid(fs)>W*.86)fs--; // 가장 긴 문구도 화면 폭에 들어가게
-      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-Math.max(14,H*.045)+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
+      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
       {const bw=wid(fs)+fs*1.2,bx=W/2-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
       cx.font=EN(fs);
       const w=cx.measureText(en).width,x0=W/2-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
@@ -3213,6 +3214,7 @@ const XMSG=[['Merry Christmas','크리스마스가 왔어요, 모두에게 기�
 function xmasStart(){const h=new Date().getHours();xm.t=T;xm.k=XMAS_PV?(xm.k+1)%XMSG.length:h%XMSG.length;xm.h=h;santa.next=T;
   if(cur===INTRO)return;if(cur.fx||cur.text||cur.burst||cur.chars){order.unshift(SCENES[0]);nextScene(T)} // 글자·특별 장면 위에 겹치지 않게 트리만 있는 정면 장면으로
   playChime(1,1)}
+const xmHint=()=>{const e=document.getElementById('hint'),r=e&&e.offsetParent!==null&&getComputedStyle(e).opacity>.05?e.getBoundingClientRect():null;return r&&r.height?Math.max(14,H*.045)+(innerHeight-r.top)*H/innerHeight:Math.max(14,H*.045)}; // '화면을 누르면' 안내가 떠 있으면 그 위로
 function drawXmas(dt){
   xmasCheck();const t=T-xm.t;
   if(t<XMAS_DUR){
@@ -3229,7 +3231,7 @@ function drawXmas(dt){
       cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
       let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
       const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};while(fs>18&&wid(fs)>W*.86)fs--; // 가장 긴 문구도 화면 폭에 들어가게
-      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-Math.max(14,H*.045)+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
+      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
       {const bw=wid(fs)+fs*1.2,bx=W/2-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
       cx.font=EN(fs);
       const w=cx.measureText(en).width,x0=W/2-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
