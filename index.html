@@ -3000,6 +3000,37 @@ function askTilt(){if(tiltAsked)return;tiltAsked=true;const D=window.DeviceOrien
 if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')addEventListener('click',askTilt,{capture:true});else askTilt()}
 {const m=/[?&]debug=1/.test(location.search)&&/[?&]tilt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);if(m)setInterval(()=>{TILT.x=+m[1];TILT.y=+m[2];TILT.t=performance.now()},200)} // 시험용: ?debug=1&tilt=x,y 로 기울기를 흉내 낸다(0,1 = 뒤집음)
 // ---------- 배경 동물: 멀리 설원에서 겨울 동물들이 가끔 장난치며 지나간다(작게, 가끔만). 누르면 그때만 한마디 한다 ----------
+// ---------- 달: 밤새 하늘을 천천히 가로지른다(실제 하늘처럼 한 시간에 15도). 누르면 떡방아 찧던 달토끼가 뛰어나와 항의한다 ----------
+const MOON_DPH=15; // 달이 한 시간에 움직이는 각도(도). 더 빠르게 하려면 이 값만 키우면 된다
+const MOONV=new Float32Array([-.364,.201,-.909]); // 처음 자리는 예전 고정 달과 같다
+function updMoon(){ // 동쪽 지평선(왼쪽)에서 떠 남쪽 하늘(높이 약 13도)을 지나 서쪽(오른쪽)으로 진다. 12시간에 한 번 건너고, 산 아래로 지면 다시 동쪽에서 뜬다
+  const p=(.379+T*MOON_DPH/180/3600)%1,az=-PI/2+p*PI,el=.25*Math.sin(p*PI)-.03,c=Math.cos(el);
+  MOONV[0]=c*Math.sin(az);MOONV[1]=Math.sin(el);MOONV[2]=-c*Math.cos(az)}
+const BUN=['떡 찧는 중이니까 건들지 마!','아, 또 누르네? 방아 찧는 중이라고!','진짜 화낸다! 떡 다 쏟을 뻔했잖아!','으아아! 절굿공이로 콩 한다?!','그만! 오늘 떡 안 나눠 줄 거야!'];
+let bunT=-99,bunLv=0,bunS='',bunX=0,bunY=0,bunR=0;
+function moonScr(){ // 달이 화면 어디에 있는지(없으면 false)
+  if(typeof W3==='undefined'||!W3||!W3.on()||FX.gl>.5||MOONV[1]<.01)return false;
+  proj(CX+MOONV[0]*60,CY+MOONV[1]*60,CZ+MOONV[2]*60);if(PZ<=0||PX<-40||PX>W+40||PY<-40||PY>H+40)return false;
+  bunX=PX;bunY=PY;bunR=FOC/PZ*60*.021;return true}
+function tapMoon(x,y){if(T-bunT<3.4||!moonScr())return false; // 토끼가 나와 있는 동안은 다시 부르지 않는다
+  if(Math.hypot(x-bunX,y-bunY)>Math.max(44*SC_,bunR*2.2))return false;
+  bunLv=T-bunT<18?Math.min(BUN.length-1,bunLv+1):0;bunS=BUN[bunLv]; // 18초 안에 또 누르면 점점 더 화낸다
+  bunT=T;addRing(bunX,bunY,70*SC_,1);playChime(0,0);return true}
+const bunImg=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.font='72px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🐇',48,52);
+  if(g.getImageData(48,52,1,1).data[3]<10&&g.getImageData(40,60,1,1).data[3]<10){g.fillStyle='#f4f0ea';g.beginPath();g.ellipse(48,62,22,18,0,0,TAU);g.ellipse(48,36,13,12,0,0,TAU);g.ellipse(42,16,4,13,-.2,0,TAU);g.ellipse(54,16,4,13,.2,0,TAU);g.fill()}return c})(); // 그림 글자가 없는 기기는 흰 토끼 모양
+function drawMoonBun(){
+  const t=T-bunT;if(t>3.4||!moonScr())return;
+  const out=sm(Math.min(1,t/.45)),back=sm(Math.max(0,(t-2.8)/.6)),k=out*(1-back),sz=Math.max(34*SC_,bunR*4.5)*(.3+.7*k);
+  const shake=t>.45&&t<2.8?Math.sin(t*(30+bunLv*8))*(1.5+bunLv*1.6)*SC_:0;
+  const x=bunX+bunR*1.3*k+shake,y=bunY+bunR*(2.6*k)-Math.abs(Math.sin(t*9))*sz*.12*(t>.45&&t<2.8?1:0); // 달에서 뛰어나와 바로 아래에서 발을 구른다
+  cx.globalCompositeOperation='source-over';cx.globalAlpha=Math.min(1,k*1.4);
+  cx.save();cx.translate(x,y);
+  const sw=t>.45&&t<2.8?-.6+.9*Math.abs(Math.sin(t*(6+bunLv*2))):-.3; // 절굿공이를 휘두른다
+  cx.save();cx.translate(sz*.28,-sz*.05);cx.rotate(sw);cx.fillStyle='#b98250';cx.fillRect(-sz*.035,-sz*.5,sz*.07,sz*.5);cx.fillStyle='#d8a874';cx.beginPath();cx.ellipse(0,-sz*.52,sz*.1,sz*.07,0,0,TAU);cx.fill();cx.restore();
+  cx.drawImage(bunImg,-sz/2,-sz/2,sz,sz);
+  if(bunLv>=2){cx.font=`${sz*.32|0}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('💢',-sz*.32,-sz*.38)}
+  cx.restore();cx.globalAlpha=1;
+  const a=Math.min(1,(t-.35)*6,(2.9-t)*3);if(a>0)svBubble(x,y-sz*.62,bunS,a,Math.max(14,Math.min(22,sz*.3)),KFONT,bunLv>=2?'#c8203a':'#24476b')}
 const KFONT=document.getElementById('v2d')?"'IBM Plex Sans KR',sans-serif":"'Gowun Batang',sans-serif"; // 3D 화면 문서에만 v2d가 있다
 const ANI=[ // e: 그림 글자(그리지 못하면 f), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
   {e:'🐻‍❄️',f:'🐻',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
@@ -3440,9 +3471,10 @@ vec3 pl(vec3 p,float h){p.xz*=uB;if(uE>0.){float r=length(p.xz),a=atan(p.z,p.x);
 float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec2 hs2(vec2 p){float n=hs(p);return vec2(n,hs(p+n+7.1));}
 `;
-  const MOON='normalize(vec3(-.36,.205,-.9))';
+  const MOON='uMoon'; // 달 방향은 매 장 updMoon()이 정한다
   // 유리·금속에 비치는 풍경: 밤하늘, 달, 숲, 따뜻한 눈밭, 창가의 불빛 점들
-  const ENV=`vec3 env(vec3 d,float ro){float h=d.y;vec3 c=mix(vec3(.20,.27,.50),vec3(.02,.035,.12),smoothstep(-.05,.8,h));
+  const ENV=`uniform vec3 uMoon;
+vec3 env(vec3 d,float ro){float h=d.y;vec3 c=mix(vec3(.20,.27,.50),vec3(.02,.035,.12),smoothstep(-.05,.8,h));
 c=mix(vec3(.62,.40,.27)*(.55+.45*smoothstep(-.9,-.1,h)),c,smoothstep(-.12-ro*.4,.05+ro*.4,h));
 c*=1.-.72*(1.-ro)*smoothstep(.25,.08,h)*smoothstep(-.1,.0,h)*(.6+.4*sin(atan(d.z,d.x)*23.));
 c+=vec3(1.5,1.7,2.1)*pow(max(dot(d,${MOON}),0.),mix(240.,10.,ro))*mix(3.,.35,ro);
@@ -3452,9 +3484,9 @@ return c;}
 `;
   const SRC={
   sky:[HD+`layout(location=0)in vec2 q;out vec2 v;void main(){v=q;gl_Position=vec4(q,1.,1.);}`,
-HD+CAM.replace('uniform float uT;','uniform float uT,uAu,uFw,uGl,uMb,uMe,uLit,uPx,uSo;')+TM_+`uniform vec3 uW;uniform sampler2D uN;uniform vec4 uG[16];uniform int uGn;in vec2 v;out vec4 o;
+HD+CAM.replace('uniform float uT;','uniform float uT,uAu,uFw,uGl,uMb,uMe,uLit,uPx,uSo;')+TM_+`uniform vec3 uW,uMoon;uniform sampler2D uN;uniform vec4 uG[16];uniform int uGn;in vec2 v;out vec4 o;
 float ridge(float az,float k,float s){vec4 n=texture(uN,vec2(az*k,s));vec4 m=texture(uN,vec2(az*k*3.,s+.37));return n.r*.72+m.g*.22+texture(uN,vec2(az*k*9.,s+.71)).r*.08;}
-vec3 dome(vec3 d){float h=max(d.y,0.);vec2 m2=normalize(vec2(-.36,-.9));float tw=.5+.5*dot(normalize(d.xz),m2);
+vec3 dome(vec3 d){float h=max(d.y,0.);vec2 m2=normalize(uMoon.xz);float tw=.5+.5*dot(normalize(d.xz),m2);
 vec3 c=mix(vec3(.018,.056,.150),vec3(.0022,.0062,.027),smoothstep(0.,.36,h));
 c+=vec3(.120,.052,.036)*exp(-h*17.)*(.15+.85*tw*tw);c+=vec3(.006,.012,.034)*exp(-h*4.)*tw;return c;}
 vec3 stars(vec3 d){vec3 c=vec3(0.);if(d.y<0.)return c;vec2 s=d.xz/(1.+d.y);for(int k=0;k<2;k++){float f=k==0?46.:92.;vec2 u=s*f,i=floor(u),q=hs2(i+float(k)*31.);float b=hs(i+3.7+float(k)*17.);if(b>.70){float r=length(u-i-.15-.7*q)/(f*uPx);float mg=pow((b-.70)/.30,6.)*2.6+.07;
@@ -3508,7 +3540,7 @@ if(d.y>0.){col=dome(d);
 HD+TM_+`in vec2 v;in float z_;in float sh;in float fd;in vec2 xz;uniform sampler2D uI;uniform vec3 uH,uW;uniform float uA;out vec4 o;void main(){vec4 t=texture(uI,v);if(t.a<.02||z_<.3)discard;vec3 c=t.rgb/max(t.a,.01)*sh*vec3(.30,.36,.50);c+=c*uW*7./(1.+dot(xz,xz)*.35);c=mix(c,uH,1.-exp(-max(z_-3.6,0.)*.050));float a=t.a*uA*fd*smoothstep(.3,.9,z_);o=vec4(tm(c)*a,a);}`],
   // 바늘잎 가지(uK=0)와 가지 위 눈덩이(uK=1)
   fir:[HD+CAM+PLC+`layout(location=0)in vec4 q;layout(location=1)in vec3 qn;layout(location=2)in vec4 ip;layout(location=3)in vec4 id;layout(location=4)in vec4 iu;layout(location=5)in vec4 ix;layout(location=6)in vec4 w0;layout(location=7)in vec4 w1;
-uniform vec3 uL[120];uniform vec3 uCA[2],uCB[2];uniform float uPM,uD,uFr,uSn,uK,uBake,uRb,uMg;uniform vec3 uWm;out vec3 vc;
+uniform vec3 uL[120];uniform vec3 uCA[2],uCB[2];uniform float uPM,uD,uFr,uSn,uK,uBake,uRb,uMg;uniform vec3 uWm,uMoon;out vec3 vc;
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
 void main(){float h=iu.w;vec3 X=id.xyz,Y=iu.xyz,Z=cross(X,Y);float fresh=smoothstep(uFr+.02,uFr-.03,ip.y);float sc=ip.w*(1.-smoothstep(h*.7,h*.7+.3,uD));
 if(uK>.5)sc*=mix(uSn*1.15,1.12,fresh)*step(h,mix(.5,.97,fresh));else sc*=uMg*(1.-.4*uE);
@@ -4002,7 +4034,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     for(let i=0;i<lv;i++){w=Math.max(2,w>>1);h=Math.max(2,h>>1);const t=tex(w,h,1);o.bl.push({t,f:fb(t),w,h})}return o}
   function free(o){if(!o)return;g.deleteTexture(o.t);g.deleteFramebuffer(o.f);if(o.m)g.deleteFramebuffer(o.m);o.del.forEach(r=>g.deleteRenderbuffer(r));o.bl.forEach(b=>{g.deleteTexture(b.t);g.deleteFramebuffer(b.f)})}
   let CM=null; // 지금 쓰는 카메라 값
-  function use(k){const p=P[k];g.useProgram(p.p);const u=p.u;if(u.uC&&CM){g.uniform3fv(u.uC,CM.C);u.uR&&g.uniform3fv(u.uR,CM.R);u.uU&&g.uniform3fv(u.uU,CM.U);u.uF&&g.uniform3fv(u.uF,CM.F);u.uP&&g.uniform2fv(u.uP,CM.P)}u.uT&&g.uniform1f(u.uT,T%3600);u.uE&&g.uniform1f(u.uE,E);u.uB&&g.uniform1f(u.uB,TB);u.uWm&&g.uniform3fv(u.uWm,warm);return u}
+  function use(k){const p=P[k];g.useProgram(p.p);const u=p.u;if(u.uC&&CM){g.uniform3fv(u.uC,CM.C);u.uR&&g.uniform3fv(u.uR,CM.R);u.uU&&g.uniform3fv(u.uU,CM.U);u.uF&&g.uniform3fv(u.uF,CM.F);u.uP&&g.uniform2fv(u.uP,CM.P)}u.uT&&g.uniform1f(u.uT,T%3600);u.uE&&g.uniform1f(u.uE,E);u.uB&&g.uniform1f(u.uB,TB);u.uWm&&g.uniform3fv(u.uWm,warm);u.uMoon&&g.uniform3fv(u.uMoon,MOONV);return u}
   const warm=[.2,.12,.05];
   // 잎 색: [어두운 쪽, 밝은 쪽] 초록·얼음·장미·보라·황금
   const FC=[[[.007,.040,.017],[.070,.215,.066]],[[.012,.045,.075],[.16,.30,.40]],[[.060,.016,.028],[.42,.17,.23]],[[.026,.016,.070],[.23,.15,.42]],[[.105,.066,.020],[.66,.48,.19]]].map(p=>p.map(q=>new Float32Array(q)));
@@ -4033,7 +4065,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     g.bindVertexArray(M.q);g.drawArrays(g.TRIANGLE_STRIP,0,4);
     const fa=1-FX.gl;if(fa>.01){const l=RING.map(o=>[o,(o[0]-CX)*fx+(o[1]-CZ)*fz]).filter(o=>o[1]>.2).sort((a,b)=>b[1]-a[1]);
       l.forEach((o,i)=>M.rA.set(o[0],i*4));g.bindBuffer(g.ARRAY_BUFFER,M.rB);g.bufferSubData(g.ARRAY_BUFFER,0,M.rA,0,l.length*4);
-      u=use('tre');bindT(0,imp);g.uniform1i(u.uI,0);g.uniform1f(u.uFw,FX.fw);g.uniform1f(u.uA,fa);const tw=.5+.5*(fx*-.371+fz*-.928);{const q=.15+.85*tw*tw;g.uniform3f(u.uH,.018+.12*q*.8+.006*tw,.056+.052*q*.8+.012*tw,.150+.036*q*.8+.034*tw)};const L=S.lit();g.uniform3f(u.uW,warm[0]*3*L,warm[1]*3*L,warm[2]*3*L);
+      u=use('tre');bindT(0,imp);g.uniform1i(u.uI,0);g.uniform1f(u.uFw,FX.fw);g.uniform1f(u.uA,fa);const tw=.5+.5*(fx*MOONV[0]+fz*MOONV[2])/Math.hypot(MOONV[0],MOONV[2]);{const q=.15+.85*tw*tw;g.uniform3f(u.uH,.018+.12*q*.8+.006*tw,.056+.052*q*.8+.012*tw,.150+.036*q*.8+.034*tw)};const L=S.lit();g.uniform3f(u.uW,warm[0]*3*L,warm[1]*3*L,warm[2]*3*L);
       g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.bindVertexArray(M.tre);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,l.length)}
     if(!S.one)blit()};
   S.begin=()=>{ptN=0;uL.fill(0)};
@@ -4133,6 +4165,7 @@ function probeGPU(){
   QAUTO=qCeil=qR;redrawStill();
 }
 function frame(now){
+  updMoon();
   if(animStopped)return;
   if(!probed){probed=true;probeGPU()}
   if(!paused&&lastF&&now-lastF<1000/QS.fps-5){if(skipN++===0){pdAcc+=now-lastF;pdN++}animRaf=requestAnimationFrame(frame);return}
@@ -4248,7 +4281,7 @@ function frame(now){
   if(cur.fx==='sv')drawVisit(u);
   if(POPS.length)drawPops(dt);
   drawTreeSnow(dt);
-  drawAniSay();drawOuch();
+  drawMoonBun();drawAniSay();drawOuch();
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
@@ -5027,7 +5060,7 @@ function drawPops(dt){ // 선물 상자에서 튀어나온 인사말: 커지며 
   cx.globalAlpha=1;
 }
 function onTap(x,y){
-  if(tapMeteor(x,y)||tapAnimal(x,y))return; // 별똥별 → 소원 문구, 배경 동물 → 한마디
+  if(tapMoon(x,y)||tapMeteor(x,y)||tapAnimal(x,y))return; // 별똥별 → 소원 문구, 배경 동물 → 한마디
   // 1. 꼭대기 별 클릭 → 황금 폭죽 + 강한 펄스
   if(starPos.vis&&Math.hypot(x-starPos.x,y-starPos.y)<56*SC_){
     starP=1.6;burst(starPos.x,starPos.y,40,1,1.25);addRing(starPos.x,starPos.y,130*SC_,1);
