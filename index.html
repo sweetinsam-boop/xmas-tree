@@ -983,7 +983,7 @@ function askTilt(){if(tiltAsked)return;tiltAsked=true;const D=window.DeviceOrien
 if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')addEventListener('click',askTilt,{capture:true});else askTilt()}
 {const m=/[?&]debug=1/.test(location.search)&&/[?&]tilt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);if(m)setInterval(()=>{TILT.x=+m[1];TILT.y=+m[2];TILT.t=performance.now()},200)} // 시험용: ?debug=1&tilt=x,y 로 기울기를 흉내 낸다(0,1 = 뒤집음)
 // ---------- 배경 동물: 멀리 설원에서 겨울 동물들이 가끔 장난치며 지나간다(작게, 가끔만). 누르면 그때만 한마디 한다 ----------
-const KFONT=typeof W3==='undefined'?"'Gowun Batang',sans-serif":"'IBM Plex Sans KR',sans-serif";
+const KFONT=document.getElementById('v2d')?"'IBM Plex Sans KR',sans-serif":"'Gowun Batang',sans-serif"; // 3D 화면 문서에만 v2d가 있다
 const ANI=[ // e: 그림 글자(그리지 못하면 f), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
   {e:'🐻‍❄️',f:'🐻',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
   {e:'🦌',k:'prance',sp:.55,h:.18,say:['루돌프 형 어디 갔어요?','나도 썰매 끌고 싶다!','뿔이 좀 무거워요..']},
@@ -3024,7 +3024,7 @@ function askTilt(){if(tiltAsked)return;tiltAsked=true;const D=window.DeviceOrien
 if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')addEventListener('click',askTilt,{capture:true});else askTilt()}
 {const m=/[?&]debug=1/.test(location.search)&&/[?&]tilt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);if(m)setInterval(()=>{TILT.x=+m[1];TILT.y=+m[2];TILT.t=performance.now()},200)} // 시험용: ?debug=1&tilt=x,y 로 기울기를 흉내 낸다(0,1 = 뒤집음)
 // ---------- 배경 동물: 멀리 설원에서 겨울 동물들이 가끔 장난치며 지나간다(작게, 가끔만). 누르면 그때만 한마디 한다 ----------
-const KFONT=typeof W3==='undefined'?"'Gowun Batang',sans-serif":"'IBM Plex Sans KR',sans-serif";
+const KFONT=document.getElementById('v2d')?"'IBM Plex Sans KR',sans-serif":"'Gowun Batang',sans-serif"; // 3D 화면 문서에만 v2d가 있다
 const ANI=[ // e: 그림 글자(그리지 못하면 f), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
   {e:'🐻‍❄️',f:'🐻',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
   {e:'🦌',k:'prance',sp:.55,h:.18,say:['루돌프 형 어디 갔어요?','나도 썰매 끌고 싶다!','뿔이 좀 무거워요..']},
