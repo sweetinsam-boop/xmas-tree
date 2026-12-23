@@ -46,5 +46,24 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     assert(await p.evaluate(()=>{const d=cx.getImageData(0,0,cv.width,cv.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return s/d.length})>4,'2D 화면이 비어 있음');
     await p.evaluate(()=>$('styleChips').children[0].click());await is('3d');assert.equal(await p.evaluate(()=>lookMode),'mix','2D에서 저장하며 3D 설정을 지움');
     assert.deepEqual(errs,[]);console.log('통과 화면 스타일');await p.close()};
-  await Promise.all([run(1),run(0),style()]);await b.close();
+  // 드래그·두 손가락·휠로 시점을 바꾸면 되돌리기 단추가 나오고, 장면이 바뀌어도 시점이 유지되며, 단추로 돌아온다. 드래그는 누르기로 세지 않는다
+  const move=async gl=>{
+    const p=await b.newPage({viewport:{width:480,height:300}}),errs=[];p.on('pageerror',e=>errs.push(e.message));
+    await p.addInitScript(()=>{const q=[];window.requestAnimationFrame=f=>{q.push(f);return q.length};let t=1000;window.__run=(n,ms)=>{for(let i=0;i<n;i++){t+=ms;q.splice(0).forEach(f=>f(t))}}});
+    await p.goto(URL_+'?q='+gl+'&debug=1&scene=0&gl='+gl);await p.evaluate(()=>{FB.on();__run(4,50);window.__tap=0;const o=onTap;onTap=(...a)=>{__tap++;o(...a)}});
+    const st=()=>p.evaluate(()=>({on:view.on,btn:!$('back').hidden,off:view.off,dist:cam.dist,pitch:cam.pitch,y:CY,tap:__tap}));
+    await p.mouse.move(240,150);await p.mouse.down();await p.mouse.move(242,151);await p.mouse.up();
+    let s=await st();assert(s.tap===1&&!s.on&&!s.btn,'누르기 '+JSON.stringify(s));
+    await p.mouse.down();await p.mouse.move(300,150);await p.mouse.move(380,150);await p.mouse.up();await p.evaluate(()=>__run(10,50));
+    s=await st();assert(s.tap===1&&s.on&&s.btn&&s.off<-.5,'드래그 '+JSON.stringify(s));
+    await p.evaluate(()=>{nextScene(T);__run(10,50)});const s2=await st();assert(Math.abs(s2.off-s.off)<.02&&Math.abs(s2.dist-s.dist)<.02,'장면이 바뀌며 시점이 움직임');
+    for(let i=0;i<20;i++)await p.mouse.wheel(0,-300);await p.evaluate(()=>__run(10,50));s=await st();assert(Math.abs(s.dist-.8)<.02,'확대 한계 '+s.dist);
+    // 두 손가락을 오므리면 멀어지고, 끝까지 올려다봐도 카메라가 눈밭 아래로 내려가지 않는다
+    await p.evaluate(()=>{const f=(t,id,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true}));
+      f('pointerdown',11,40,150);f('pointerdown',12,440,150);for(let k=1;k<=18;k++){f('pointermove',11,40+k*10,150);f('pointermove',12,440-k*10,150)}f('pointerup',11,220,150);f('pointerup',12,260,150);
+      for(let k=0;k<20;k++)moveView(0,-60,1,0,0);__run(10,50)});
+    s=await st();const far=gl?4.8:3.9;assert(Math.abs(s.dist-far)<.05&&s.y>.05&&s.tap===1,'축소·바닥 '+JSON.stringify(s));
+    await p.evaluate(()=>{$('back').click();__run(60,50)});s=await st();assert(!s.on&&!s.btn&&Math.abs(s.off)<.05&&s.dist<3.85,'되돌리기 '+JSON.stringify(s));
+    assert.deepEqual(errs,[]);console.log('통과 시점 gl='+gl);await p.close()};
+  await Promise.all([run(1),run(0),style(),move(1),move(0)]);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

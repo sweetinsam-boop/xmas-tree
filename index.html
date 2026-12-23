@@ -39,7 +39,7 @@ S2D=S2D==='2d';if(S2D)document.documentElement.style.visibility='hidden';
   color-scheme:dark;
 }
 html,body{height:100%;margin:0;background:#050d1c;background:var(--night);color:#f3efe6;color:var(--ink);font-family:var(--f-ui);overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;top:0;left:0;width:100%;height:100%;display:block}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 button:focus{outline:2px solid var(--gold);outline-offset:3px}
 button:focus:not(:focus-visible){outline:none}
@@ -99,8 +99,12 @@ summary{cursor:pointer;font-size:12px;color:var(--mute);padding:6px 0}
 .cap{position:fixed;left:40px;right:40px;bottom:36px;bottom:calc(36px + env(safe-area-inset-bottom,0px));margin:0;text-align:left;font-family:var(--f-display);font-size:24px;font-size:clamp(20px,2.7vw,36px);line-height:1.3;color:var(--ink);text-shadow:0 1px 14px rgba(3,8,20,.8);opacity:0;transition:opacity 1.6s;pointer-events:none}
 @media (max-width:700px){.cap{left:20px;right:20px;bottom:76px;bottom:calc(76px + env(safe-area-inset-bottom,0px));text-align:center}}
 .cap.show{opacity:1}
+/* 드래그·확대로 기본 화면을 벗어난 동안에만 보이는 되돌리기 단추 */
+.back{position:fixed;right:16px;bottom:22px;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;min-height:44px;padding:0 18px 0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--gold-b);color:var(--gold);font-size:14px;white-space:nowrap;cursor:pointer;z-index:10;animation:appear .3s var(--ease)}
+.back .ic{width:18px;height:18px;margin-right:8px}
+@media (max-width:700px){body.moved .hint{bottom:80px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
 body.nocursor{cursor:none}
-body.night .ui,body.night .panel,body.night .hint,body.night .cap,body.night .sleep{filter:brightness(.55) sepia(.5)}
+body.night .ui,body.night .back,body.night .panel,body.night .hint,body.night .cap,body.night .sleep{filter:brightness(.55) sepia(.5)}
 
 /* 쉬는 화면 */
 .sleep{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(4,10,22,.9);z-index:30;opacity:0;pointer-events:none;transition:opacity .8s var(--ease);text-align:center;padding:24px}
@@ -238,6 +242,7 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <p class="sub">눈 덮인 숲에 별이 내려앉으면 불이 켜집니다</p>
   </div>
 </div>
+<button class="back" id="back" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.8M4.5 4.5v4.3h4.3"/></svg>기본 화면으로</button>
 <button class="hint" id="hint"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.6l9.5-2.1v10.9"/><circle cx="6.6" cy="17.5" r="2.4"/><circle cx="16.1" cy="15.4" r="2.4"/></svg>화면을 누르면 캐럴이 시작됩니다</button>
 
 <!-- 3D를 못 쓰는 기기용 그림(이 페이지의 3D 장면을 미리 찍은 것): 잎만 있는 트리와 배경 -->
@@ -2380,7 +2385,7 @@ let acc=1; // 바닥과 가지에 쌓인 눈 양 0~1 (숲속 설원이라 늘 �
 // 먼 하늘 산타 썰매 + 별가루 꼬리 풀
 const STN=420,stX=F32(STN),stY=F32(STN),stVX=F32(STN),stVY=F32(STN),stL=F32(STN),stM=F32(STN),stC=new Uint8Array(STN),stS=F32(STN);let stI=0;
 const SKYK=1; // 하늘 산타 일행의 크기(인물 길이 1/100이 차지하는 픽셀)
-const santa={on:0,hide:0,ph:0,t:0,dur:16,next:2.5,dir:1,y0:.2,y1:.16,arc:-.08,emit:0,x:0,y:0,sc:1};
+const santa={on:0,hide:0,ph:0,t:0,dur:16,next:2.5,dir:1,y0:.2,y1:.16,arc:-.08,emit:0,x:0,y:0,sc:1,ox:0}; // ox: 시점을 돌린 만큼 옆으로 옮긴 픽셀
 const starPos={x:0,y:0,vis:0};
 // 지금 화면에서 산과 숲 위로 밤하늘만 보이는 띠 [위, 아래, 산과 숲의 가장 높은 화면 자리]
 function skyBand(){
@@ -2391,7 +2396,7 @@ const skyRoom=([a,b]=skyBand())=> Math.max(0,Math.min(1,(b-a)/30-.3)); // 썰매
 function startSanta(now){
   santa.on=1;santa.t=0;santa.dur=RM?34:20+rnd()*5;santa.ph=rnd()*TAU;
   santa.y0=rnd()*2-1;santa.y1=rnd()*2-1;
-  santa.emit=0;santa.hide=0;
+  santa.emit=0;santa.hide=0;santa.ox=0;
 }
 function addStardust(x,y,vx,vy,ci,s=1){stS[stI]=s; // s: 크기 배율
   stX[stI]=x;stY[stI]=y;stVX[stI]=vx;stVY[stI]=vy;
@@ -2448,6 +2453,30 @@ const env=(u,a,b,c,d)=>{const s=x=>x<=0?0:x>=1?1:x*x*(3-2*x);return s((u-a)/(b-a
 // ---------- 투영 ----------
 let W,H,DPR,FOC,SC_=1,BG,CX,CY,CZ,rx,rz,ux,uy,uz,fx,fy,fz,PX,PY,PZ,WX,WY,WZ,T=0;
 const TX=F32(N.f),TY=F32(N.f);
+// 사용자가 드래그·확대로 정한 시점. 잡고 있는 동안은 장면이 바뀌어도 카메라가 저절로 움직이지 않는다
+// yaw는 자동 회전(ay)에서 벗어난 각도라, 놓으면 0으로 돌아가며 원래 보던 쪽으로 이어진다
+const view={on:false,yaw:0,pitch:0,dist:0,ty:0,off:0,home:null};let ay=0;
+const lim=(v,a,b)=>Math.min(b,Math.max(a,v));
+function moveView(dx,dy,zoom,py,pan){ // dx,dy: 끈 픽셀, zoom: 배율, py: 확대할 때 제자리에 있을 높이, pan: 두 손가락을 함께 위아래로 옮긴 픽셀
+  if(cur===INTRO||animStopped)return;
+  if(!view.on){view.on=true;view.home={...cam};Object.assign(view,{yaw:view.off,pitch:cam.pitch,dist:cam.dist,ty:cam.ty});camV.ys=camV.pitch=camV.dist=camV.ty=cam.ys=0;$('back').hidden=false;document.body.classList.add('moved')}
+  const k=3.2/Math.min(W,H),gl=W3&&W3.on(),d=lim(view.dist/zoom,.8,gl?4.8:3.9); // 4.8: 가장 가까운 숲 나무(거리 6)보다 안쪽
+  view.ty=lim(view.ty+((H*.47-py)*(view.dist-d)+pan*d)/FOC,.05,1.15);view.dist=d;view.yaw-=dx*k;
+  view.pitch=lim(view.pitch+dy*k*.7,Math.max(gl?-.4:-.17,Math.asin(lim((.06-view.ty)/d,-1,1))),gl?1.2:.12); // 눈밭 아래로 내려가지 않게. 대체 그림은 정면 한 장뿐이라 조금만
+  if(paused){Object.assign(cam,{yaw:ay+view.yaw,pitch:view.pitch,dist:view.dist,ty:view.ty});shiftSky(view.yaw-view.off,0);view.off=view.yaw;stillSoon()}
+}
+function resetView(){
+  if(!view.on)return;view.on=false;$('back').hidden=true;document.body.classList.remove('moved');
+  view.off-=Math.round(view.off/TAU)*TAU; // 가까운 쪽으로 돌아 돌아간다
+  if(paused){Object.assign(cam,view.home,{yaw:ay});view.off=0;stillSoon()}
+}
+let stillRaf=0;const stillSoon=()=>{cancelAnimationFrame(stillRaf);stillRaf=requestAnimationFrame(redrawStill)};
+// 화면 좌표로 나는 먼 하늘의 것들(썰매·별가루·불꽃·유성)이 시점을 돌려도 밤하늘에 붙어 있게 옮긴다
+function shiftSky(dyaw,dpitch){
+  const x=dyaw*FOC,y=-dpitch*FOC;if(!x&&!y)return;
+  santa.ox+=x;for(let i=0;i<STN;i++)if(stS[i]<1)stX[i]+=x; // 높이는 drawSanta가 하늘 띠에 맞춘다
+  for(const b of fws){b.x+=x;b.sx+=x;b.y+=y}for(const m of mets)if(!m.wish){m.x0+=x;m.x1+=x;m.y0+=y;m.y1+=y}
+}
 function setCam(){
   const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);
   CX=sy*cp*cam.dist;CY=cam.ty+sp*cam.dist;CZ=cy*cp*cam.dist;
@@ -2821,7 +2850,7 @@ function globeInside(dt,f,u){
 }
 function globeGlass(f){
   proj(0,GY,0);if(PZ<0)return;const x=PX,y=PY,r=FOC*GR/Math.sqrt(Math.max(.1,PZ*PZ-GR*GR));
-  proj(0,-.03,0);const by=PY;cx.save();cx.beginPath();cx.rect(0,0,W,by);cx.clip(); // 받침에 묻힌 아래쪽 유리는 그리지 않는다
+  const sn=(GY+.03)/(GR*Math.max(.05,Math.cos(cam.pitch))),by=sn<1?y+r*sn:H;cx.save();cx.beginPath();cx.rect(0,0,W,by);cx.clip(); // 받침에 묻힌 아래쪽 유리는 그리지 않는다
   cx.globalCompositeOperation='lighter';cx.globalAlpha=f;
   cx.save();cx.translate(x,y);cx.scale(r/100,r/100);cx.fillStyle=GG_RG;cx.beginPath();cx.arc(0,0,104,0,TAU);cx.fill();cx.restore();
   if(!(W3&&W3.on())||TM>.01)for(let ri=0;ri<RIM.length;ri+=QS.lite?2:1){const[a,h,p]=RIM[ri];pt(h,'·','#dcebff',x+Math.cos(a)*r,y+Math.sin(a)*r,(2+3*h)*SC_,f*(.25+.6*Math.max(0,Math.sin(T*1.6+p))))}
@@ -2933,6 +2962,9 @@ function placeSky(x,y,px,dir,p,al){ // px: 인물 길이 1/100의 화면 픽셀 
 }
 function drawSanta(dt){
   const band=santa.on||T>=santa.next||stL.some(v=>v>0)?skyBand():[0,0,0];
+  // 시점이 바뀌어 하늘 띠가 움직이면 별가루도 썰매와 함께 옮겨 꼬리가 끊기지 않게 한다
+  const bp=santa.band;if(bp&&bp[1]-bp[0]>1&&band[1]-band[0]>1)for(let i=0;i<STN;i++)if(stL[i]>0&&stS[i]<1)stY[i]=band[0]+(stY[i]-bp[0])*(band[1]-band[0])/(bp[1]-bp[0]);
+  santa.band=band;
   // 별가루 꼬리 업데이트 및 그리기
   cx.globalCompositeOperation='lighter';
   for(let i=0;i<STN;i++){
@@ -2954,7 +2986,7 @@ function drawSanta(dt){
   const pad=155*Math.min(1.12,W/760),dir=santa.dir;
   // 빨라졌다 느려졌다 하며 크게 솟구치고 내려꽂힌다
   const posAt=u=>{const uu=u+(RM?0:.022*Math.sin(u*TAU*2+santa.ph));return[
-    dir>0?-pad+(W+pad*2)*uu:W+pad-(W+pad*2)*uu,
+    santa.ox+(dir>0?-pad+(W+pad*2)*uu:W+pad-(W+pad*2)*uu),
     top+(bot-top)*(.5+.12*(santa.y0+(santa.y1-santa.y0)*uu)+(RM?.1:.38)*Math.sin(uu*TAU*(H>W?1.1:1.9)+santa.ph)) // 늘 띠 안
   ]};
   const[x,y]=posAt(u),[x2,y2]=posAt(u+.004);
@@ -3023,7 +3055,7 @@ const svAt=(c,col,row,p)=>[p[0]-p[3]/2+(col+1.5)/(c.px[0].length+2)*p[3],p[1]+(r
 let svCap=-1,svLine='';
 const RUDY=['산타할아버지 작년 보다 좀 찌셨나봐..','오늘 되게 추워서 코가 더 빨개졌네.','아직 5893299475 집이나 남았네..','오늘은 야근이다!','빨리 끝내고 퇴근하자~','썰매가 왜 이렇게 무거워요..','배달 끝나면 당근 주시는 거죠?'];
 function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의 머리를 가리킨다
-  if(a<=0)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
+  if(a<=0||x<0||x>W||y<0||y>H)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
   const fit=(W-16)/(cx.measureText(t).width+fs*1.2);if(fit<1){fs=Math.max(11,fs*fit|0);cx.font=`700 ${fs}px ${font}`} // 좁은 세로 화면에서는 글자를 줄여 말풍선이 화면 안에 들어오게
   const tw=cx.measureText(t).width,pw=tw+fs*1.2,ph=fs*1.8,bx=Math.max(8,Math.min(W-pw-8,x-pw*.5)),by=y-fs*1.5,r=ph*.45;
   cx.fillStyle='rgba(255,250,240,.94)';cx.beginPath();cx.moveTo(bx+r,by-ph/2);cx.arcTo(bx+pw,by-ph/2,bx+pw,by+ph/2,r);cx.arcTo(bx+pw,by+ph/2,bx,by+ph/2,r);
@@ -3035,11 +3067,11 @@ const FIGS=[]; // 이번 장에 그릴 3D 인물 {id, O 자리, X 앞, Y 위, Z 
 const VIS={id:'sv',al:1,on:false,O:[0,0,0],X:[1,0,0],Y:[0,1,0],Z:[0,0,1],J:new Float32Array(7),sh:0};
 function stepVisit(u){
   const land=sm((u-.04)/.32),off=sm((u-.86)/.12);VIS.on=cur.fx==='sv'&&u>.04&&off<1&&TM<.5;if(!VIS.on)return;
-  const fly=land<1||off>0,side=(1-land)*2.1-off*2.5,up=(1-land)*1.35+off*1.7,l=Math.hypot(fx,fz)||1; // 오른쪽 하늘에서 비스듬히 내려앉고, 왼쪽 위로 날아간다
+  const fly=land<1||off>0,side=(1-land)*2.1-off*2.5,up=(1-land)*1.35+off*1.7,vs=Math.sin(ay),vc=Math.cos(ay); // vs,vc: 시점을 돌려도 산타는 내려앉은 자리에 있게 자동 회전만 따른다. 오른쪽 하늘에서 비스듬히 내려앉고, 왼쪽 위로 날아간다
   const p=land<1?-.30*sm((1-land)*3):.42*sm(off*3),a=.30,k=.92; // p: 앞뒤 기울기, a: 보는 이 쪽으로 돌아선 정도, k: 크기
-  const F_=[-rx*Math.cos(a)-fx/l*Math.sin(a),0,-rz*Math.cos(a)-fz/l*Math.sin(a)],Sd=[-F_[2],0,F_[0]]; // 앞 방향, 옆 방향(F×위)
+  const F_=[-vc*Math.cos(a)+vs*Math.sin(a),0,vs*Math.cos(a)+vc*Math.sin(a)],Sd=[-F_[2],0,F_[0]]; // 앞 방향, 옆 방향(F×위)
   VIS.X=[F_[0]*Math.cos(p),Math.sin(p),F_[2]*Math.cos(p)].map(v=>v*k);VIS.Y=[-F_[0]*Math.sin(p),Math.cos(p),-F_[2]*Math.sin(p)].map(v=>v*k);VIS.Z=Sd.map(v=>v*k);
-  const[x,z]=front(side,.74);VIS.O=[x-VIS.X[0]*.095,up+(fly?Math.sin(T*3)*.012:0),z-VIS.X[2]*.095];VIS.sh=Math.pow(land*(1-off),6);
+  const x=vc*side+vs*.74,z=-vs*side+vc*.74;VIS.O=[x-VIS.X[0]*.095,up+(fly?Math.sin(T*3)*.012:0),z-VIS.X[2]*.095];VIS.sh=Math.pow(land*(1-off),6);
   const g=fly?Math.min(1,(1-land)*8+off*8):0,J=VIS.J;J[1]=.5+(.28*Math.sin(T*7)-.5)*sm((u-.36)/.03)*(1-sm((u-.84)/.03)); // 흔드는 팔
   J[2]=g*(.55+.6*Math.sin(T*8));J[3]=g*(.55+.6*Math.sin(T*8+.7));J[4]=g*(-.5+.55*Math.sin(T*8+2.6));J[5]=g*(-.5+.55*Math.sin(T*8+3.3));
   FIGS.push(VIS);J[6]=g*.12+(u>.6&&u<.85?.05*Math.sin(T*6):.03*Math.sin(T*1.3)); // 투덜거릴 때 고개를 까딱인다
@@ -3850,11 +3882,14 @@ function frame(now){
   if(cur===INTRO){if(inT>4.4)endTitle();introMets()}
   if(cur===INTRO&&!inLand&&inT>=IN_STAR1){inLand=true;inRing=1;starP=2.2;playChime(1,1);setCam();proj(0,1.07,0);if(PZ>0){burst(PX,PY,60,null,1.4);addRing(PX,PY,160*SC_,1)}}
   const tg=cur===INTRO?introCam():cur,wob=cur===INTRO?0:1;
-  damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt);cam.yaw+=cam.ys*dt; // 곡이 빠르고 음이 촘촘할수록 빨리 돈다
+  const p0=cam.pitch;if(!view.on)damp('ys',tg.yaw*sl*(cur===INTRO?1:(.62+.55*MEs)*Math.sqrt(MT)),2.6,dt);ay+=cam.ys*dt; // 곡이 빠르고 음이 촘촘할수록 빨리 돈다
   const ct=cur===INTRO?1.1:2.8; // 시작 장면은 떨어지는 별을 바로 따라가도록 카메라가 빨리 따라붙는다
-  damp('pitch',tg.pitch+Math.sin(T*.13)*.03*wob,ct,dt);
-  damp('dist',tg.dist+Math.sin(T*.09)*.12*wob,ct,dt);
-  damp('ty',tg.ty,ct,dt);
+  if(view.on){const e=1-Math.exp(-dt*14);for(const n of['pitch','dist','ty'])cam[n]+=(view[n]-cam[n])*e}
+  else{damp('pitch',tg.pitch+Math.sin(T*.13)*.03*wob,ct,dt);
+    damp('dist',tg.dist+Math.sin(T*.09)*.12*wob,ct,dt);
+    damp('ty',tg.ty,ct,dt);}
+  const o0=view.off;view.off+=((view.on?view.yaw:0)-o0)*(1-Math.exp(-dt*(view.on?14:2.2)));if(!view.on&&Math.abs(view.off)<1e-4)view.off=0;
+  cam.yaw=ay+view.off;if(view.on||view.off)shiftSky(view.off-o0,cam.pitch-p0);
   G+=(cur.g-G)*(1-Math.exp(-dt*.7));LP=cur.lp;palM=Math.min(1,palM+dt/6);mixM=Math.min(1,mixM+dt/3.5);
   const ramp=(v,to,sec)=>v+Math.sign(to-v)*Math.min(Math.abs(to-v),dt/sec);
   chR=ramp(chR,cur.chars?1:0,2.5);CHR=sm(chR);nlR=ramp(nlR,nightOn?1:0,3);NL=sm(nlR);tmR=ramp(tmR,tmT,4);TM=sm(tmR);AM=ramp(AM,amT,3.6);
@@ -3871,7 +3906,7 @@ function frame(now){
   if(!audioOn){beatClock+=dt;if(beatClock>.42){beatClock=0;beatN++;onNote({m:rnd()*12|0});if(beatN%4==0)onNote({beat:1})}}
   else{while(noteQ.length&&noteQ[0].t<=AC.currentTime){const e=noteQ.shift();if(e.title||AC.currentTime-e.t<.3)onNote(e)}
     while(fwQ.length&&fwQ[0]<=AC.currentTime){if(AC.currentTime-fwQ.shift()<.25)fwBeat=1}}
-  const kick=MB*.06*mk;cam.dist-=kick;setCam();cam.dist+=kick; // 박마다 살짝 다가섰다 물러난다
+  const kick=MB*.06*mk*(view.on?Math.min(1,cam.dist/2.6):1);cam.dist-=kick;setCam();cam.dist+=kick; // 박마다 살짝 다가섰다 물러난다
 
   const D3=!!W3&&W3.on(),D2=!D3&&FB.on(),fogA=Math.min(1,Math.max(TM,K*1.6,D3?0:E*1.6)); // D3: 3D 장면, D2: 대체 그림, fogA: 빛점 트리가 보이는 정도
   FIGS.length=0;if(D3)W3.begin();stepVisit(u);stepParade(dt);
@@ -4606,7 +4641,7 @@ $('atChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopP
 addEventListener('keydown',e=>{
   showUI();
   const k=e.key,media=k==='MediaPlayPause'||k==='MediaPlay'||k==='MediaPause'||e.keyCode===415||e.keyCode===19||e.keyCode===10252;
-  if(k==='Escape'&&panelOpen){setPanel(false);return}
+  if(k==='Escape'&&(panelOpen||view.on)){panelOpen?setPanel(false):resetView();return}
   if(e.repeat)return;
   const onBtn=e.target.closest&&e.target.closest('button,summary');
   if(media||(e.code==='Space'||k===' ')&&!onBtn){e.preventDefault();paused||!AC?playAll():pauseAll()}
@@ -4679,7 +4714,28 @@ function onTap(x,y){
   if(!santa.on&&y<H*.36&&skyRoom()===1){startSanta(T);playChime(1,1)}
   else playChime(0,0);
 }
-cv.addEventListener('pointerdown',e=>{if(panelOpen){setPanel(false);return}if(paused){showUI();return}if(!AC)toggleSound(true);showUI();onTap(e.clientX,e.clientY)});
+// 한 손가락(마우스) 드래그: 둘러보기, 두 손가락: 확대·축소와 위아래 옮기기, 휠: 확대·축소. 거의 움직이지 않고 떼면 누르기
+const PTS=new Map();let tapOK=false,downX=0,downY=0;
+const pinch=()=>{const[a,b]=[...PTS.values()];return[Math.hypot(a[0]-b[0],a[1]-b[1])||1,(a[0]+b[0])/2,(a[1]+b[1])/2]};
+cv.addEventListener('pointerdown',e=>{
+  if(panelOpen){setPanel(false);return}
+  if(e.button||PTS.size>1)return;
+  showUI();tapOK=!PTS.size;downX=e.clientX;downY=e.clientY;PTS.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=PTS.get(e.pointerId);if(!p)return;const x=e.clientX,y=e.clientY;
+  if(PTS.size>1){const a=pinch();p[0]=x;p[1]=y;const b=pinch();moveView(b[1]-a[1],0,b[0]/a[0],b[2],b[2]-a[2]);return}
+  if(tapOK&&Math.hypot(x-downX,y-downY)<(e.pointerType==='mouse'?5:10))return;
+  if(!tapOK)moveView(x-p[0],y-p[1],1,0,0);tapOK=false;p[0]=x;p[1]=y;
+});
+const endPt=e=>{if(!PTS.delete(e.pointerId)||PTS.size||!tapOK||e.type!=='pointerup')return;tapOK=false;
+  if(paused)return;if(!AC)toggleSound(true);onTap(e.clientX,e.clientY)};
+for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,endPt);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(panelOpen)return;showUI();moveView(0,0,Math.exp(-lim(e.deltaY*(e.deltaMode?16:1)*(e.ctrlKey?.01:.0016),-.4,.4)),e.clientY,0)},{passive:false}); // ctrlKey: 트랙패드로 벌리고 오므리기
+// 맥 사파리의 트랙패드 확대는 휠이 아니라 제스처로 온다. 손가락으로 만지는 중이면 위에서 이미 처리했다
+let gs0=1;cv.addEventListener('gesturestart',e=>{e.preventDefault();gs0=1});
+cv.addEventListener('gesturechange',e=>{e.preventDefault();if(!PTS.size&&!coarse)moveView(0,0,e.scale/gs0,e.clientY,0);gs0=e.scale});
+$('back').onclick=e=>{e.stopPropagation();showUI();resetView()};
 // ---------- 성능 확인 창: 주소 뒤에 ?debug=1 을 붙이면 왼쪽 위에 초당 장면 수와 끊김을 보여 준다 ----------
 if(/[?&]debug=1/.test(location.search)){
   const hud=document.createElement('div');hud.id='perfHud';hud.setAttribute('aria-live','off');
