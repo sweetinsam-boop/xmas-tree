@@ -968,6 +968,19 @@ function drawMeteors(dt,f,u){
 const front=(r,d)=>{const l=Math.hypot(fx,fz)||1;return[rx*r-fx/l*d,rz*r-fz/l*d]}; // 카메라 기준 앞쪽 자리
 // 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 + 눈 입자가 조립되는 눈사람
 const GY=.52,GR=.74,NGF=coarse?220:420,gfs=Array.from({length:NGF},()=>[rnd()*TAU,Math.sqrt(rnd()),rnd(),.5+rnd(),rnd()]);
+// 스노우볼 기울이기: 휴대폰을 기울이거나 뒤집으면 유리 속 반짝이가 중력 쪽(아래가 된 쪽)으로 쏠린다. 센서 값이 없으면 예전처럼 내리며 돈다
+// 아이폰은 기울기 센서를 쓰려면 화면을 한 번 눌러 허용해야 해서, 첫 터치 때 허용을 묻는다
+const TILT={x:0,y:-1,t:-1e9},gX=new Float32Array(NGF),gYp=new Float32Array(NGF),gZ=new Float32Array(NGF),gVX=new Float32Array(NGF),gVY=new Float32Array(NGF),gVZ=new Float32Array(NGF);let gTilt=false,tiltAsked=false;
+function onTilt(e){if(e.beta==null||e.gamma==null)return;
+  const b=e.beta*PI/180,g=e.gamma*PI/180,dx=Math.sin(g)*Math.cos(b),dy=-Math.sin(b); // 기기 기준 중력 방향(x 오른쪽, y 기기 위쪽)
+  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*PI/180,x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a); // 가로 화면이면 화면 기준으로 돌린다
+  const now=performance.now();if(now-TILT.t<250&&Math.hypot(x-TILT.x,y-TILT.y)>.6)gSwirl=1; // 휙 흔들면 눈보라가 인다
+  TILT.x=x;TILT.y=y;TILT.t=now}
+function askTilt(){if(tiltAsked)return;tiltAsked=true;const D=window.DeviceOrientationEvent;if(!D)return;
+  if(typeof D.requestPermission==='function')D.requestPermission().then(r=>{if(r==='granted')addEventListener('deviceorientation',onTilt)}).catch(()=>{});
+  else addEventListener('deviceorientation',onTilt)}
+if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')addEventListener('click',askTilt,{capture:true});else askTilt()}
+{const m=/[?&]debug=1/.test(location.search)&&/[?&]tilt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);if(m)setInterval(()=>{TILT.x=+m[1];TILT.y=+m[2];TILT.t=performance.now()},200)} // 시험용: ?debug=1&tilt=x,y 로 기울기를 흉내 낸다(0,1 = 뒤집음)
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
 const SNOWMAN=[];
 (function(){
@@ -1012,7 +1025,18 @@ function globeInside(dt,f,u){
     if(p[4]<TM)spr(glyphC(p[5],p[3]),x,y,k*.034,f*e);
     else{const lit=p[2]>-.02?1:.5,s=k*(.011+.004*lit)*gq;cx.globalAlpha=Math.min(1,f*e*lit);cx.fillStyle=p[3];cx.fillRect(x-s/2,y-s/2,s,s)}}
   cx.globalCompositeOperation='lighter';
-  for(let gi=0,gn=QS.lite?gfs.length*.45|0:gfs.length;gi<gn;gi++){const p=gfs[gi];p[0]+=dt*(.15+gSwirl*2.6*p[3]);p[2]-=dt*.045*p[3]*(1-gSwirl*1.6);if(p[2]<0)p[2]+=1;if(p[2]>1)p[2]-=1;
+  const gn=QS.lite?gfs.length*.45|0:gfs.length,tl=performance.now()-TILT.t<1500&&Math.hypot(TILT.x,TILT.y)>.25; // 최근 센서 값이 있고, 휴대폰이 바닥에 눕지 않았을 때만 기울기를 따른다
+  if(tl!==gTilt){gTilt=tl;for(let i=0;i<NGF;i++){const p=gfs[i]; // 내리며 도는 방식 ↔ 기울기를 따르는 방식으로 바꿀 때 지금 자리를 이어받는다
+    if(tl){const yy=.02+p[2]*(GY+GR-.06),rr=Math.sqrt(Math.max(0,GR*GR-(yy-GY)**2))*.95*p[1];gX[i]=Math.cos(p[0])*rr;gYp[i]=yy;gZ[i]=Math.sin(p[0])*rr;gVX[i]=gVY[i]=gVZ[i]=0}
+    else{const yy=Math.max(.02,Math.min(GY+GR-.04,gYp[i])),R=Math.sqrt(Math.max(1e-4,GR*GR-(yy-GY)**2))*.95;p[0]=Math.atan2(gZ[i],gX[i]);p[1]=Math.min(1,Math.hypot(gX[i],gZ[i])/R);p[2]=Math.min(1,(yy-.02)/(GY+GR-.06))}}}
+  if(tl){const ax=TILT.x*rx+TILT.y*ux,ay=TILT.y*uy,az=TILT.x*rz+TILT.y*uz,dr=Math.exp(-dt*3),lim=GR*.9; // 화면 기준 중력을 카메라 방향으로 바꿔 유리 속 공간의 '아래'로 삼는다
+    for(let i=0;i<gn;i++){const p=gfs[i],k=dt*.55*p[3],sw=gSwirl*1.4*p[3];
+      gVX[i]=(gVX[i]+ax*k-gZ[i]*sw*dt)*dr;gVY[i]=(gVY[i]+ay*k)*dr;gVZ[i]=(gVZ[i]+az*k+gX[i]*sw*dt)*dr; // 물속처럼 천천히 가라앉고, 흔들면 돈다
+      let x=gX[i]+gVX[i]*dt,y=gYp[i]+gVY[i]*dt,z=gZ[i]+gVZ[i]*dt;const d=Math.hypot(x,y-GY,z);
+      if(d>lim){const q=lim/d;x*=q;y=GY+(y-GY)*q;z*=q;gVX[i]*=.4;gVY[i]*=.4;gVZ[i]*=.4} // 유리에 닿으면 그 자리에 쌓인다
+      if(y<.03){y=.03;if(gVY[i]<0)gVY[i]=0} // 받침 위로는 내려가지 않는다
+      gX[i]=x;gYp[i]=y;gZ[i]=z;proj(x,y,z);if(PZ>0)pt(p[4],p[4]<.2?'❄':'*','#fff7ea',PX,PY,FOC/PZ*.011*p[3],f*.75)}}
+  else for(let gi=0;gi<gn;gi++){const p=gfs[gi];p[0]+=dt*(.15+gSwirl*2.6*p[3]);p[2]-=dt*.045*p[3]*(1-gSwirl*1.6);if(p[2]<0)p[2]+=1;if(p[2]>1)p[2]-=1;
     const yy=.02+p[2]*(GY+GR-.06),rr=Math.sqrt(Math.max(0,GR*GR-(yy-GY)**2))*.95*p[1];
     proj(Math.cos(p[0])*rr,yy,Math.sin(p[0])*rr);if(PZ>0)pt(p[4],p[4]<.2?'❄':'*','#fff7ea',PX,PY,FOC/PZ*.011*p[3],f*.75)}
 }
@@ -1250,7 +1274,7 @@ function drawSanta(dt){
 }
 
 // ---------- 시작 장면 연출 ----------
-// ---------- 산타 방문: 산타가 빨간 코 순록이 끄는 썰매를 탄 채 하늘에서 트리 옆으로 내려앉아, 손을 흔들며 "Merry Christmas!"를 외치고 다시 날아간다 ----------
+// ---------- 산타 방문: 산타가 빨간 코 순록이 끄는 썰매를 탄 채 하늘에서 트리 옆으로 내려앉아, 손을 흔들며 인사말(호호호, 루돌프에게 하는 말, 어린이들에게 하는 덕담 중 하나)을 외치고 다시 날아간다 ----------
 const SV_S=['.............rrr....','............rrrrr..w','...........rrrrrrrww','..........wwwwwwwww.','...........sksssks..','...........sssssss..','..........wwwsssww..','..........wwwwwwwww.',
   '..r......srwwwwwwwr.','.rrr.....rrrwwwrrrr.','.r.yyyyyyyyyyyyyyyy.','.r.rrrrrrrrrrrrrrrr.','..rrrrrrrrrrrrrrrrr.','...rrrrrrrrrrrrrrr..','y..y..........y.....','.yyyyyyyyyyyyyyyyyy.'];
 const svArm=a=>SV_S.map((l,i)=>a[i]??l); // 썰매에 앉은 채 오른팔을 든 모양 두 가지를 번갈아 손을 흔든다
@@ -1260,6 +1284,9 @@ const SVP=[{px:SV_S},{px:svArm({5:'...........sssssss.s',6:'..........wwwsssww.r
 SVP.forEach(mkPix);
 const svAt=(c,col,row,p)=>[p[0]-p[3]/2+(col+1.5)/(c.px[0].length+2)*p[3],p[1]+(row+1.5)/(c.px.length+2)*p[2]]; // 그림 안 칸의 화면 위치
 let svCap=-1,svLine='';
+// 산타가 외치는 말: 장면마다 하나를 고른다(웃음, 루돌프에게 하는 말, 세계 어린이들에게 하는 말과 덕담)
+const SANTA=['Ho Ho Ho! Merry Christmas!','호호호! 메리 크리스마스!','루돌프, 조금만 더 힘내렴!','루돌프, 네 코 덕분에 길이 환하구나!','루돌프, 다음 집은 어디지?','전 세계 어린이들아, 착하게 지냈지? 호호호!','세상 모든 아이들아, 좋은 꿈 꾸렴!','올해도 행복한 일만 가득하길!','새해에는 소원 하나씩 꼭 이루렴!','감기 조심하고 따뜻하게 지내렴!','선물 받을 준비 됐니? 호호호!','사랑하는 사람에게 오늘 꼭 안부를 전하렴','눈 오는 밤, 모두 꿈나라에서 만나자!','모두 모두 메리 크리스마스!','Ho Ho Ho!'];
+let saLine=SANTA[0];
 const RUDY=['산타할아버지 작년 보다 좀 찌셨나봐..','오늘 되게 추워서 코가 더 빨개졌네.','아직 5893299475 집이나 남았네..','오늘은 야근이다!','빨리 끝내고 퇴근하자~','썰매가 왜 이렇게 무거워요..','배달 끝나면 당근 주시는 거죠?'];
 function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의 머리를 가리킨다
   if(a<=0)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
@@ -1283,8 +1310,8 @@ function drawVisit(u){ // u: 장면 진행도 0~1
   cx.globalCompositeOperation='lighter';
   if(rp){const[nx,ny]=svAt(SVP[3],0,5,rp);spr(glowC('#ff4d5e'),nx,ny,rp[2]*.45*(.8+.2*Math.sin(T*5)),A*.85)} // 빨간 코
   if(sp&&fly){const[rx0,ry0]=svAt(SL,18,15,sp);if(rnd()<.8)addStardust(rx0,ry0,(rnd()+.2)*30*SC_,(rnd()-.5)*14*SC_,rnd()<.5?1:0)} // 썰매 뒤 별가루
-  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];showCap('산타: 메리 크리스마스!');if(sp){const[x,y]=svAt(SL,14,4,sp);burst(x,y,40,null,1);addRing(x,y,120*SC_,1)}playChime(1,1)}
-  if(sp&&u>.4&&u<.64)svBubble(...svAt(SL,14,0,sp),'Merry Christmas!',Math.min(1,(u-.4)*20,(.64-u)*20)*A,Math.max(15,Math.min(40,sp[2]*.17)),"'IM Fell English SC',Georgia,serif",'#c8203a');
+  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];saLine=SANTA[rnd()*SANTA.length|0];showCap('산타: '+saLine);if(sp){const[x,y]=svAt(SL,14,4,sp);burst(x,y,40,null,1);addRing(x,y,120*SC_,1)}playChime(1,1)}
+  if(sp&&u>.4&&u<.64)svBubble(...svAt(SL,14,0,sp),saLine,Math.min(1,(u-.4)*20,(.64-u)*20)*A,Math.max(15,Math.min(40,sp[2]*.17)),/[가-힣]/.test(saLine)?"'Gowun Batang',sans-serif":"'IM Fell English SC',Georgia,serif",'#c8203a');
   if(rp&&u>.6&&u<.85)svBubble(...svAt(SVP[3],2,0,rp),svLine,Math.min(1,(u-.6)*20,(.85-u)*20)*A,Math.max(14,Math.min(30,rp[2]*.13)),"'Gowun Batang',sans-serif",'#6a3a14'); // 루돌프의 투덜거림
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
@@ -1435,12 +1462,12 @@ function frame(now){
   if(!audioOn)MT+=(1-MT)*(1-Math.exp(-dt*.5));
   MPh+=dt*MT*(.65+.8*MEs)*(1-.4*NL);
   const mk=(RM?.35:1)*(1-.5*NL)*(cur===INTRO?0:1)*(1-K); // 움직임 줄이기·로우라이트·시작 장면·글자 변신에서는 약하게
-  TB=1+MB*.03*mk;
+  TB=1; // 박자에 맞춰 트리가 커졌다 작아지던 효과는 오래 보면 눈이 피로해서 뺐다(밝기 변화는 그대로)
   // 소리를 끈 상태에서도 장식이 박자에 맞춰 반응하도록 가상 박자
   if(!audioOn){beatClock+=dt;if(beatClock>.42){beatClock=0;beatN++;onNote({m:rnd()*12|0});if(beatN%4==0)onNote({beat:1})}}
   else{while(noteQ.length&&noteQ[0].t<=AC.currentTime){const e=noteQ.shift();if(e.title||AC.currentTime-e.t<.3)onNote(e)}
     while(fwQ.length&&fwQ[0]<=AC.currentTime){if(AC.currentTime-fwQ.shift()<.25)fwBeat=1}}
-  const kick=MB*.06*mk;cam.dist-=kick;setCam();cam.dist+=kick; // 박마다 살짝 다가섰다 물러난다
+  setCam(); // 박마다 카메라가 다가섰다 물러나던 효과는 뺐다
 
   drawBg();
   cx.globalCompositeOperation='lighter';
@@ -2273,7 +2300,7 @@ function playChime(hi,gliss){
     playTine(m,at,.15,1.1,master);
   }
 }
-const GREET=['Merry Christmas!','메리 크리스마스!','즐거운 성탄절 보내세요','Happy New Year!','새해 복 많이 받으세요','화이트 크리스마스','Season’s Greetings','Ho Ho Ho!','따뜻한 연말 되세요','Peace on Earth'],POPS=[];let lastGreet='';
+const GREET=['Merry Christmas!','메리 크리스마스!','즐거운 성탄절 보내세요','Happy New Year!','새해 복 많이 받으세요','화이트 크리스마스','Season’s Greetings','Ho Ho Ho!','따뜻한 연말 되세요','Peace on Earth','Happy Holidays!','Joy to the World','Let it snow!','건강하고 행복한 새해 되세요','올해도 정말 수고 많았어요','소원 하나 꼭 이루어지길','사랑 가득한 크리스마스','당신이 최고의 선물이에요','따뜻한 코코아 한 잔 어때요?','오늘 밤 산타가 찾아갈 거예요','반짝반짝 빛나는 한 해 되세요','웃음 가득한 연말 보내세요','새해엔 좋은 일만 가득하길','늘 곁에 있어 줘서 고마워요','포근한 겨울 보내세요','Feliz Navidad!','Joyeux Noël!','Buon Natale!','Frohe Weihnachten!','Silent night, holy night'],POPS=[];let lastGreet='';
 function drawPops(dt){ // 선물 상자에서 튀어나온 인사말: 커지며 떠올랐다가 사라진다
   for(let i=POPS.length-1;i>=0;i--){const p=POPS[i];p.t+=dt;if(p.t>2.8){POPS.splice(i,1);continue}
     const e=Math.min(1,p.t/.35),sc=.6+.4*(1-(1-e)**3)+.08*Math.sin(Math.min(1,p.t/.5)*PI),a=Math.min(1,p.t*6,(2.8-p.t)/.8),y=p.y-(1-(1-Math.min(1,p.t/2.8))**2)*70*SC_,fs=Math.round(Math.max(18,Math.min(44,26*SC_))*sc);
@@ -2893,6 +2920,19 @@ function drawMeteors(dt,f,u){
 const front=(r,d)=>{const l=Math.hypot(fx,fz)||1;return[rx*r-fx/l*d,rz*r-fz/l*d]}; // 카메라 기준 앞쪽 자리
 // 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 + 눈 입자가 조립되는 눈사람
 const GY=.52,GR=.74,NGF=coarse?220:420,gfs=Array.from({length:NGF},()=>[rnd()*TAU,Math.sqrt(rnd()),rnd(),.5+rnd(),rnd()]);
+// 스노우볼 기울이기: 휴대폰을 기울이거나 뒤집으면 유리 속 반짝이가 중력 쪽(아래가 된 쪽)으로 쏠린다. 센서 값이 없으면 예전처럼 내리며 돈다
+// 아이폰은 기울기 센서를 쓰려면 화면을 한 번 눌러 허용해야 해서, 첫 터치 때 허용을 묻는다
+const TILT={x:0,y:-1,t:-1e9},gX=new Float32Array(NGF),gYp=new Float32Array(NGF),gZ=new Float32Array(NGF),gVX=new Float32Array(NGF),gVY=new Float32Array(NGF),gVZ=new Float32Array(NGF);let gTilt=false,tiltAsked=false;
+function onTilt(e){if(e.beta==null||e.gamma==null)return;
+  const b=e.beta*PI/180,g=e.gamma*PI/180,dx=Math.sin(g)*Math.cos(b),dy=-Math.sin(b); // 기기 기준 중력 방향(x 오른쪽, y 기기 위쪽)
+  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*PI/180,x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a); // 가로 화면이면 화면 기준으로 돌린다
+  const now=performance.now();if(now-TILT.t<250&&Math.hypot(x-TILT.x,y-TILT.y)>.6)gSwirl=1; // 휙 흔들면 눈보라가 인다
+  TILT.x=x;TILT.y=y;TILT.t=now}
+function askTilt(){if(tiltAsked)return;tiltAsked=true;const D=window.DeviceOrientationEvent;if(!D)return;
+  if(typeof D.requestPermission==='function')D.requestPermission().then(r=>{if(r==='granted')addEventListener('deviceorientation',onTilt)}).catch(()=>{});
+  else addEventListener('deviceorientation',onTilt)}
+if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')addEventListener('click',askTilt,{capture:true});else askTilt()}
+{const m=/[?&]debug=1/.test(location.search)&&/[?&]tilt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);if(m)setInterval(()=>{TILT.x=+m[1];TILT.y=+m[2];TILT.t=performance.now()},200)} // 시험용: ?debug=1&tilt=x,y 로 기울기를 흉내 낸다(0,1 = 뒤집음)
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
 const SNOWMAN=[];
 (function(){
@@ -2938,7 +2978,18 @@ function globeInside(dt,f,u){
     if(p[4]<TM)spr(glyphC(p[5],p[3]),x,y,k*.034,f*e);
     else{const lit=p[2]>-.02?1:.5,s=k*(.011+.004*lit)*gq;cx.globalAlpha=Math.min(1,f*e*lit);cx.fillStyle=lit<1?shade(p[3],-.3):p[3];cx.beginPath();cx.arc(x,y,s*.95,0,TAU);cx.fill()}}
   cx.globalCompositeOperation='lighter';
-  for(let gi=0,gn=QS.lite?gfs.length*.45|0:gfs.length;gi<gn;gi++){const p=gfs[gi];p[0]+=dt*(.15+gSwirl*2.6*p[3]);p[2]-=dt*.045*p[3]*(1-gSwirl*1.6);if(p[2]<0)p[2]+=1;if(p[2]>1)p[2]-=1;
+  const gn=QS.lite?gfs.length*.45|0:gfs.length,tl=performance.now()-TILT.t<1500&&Math.hypot(TILT.x,TILT.y)>.25; // 최근 센서 값이 있고, 휴대폰이 바닥에 눕지 않았을 때만 기울기를 따른다
+  if(tl!==gTilt){gTilt=tl;for(let i=0;i<NGF;i++){const p=gfs[i]; // 내리며 도는 방식 ↔ 기울기를 따르는 방식으로 바꿀 때 지금 자리를 이어받는다
+    if(tl){const yy=.02+p[2]*(GY+GR-.06),rr=Math.sqrt(Math.max(0,GR*GR-(yy-GY)**2))*.95*p[1];gX[i]=Math.cos(p[0])*rr;gYp[i]=yy;gZ[i]=Math.sin(p[0])*rr;gVX[i]=gVY[i]=gVZ[i]=0}
+    else{const yy=Math.max(.02,Math.min(GY+GR-.04,gYp[i])),R=Math.sqrt(Math.max(1e-4,GR*GR-(yy-GY)**2))*.95;p[0]=Math.atan2(gZ[i],gX[i]);p[1]=Math.min(1,Math.hypot(gX[i],gZ[i])/R);p[2]=Math.min(1,(yy-.02)/(GY+GR-.06))}}}
+  if(tl){const ax=TILT.x*rx+TILT.y*ux,ay=TILT.y*uy,az=TILT.x*rz+TILT.y*uz,dr=Math.exp(-dt*3),lim=GR*.9; // 화면 기준 중력을 카메라 방향으로 바꿔 유리 속 공간의 '아래'로 삼는다
+    for(let i=0;i<gn;i++){const p=gfs[i],k=dt*.55*p[3],sw=gSwirl*1.4*p[3];
+      gVX[i]=(gVX[i]+ax*k-gZ[i]*sw*dt)*dr;gVY[i]=(gVY[i]+ay*k)*dr;gVZ[i]=(gVZ[i]+az*k+gX[i]*sw*dt)*dr; // 물속처럼 천천히 가라앉고, 흔들면 돈다
+      let x=gX[i]+gVX[i]*dt,y=gYp[i]+gVY[i]*dt,z=gZ[i]+gVZ[i]*dt;const d=Math.hypot(x,y-GY,z);
+      if(d>lim){const q=lim/d;x*=q;y=GY+(y-GY)*q;z*=q;gVX[i]*=.4;gVY[i]*=.4;gVZ[i]*=.4} // 유리에 닿으면 그 자리에 쌓인다
+      if(y<.03){y=.03;if(gVY[i]<0)gVY[i]=0} // 받침 위로는 내려가지 않는다
+      gX[i]=x;gYp[i]=y;gZ[i]=z;proj(x,y,z);if(PZ>0)pt(p[4],p[4]<.2?'❄':'*','#fff7ea',PX,PY,FOC/PZ*.011*p[3],f*.75)}}
+  else for(let gi=0;gi<gn;gi++){const p=gfs[gi];p[0]+=dt*(.15+gSwirl*2.6*p[3]);p[2]-=dt*.045*p[3]*(1-gSwirl*1.6);if(p[2]<0)p[2]+=1;if(p[2]>1)p[2]-=1;
     const yy=.02+p[2]*(GY+GR-.06),rr=Math.sqrt(Math.max(0,GR*GR-(yy-GY)**2))*.95*p[1];
     proj(Math.cos(p[0])*rr,yy,Math.sin(p[0])*rr);if(PZ>0)pt(p[4],p[4]<.2?'❄':'*','#fff7ea',PX,PY,FOC/PZ*.011*p[3],f*.75)}
 }
@@ -3137,7 +3188,7 @@ function drawSanta(dt){
 }
 
 // ---------- 시작 장면 연출 ----------
-// ---------- 산타 방문: 산타가 빨간 코 순록이 끄는 썰매를 탄 채 하늘에서 트리 옆으로 내려앉아, 손을 흔들며 "Merry Christmas!"를 외치고 다시 날아간다 ----------
+// ---------- 산타 방문: 산타가 빨간 코 순록이 끄는 썰매를 탄 채 하늘에서 트리 옆으로 내려앉아, 손을 흔들며 인사말(호호호, 루돌프에게 하는 말, 어린이들에게 하는 덕담 중 하나)을 외치고 다시 날아간다 ----------
 const SV_S=['.............rrr....','............rrrrr..w','...........rrrrrrrww','..........wwwwwwwww.','...........sksssks..','...........sssssss..','..........wwwsssww..','..........wwwwwwwww.',
   '..r......srwwwwwwwr.','.rrr.....rrrwwwrrrr.','.r.yyyyyyyyyyyyyyyy.','.r.rrrrrrrrrrrrrrrr.','..rrrrrrrrrrrrrrrrr.','...rrrrrrrrrrrrrrr..','y..y..........y.....','.yyyyyyyyyyyyyyyyyy.'];
 const svArm=a=>SV_S.map((l,i)=>a[i]??l); // 썰매에 앉은 채 오른팔을 든 모양 두 가지를 번갈아 손을 흔든다
@@ -3147,6 +3198,9 @@ const SVP=[{px:SV_S},{px:svArm({5:'...........sssssss.s',6:'..........wwwsssww.r
 SVP.forEach(mkPix);
 const svAt=(c,col,row,p)=>[p[0]-p[3]/2+(col+1.5)/(c.px[0].length+2)*p[3],p[1]+(row+1.5)/(c.px.length+2)*p[2]]; // 그림 안 칸의 화면 위치
 let svCap=-1,svLine='';
+// 산타가 외치는 말: 장면마다 하나를 고른다(웃음, 루돌프에게 하는 말, 세계 어린이들에게 하는 말과 덕담)
+const SANTA=['Ho Ho Ho! Merry Christmas!','호호호! 메리 크리스마스!','루돌프, 조금만 더 힘내렴!','루돌프, 네 코 덕분에 길이 환하구나!','루돌프, 다음 집은 어디지?','전 세계 어린이들아, 착하게 지냈지? 호호호!','세상 모든 아이들아, 좋은 꿈 꾸렴!','올해도 행복한 일만 가득하길!','새해에는 소원 하나씩 꼭 이루렴!','감기 조심하고 따뜻하게 지내렴!','선물 받을 준비 됐니? 호호호!','사랑하는 사람에게 오늘 꼭 안부를 전하렴','눈 오는 밤, 모두 꿈나라에서 만나자!','모두 모두 메리 크리스마스!','Ho Ho Ho!'];
+let saLine=SANTA[0];
 const RUDY=['산타할아버지 작년 보다 좀 찌셨나봐..','오늘 되게 추워서 코가 더 빨개졌네.','아직 5893299475 집이나 남았네..','오늘은 야근이다!','빨리 끝내고 퇴근하자~','썰매가 왜 이렇게 무거워요..','배달 끝나면 당근 주시는 거죠?'];
 function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의 머리를 가리킨다
   if(a<=0||x<0||x>W||y<0||y>H)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
@@ -3183,8 +3237,8 @@ function drawVisit(u){ // u: 장면 진행도 0~1
   cx.globalCompositeOperation='lighter';
   if(nose&&px)spr(glowC('#ff4d5e'),nose[0],nose[1],px*.34*(.8+.2*Math.sin(T*5)),A*.6); // 빨간 코의 빛
   if(tail&&fly&&rnd()<.8)addStardust(tail[0],tail[1],(rnd()+.2)*30*SC_,(rnd()-.5)*14*SC_,rnd()<.5?1:0); // 썰매 뒤 별가루
-  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];showCap('산타: 메리 크리스마스!');if(mouth){const by=mouth[1]-px*.35;burst(mouth[0],by,40,null,1);addRing(mouth[0],by,120*SC_,1)}playChime(1,1)}
-  if(mouth&&u>.4&&u<.64)svBubble(...mouth,'Merry Christmas!',Math.min(1,(u-.4)*20,(.64-u)*20)*A,Math.max(15,Math.min(40,px*.15)),"'Diphylleia',Georgia,serif",'#c8203a');
+  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];saLine=SANTA[rnd()*SANTA.length|0];showCap('산타: '+saLine);if(mouth){const by=mouth[1]-px*.35;burst(mouth[0],by,40,null,1);addRing(mouth[0],by,120*SC_,1)}playChime(1,1)}
+  if(mouth&&u>.4&&u<.64)svBubble(...mouth,saLine,Math.min(1,(u-.4)*20,(.64-u)*20)*A,Math.max(15,Math.min(40,px*.15)),/[가-힣]/.test(saLine)?"'IBM Plex Sans KR',sans-serif":"'Diphylleia',Georgia,serif",'#c8203a');
   if(ears&&u>.6&&u<.85)svBubble(...ears,svLine,Math.min(1,(u-.6)*20,(.85-u)*20)*A,Math.max(14,Math.min(30,px*.10)),"'IBM Plex Sans KR',sans-serif",'#6a3a14'); // 루돌프의 투덜거림
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
@@ -4000,12 +4054,12 @@ function frame(now){
   if(!audioOn)MT+=(1-MT)*(1-Math.exp(-dt*.5));
   MPh+=dt*MT*(.65+.8*MEs)*(1-.4*NL);
   const mk=(RM?.35:1)*(1-.5*NL)*(cur===INTRO?0:1)*(1-K); // 움직임 줄이기·로우라이트·시작 장면·글자 변신에서는 약하게
-  TB=1+MB*.03*mk;
+  TB=1; // 박자에 맞춰 트리가 커졌다 작아지던 효과는 오래 보면 눈이 피로해서 뺐다(밝기 변화는 그대로)
   // 소리를 끈 상태에서도 장식이 박자에 맞춰 반응하도록 가상 박자
   if(!audioOn){beatClock+=dt;if(beatClock>.42){beatClock=0;beatN++;onNote({m:rnd()*12|0});if(beatN%4==0)onNote({beat:1})}}
   else{while(noteQ.length&&noteQ[0].t<=AC.currentTime){const e=noteQ.shift();if(e.title||AC.currentTime-e.t<.3)onNote(e)}
     while(fwQ.length&&fwQ[0]<=AC.currentTime){if(AC.currentTime-fwQ.shift()<.25)fwBeat=1}}
-  const kick=MB*.06*mk*(view.on?Math.min(1,cam.dist/2.6):1);cam.dist-=kick;setCam();cam.dist+=kick; // 박마다 살짝 다가섰다 물러난다
+  setCam(); // 박마다 카메라가 다가섰다 물러나던 효과는 뺐다
 
   const D3=!!W3&&W3.on(),D2=!D3&&FB.on(),fogA=Math.min(1,Math.max(TM,K*1.6,D3?0:E*1.6)); // D3: 3D 장면, D2: 대체 그림, fogA: 빛점 트리가 보이는 정도
   FIGS.length=0;if(D3)W3.begin();stepVisit(u);stepParade(dt);
@@ -4846,7 +4900,7 @@ function playChime(hi,gliss){
     playTine(m,at,.15,1.1,master);
   }
 }
-const GREET=['Merry Christmas!','메리 크리스마스!','즐거운 성탄절 보내세요','Happy New Year!','새해 복 많이 받으세요','화이트 크리스마스','Season’s Greetings','Ho Ho Ho!','따뜻한 연말 되세요','Peace on Earth'],POPS=[];let lastGreet='';
+const GREET=['Merry Christmas!','메리 크리스마스!','즐거운 성탄절 보내세요','Happy New Year!','새해 복 많이 받으세요','화이트 크리스마스','Season’s Greetings','Ho Ho Ho!','따뜻한 연말 되세요','Peace on Earth','Happy Holidays!','Joy to the World','Let it snow!','건강하고 행복한 새해 되세요','올해도 정말 수고 많았어요','소원 하나 꼭 이루어지길','사랑 가득한 크리스마스','당신이 최고의 선물이에요','따뜻한 코코아 한 잔 어때요?','오늘 밤 산타가 찾아갈 거예요','반짝반짝 빛나는 한 해 되세요','웃음 가득한 연말 보내세요','새해엔 좋은 일만 가득하길','늘 곁에 있어 줘서 고마워요','포근한 겨울 보내세요','Feliz Navidad!','Joyeux Noël!','Buon Natale!','Frohe Weihnachten!','Silent night, holy night'],POPS=[];let lastGreet='';
 function drawPops(dt){ // 선물 상자에서 튀어나온 인사말: 커지며 떠올랐다가 사라진다
   for(let i=POPS.length-1;i>=0;i--){const p=POPS[i];p.t+=dt;if(p.t>2.8){POPS.splice(i,1);continue}
     const e=Math.min(1,p.t/.35),sc=.6+.4*(1-(1-e)**3)+.08*Math.sin(Math.min(1,p.t/.5)*PI),a=Math.min(1,p.t*6,(2.8-p.t)/.8),y=p.y-(1-(1-Math.min(1,p.t/2.8))**2)*70*SC_,fs=Math.round(Math.max(18,Math.min(44,26*SC_))*sc);
