@@ -30,10 +30,10 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     const seq=await p.evaluate(()=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<(W3&&W3.on()?21:19);i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a});
     assert(!seq.slice(0,gl?10:9).some(q=>q[0])&&seq.slice(gl?10:9).filter(q=>q[0]).length===1,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');
     await p.evaluate(()=>{$('lookChips').children[1].click();nextScene(T);if(tmT+amT!==1)throw new Error('문자 그림 섞기가 동작하지 않음');$('lookChips').children[0].click()});
-    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','2']){setQMode(q);__run(1,50)}setQMode('auto');probeGPU();setQMode('2');__run(1,50)});
+    await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','4','2']){setQMode(q);__run(1,50)}setQMode('auto');probeGPU();setQMode('2');__run(1,50)});
     if(gl){
-      await p.evaluate(()=>{window.__x=W3.gl().getExtension('WEBGL_lose_context');__x.loseContext()});await p.waitForTimeout(200);
-      await p.evaluate(()=>__run(2,50));assert.equal(await p.evaluate(()=>W3.on()),false);assert(await lum()>4,'GPU 화면이 지워진 동안 비어 있음');
+      await p.evaluate(()=>{setQMode('4');window.__x=W3.gl().getExtension('WEBGL_lose_context');__x.loseContext()});await p.waitForTimeout(200);
+      await p.evaluate(()=>__run(2,50));assert.equal(await p.evaluate(()=>W3.on()),false);assert(await lum()>4,'GPU 화면이 지워진 동안 비어 있음');assert.equal(await p.evaluate(()=>qMode),'3','4K에서 GPU 화면을 잃으면 높음으로 내린다');
       await p.evaluate(()=>__x.restoreContext());await p.waitForTimeout(1500);assert.equal(await p.evaluate(()=>W3.on()),true,'되살아나지 않음');await p.evaluate(()=>__run(2,50));assert(await lum()>4)}
     assert.deepEqual(errs,[]);console.log('통과 gl='+gl);await p.close()};
   // 화면 스타일: 설정에서 2D로 바꾸면 리디자인 전 화면이 열리고, 저장돼 다음에도 열리며, 다시 3D로 돌아온다. 다른 설정은 이어진다
@@ -65,5 +65,26 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     s=await st();const far=gl?4.8:3.9;assert(Math.abs(s.dist-far)<.05&&s.y>.05&&s.tap===1,'축소·바닥 '+JSON.stringify(s));
     await p.evaluate(()=>{$('back').click();__run(60,50)});s=await st();assert(!s.on&&!s.btn&&Math.abs(s.off)<.05&&s.dist<3.85,'되돌리기 '+JSON.stringify(s));
     assert.deepEqual(errs,[]);console.log('통과 시점 gl='+gl);await p.close()};
-  await Promise.all([run(1),run(0),style(),move(1),move(0)]);await b.close();
+  // 4K: 4K 화면에서는 3D·2D 스타일 모두 3840×2160으로 그리고, 고른 값이 저장된다. 화면이 지원하는 해상도를 넘지는 않는다
+  const uhd=async()=>{const c=await b.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:2}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+    await p.addInitScript(()=>{window.requestAnimationFrame=()=>1});const size=()=>p.evaluate(()=>[qMode,cv.width,cv.height,$('qStat').textContent].join());
+    await p.goto(URL_+'?gl=0');await p.evaluate(()=>$('qChips').querySelector('[data-v="4"]').click());assert.equal(await size(),'4,3840,2160,4K · 3840×2160');
+    await p.goto(URL_+'?gl=0');assert.equal(await size(),'4,3840,2160,4K · 3840×2160','저장된 4K');await p.goto(URL_+'?gl=0&style=2d');await p.waitForFunction(()=>typeof SCENES!=='undefined'&&typeof W3==='undefined'&&document.readyState==='complete');assert.equal(await size(),'4,3840,2160,4K · 3840×2160','2D 스타일');
+    // 자동: 기기 해상도를 알아보고 GPU 시간에 여유가 있으면 그대로, 모자라면 화소 수를 줄이고, GPU를 못 쓰면 '보통'으로 그린다
+    const auto=(gpu,w,h)=>p.evaluate(([g,w,h])=>{if(w){Object.defineProperty(window,'innerWidth',{value:w,configurable:true});Object.defineProperty(window,'innerHeight',{value:h,configurable:true});resize()}W3.time=()=>cv.width*cv.height*g/1e6;setQMode('auto');return[cv.width,cv.height,QS.fps].join()},[gpu,w,h]);
+    await p.goto(URL_+'?gl=1&style=3d');assert.equal(await auto(1),'3840,2160,30','빠른 기기 4K');assert.equal(await auto(1,960,540),'1920,1080,30','빠른 기기 FHD');
+    await auto(1,1920,1080);const mid=(await auto(4)).split(',').map(Number);assert(mid[0]*mid[1]<=2.2e6&&mid[0]*mid[1]>2.1e6,'중간 기기 '+mid);assert((await p.evaluate(()=>(W3.time=()=>500,setQMode('auto'),QL)))===0,'느린 기기');
+    await p.goto(URL_+'?gl=0&style=3d');assert.equal(await p.evaluate(()=>(setQMode('auto'),QS.name)),'보통','GPU 없음');
+    assert.deepEqual(errs,[]);console.log('통과 4K');await c.close()};
+  // 곡: 3D·2D 스타일의 곡 목록이 같고, 선율·반주·화음의 길이가 맞으며, 예전에 저장한 재생목록에는 새 곡이 끝에 붙는다
+  const songs=async()=>{const c=await b.newContext(),p=await c.newPage(),errs=[],all=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>/불일치/.test(m.text())&&errs.push(m.text()));
+    for(const st of['3d','2d']){await p.goto(URL_+'?gl=0&style='+st);await p.waitForFunction(d=>typeof SONG_EV!=='undefined'&&(typeof W3==='undefined')===d&&document.readyState==='complete',st==='2d');
+      all.push(await p.evaluate(()=>{const len=x=>x.split(' ').reduce((a,z)=>a+ +z.split(':')[1],0);
+        return{fast:SHOWN.filter(i=>new Set(SONG_EV[i].ev.filter(e=>e.k).map(e=>e.t.toFixed(2))).size/(SONG_EV[i].dur-2.4)>3).map(i=>SONGS[i].title),n:SHOWN.length,songs:JSON.stringify(SONGS),bad:SONGS.filter((s,i)=>[s.mel,...(s.low?s.low.split('|'):[])].some(v=>Math.abs(len(v)-len(s.ch))>1e-3)||SONG_EV[i].ev.some(e=>e.k&&!(e.m>=21&&e.m<=108&&e.d>0))).map(s=>s.title)}}))}
+    assert.equal(all[0].n,19);assert.deepEqual(all[0].fast,[],'1초에 소리가 평균 3번을 넘는 곡');assert.deepEqual(all[0].bad,[]);assert.equal(all[0].songs,all[1].songs,'3D·2D 곡 목록');
+    await p.goto(URL_+'?gl=0&style=3d');const key=await p.evaluate(()=>STORE_KEY);await c.addInitScript(k=>localStorage.setItem(k,JSON.stringify({playlist:[33,32],known:34})),key);
+    await p.goto(URL_+'?gl=0&style=3d');assert.deepEqual(await p.evaluate(()=>playlist),[33,32,34,35,36,37],'저장된 재생목록');
+    assert.deepEqual(errs,[]);console.log('통과 곡');await c.close()};
+  if(process.argv[2]==='songs'){await songs();await b.close();return}
+  await Promise.all([songs(),uhd(),run(1),run(0),style(),move(1),move(0)]);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -208,12 +208,13 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
   <h3>화질 <span class="stat" id="qStat"></span></h3>
   <div class="chips" id="qChips">
     <button data-v="auto" class="on">자동</button>
+    <button data-v="4">4K</button>
     <button data-v="3">높음</button>
     <button data-v="2">보통</button>
     <button data-v="1">낮음</button>
     <button data-v="0">최저</button>
   </div>
-  <p class="note">스마트 모니터·TV처럼 느린 기기에서 끊기면 낮춰 보세요. 자동은 실제 속도를 보고 스스로 맞춥니다.</p>
+  <p class="note">스마트 모니터·TV처럼 느린 기기에서 끊기면 낮춰 보세요. 자동은 기기 화면의 해상도를 알아보고 4K까지 그대로 그리며, 느리면 스스로 낮춥니다. 4K를 직접 고르면 느려져도 낮추지 않습니다.</p>
   <p class="note" id="gpuNote"></p>
   <h3>장면 그림</h3>
   <div class="chips" id="lookChips">
@@ -442,12 +443,13 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
   <h3>화질 <span class="stat" id="qStat"></span></h3>
   <div class="chips" id="qChips">
     <button data-v="auto" class="on">자동</button>
+    <button data-v="4">4K</button>
     <button data-v="3">높음</button>
     <button data-v="2">보통</button>
     <button data-v="1">낮음</button>
     <button data-v="0">최저</button>
   </div>
-  <p class="note">스마트 모니터·TV처럼 느린 기기에서 끊기면 낮춰 보세요. 자동은 실제 속도를 보고 스스로 맞춥니다.</p>
+  <p class="note">스마트 모니터·TV처럼 느린 기기에서 끊기면 낮춰 보세요. 자동은 실제 속도를 보고 스스로 맞춥니다. 4K는 4K 모니터·TV에서 가장 또렷하지만 전기와 그래픽 성능을 많이 쓰며, 화면이 지원하는 해상도까지만 그립니다.</p>
   <p class="note" id="gpuNote"></p>
   <h3>로우라이트 (심야용) <span class="stat" id="nightStat"></span></h3>
   <div class="chips" id="nightChips">
@@ -486,7 +488,8 @@ const QSET=[ // rs: 그리는 해상도 배율 상한, px: 한 프레임에 그�
   {name:'최저',rs:.5,p:.18,px:3.2e5,fps:30,ascii:0,sn:.3,sk:.4,lite:1},
   {name:'낮음',rs:.7,p:.3,px:6.5e5,fps:30,ascii:0,sn:.45,sk:.6,lite:1}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
   {name:'보통',rs:.85,p:.45,px:1e6,fps:60,ascii:1,sn:.75,sk:1,lite:0},
-  {name:'높음',rs:1.25,p:.6,px:1.5e6,fps:60,ascii:1,sn:1,sk:1,lite:0}];
+  {name:'높음',rs:1.25,p:.6,px:1.5e6,fps:60,ascii:1,sn:1,sk:1,lite:0},
+  {name:'4K',rs:4,p:.6,px:8.4e6,fps:30,ascii:1,sn:1,sk:1,lite:0}];
 const TV=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|CrKey|AFT[A-Z]|Android TV|GoogleTV|VIDAA/i.test(navigator.userAgent);
 const CORES=navigator.hardwareConcurrency||4,MEM=navigator.deviceMemory||4;
 // 이름표(UA)로 TV를 못 알아보는 기기도 있어, 처음 한 번 짧은 계산 시간을 재서 느린 기기를 함께 찾는다(이 계산이 데스크톱은 1~3ms, TV급은 그 몇 배 걸린다고 보고 12ms를 기준으로 삼았다. 실측 기준이 아니라 추정)
@@ -495,7 +498,7 @@ const LITE=TV||SLOWCPU||CORES<=2||MEM<=2; // 스마트 TV·모니터급 기기: 
 const QAUTO=LITE?1:coarse||CORES<=4||MEM<=4?2:3; // 자동일 때 시작 단계
 // TV급 기기는 자동으로 '보통' 이상(초당 60장·화면 되읽기)으로 올리지 않는다. 잠깐 빨라 보여도 곧 다시 느려져 오르내릴 때마다 멈칫한다
 let qMode='auto',qSaved='auto',QL=QAUTO,QS=QSET[QL],Q=QS.p,QZ=1,qCeil=LITE?1:3; // qSaved: 저장할 화질(주소의 시험값 ?q= 는 저장하지 않는다)
-{const v=/[?&]q=([0-3])/.exec(location.search);if(v){qMode=v[1];QL=+v[1];QS=QSET[QL];Q=QS.p}} // 시험용: 주소 뒤에 ?q=0~3
+{const v=/[?&]q=([0-4])/.exec(location.search);if(v){qMode=v[1];QL=+v[1];QS=QSET[QL];Q=QS.p}} // 시험용: 주소 뒤에 ?q=0~4
 const N=coarse||LITE?{f:1400,g:240,l:72,b:20,s:420,gr:260}:{f:2600,g:300,l:110,b:30,s:480,gr:340}; // TV급도 휴대폰과 같은 크기의 입자 풀을 쓴다
 
 // ---------- 색과 스프라이트 ----------
@@ -745,7 +748,7 @@ function sampleText(){ // 'MERRY CHRISTMAS' 글자 모양의 점 위치. 절반 
 }
 // DPR = 실제로 그리는 해상도 배율. 화질 단계에 따라 1보다 작아질 수 있고, CSS가 화면 크기로 늘려 보여 준다
 function applyRes(){
-  DPR=Math.max(.3,Math.min(devicePixelRatio||1,coarse?1.75:2,QS.rs,Math.sqrt(QS.px/(W*H))));
+  DPR=Math.max(.3,Math.min(devicePixelRatio||1,QL>3?4:coarse?1.75:2,QS.rs,Math.sqrt(QS.px/(W*H))));
   cv.width=W*DPR|0;cv.height=H*DPR|0;cx.setTransform(DPR,0,0,DPR,0,0);
 }
 function resize(){
@@ -755,7 +758,7 @@ function resize(){
   sampleText();
 }
 // TV·모니터는 화면 전환 때 크기 바뀜 알림이 연달아 오므로 잠잠해진 뒤 한 번만 다시 잡는다(캔버스를 새로 만들고 글자 위치를 다시 뽑는 일이 무겁다)
-let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();redrawStill()},180)});resize();
+let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();syncQ();redrawStill()},180)});resize();
 
 // ---------- 음 이벤트에 반응 ----------
 let beatClock=0,beatN=0;
@@ -1549,7 +1552,7 @@ function frame(now){
 }
 animRaf=requestAnimationFrame(frame);
 
-// ---------- 캐럴 (Web Audio 오르골 합성: 쇠빗 배음·핀 틱·우드 울림통 리버브, 퍼블릭 도메인 15곡) ----------
+// ---------- 캐럴 (Web Audio 오르골 합성: 쇠빗 배음·핀 틱·우드 울림통 리버브, 퍼블릭 도메인 19곡) ----------
 const SONGS=[
  {hide:1,title:'Jingle Bells · 징글벨',beat:.37,reps:2,tr:12,arp:1,
   mel:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4',
@@ -1650,7 +1653,25 @@ const SONGS=[
   ch:'D3M:2 B27:2 G2M:2 A27:2 D3M:2 B27:2 A27:4 D3M:2 B2m:2 E27:2 A27:2 E27:2 A2M:2 A27:2 D3M:2 B2M:2 A27:2 B2m:2 F#27:2 B2m:2 B27:2 D3M:2 E27:2 A2M:2 A27:2 D3M:2 A2M:2 B2m:2 A27:2 A2M:2 D37:2 G2M:4 A27:6 D3M:2'},
 ];
 // 짧아서 숨겼던 차분한 곡은 반복을 늘려 새 곡 번호로 다시 넣는다(저장된 재생목록이 곡 번호를 쓰므로 기존 번호는 그대로 둔다)
-for(const[i,reps,title,beat]of[[8,2,'O Tannenbaum · 소나무야'],[3,2,'Greensleeves · 그린슬리브스',.34]])SONGS.push({...SONGS[i],hide:0,reps,title,calm:1,beat:beat||SONGS[i].beat});
+for(const[i,reps,title,beat]of[[8,2,'O Tannenbaum · 소나무야'],[3,2,'Greensleeves · 그린슬리브스',.39]])SONGS.push({...SONGS[i],hide:0,reps,title,calm:1,beat:beat||SONGS[i].beat});
+// 차분한 피아노곡: 선율(mel)·반주(low, 성부는 |로 나눔)·저음과 화음(ch, 울리는 음을 +로 이어 적음)을 악보 그대로 옮겼다. 악보: Mutopia 5·295·471(퍼블릭 도메인), 979(JD Erickson, CC BY-SA 3.0)
+SONGS.push(
+ {title:'Prelude in C · 평균율 전주곡 (바흐)',beat:1.35,reps:1,tr:0,arp:0,classic:1,calm:1,
+  mel:'R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 A4:0.25 D5:0.25 F5:0.25 A4:0.25 D5:0.25 F5:0.25 R:0.5 A4:0.25 D5:0.25 F5:0.25 A4:0.25 D5:0.25 F5:0.25 R:0.5 G4:0.25 D5:0.25 F5:0.25 G4:0.25 D5:0.25 F5:0.25 R:0.5 G4:0.25 D5:0.25 F5:0.25 G4:0.25 D5:0.25 F5:0.25 R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 A4:0.25 E5:0.25 A5:0.25 A4:0.25 E5:0.25 A5:0.25 R:0.5 A4:0.25 E5:0.25 A5:0.25 A4:0.25 E5:0.25 A5:0.25 R:0.5 F#4:0.25 A4:0.25 D5:0.25 F#4:0.25 A4:0.25 D5:0.25 R:0.5 F#4:0.25 A4:0.25 D5:0.25 F#4:0.25 A4:0.25 D5:0.25 R:0.5 G4:0.25 D5:0.25 G5:0.25 G4:0.25 D5:0.25 G5:0.25 R:0.5 G4:0.25 D5:0.25 G5:0.25 G4:0.25 D5:0.25 G5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 D4:0.25 F#4:0.25 C5:0.25 D4:0.25 F#4:0.25 C5:0.25 R:0.5 D4:0.25 F#4:0.25 C5:0.25 D4:0.25 F#4:0.25 C5:0.25 R:0.5 D4:0.25 G4:0.25 B4:0.25 D4:0.25 G4:0.25 B4:0.25 R:0.5 D4:0.25 G4:0.25 B4:0.25 D4:0.25 G4:0.25 B4:0.25 R:0.5 E4:0.25 G4:0.25 C#5:0.25 E4:0.25 G4:0.25 C#5:0.25 R:0.5 E4:0.25 G4:0.25 C#5:0.25 E4:0.25 G4:0.25 C#5:0.25 R:0.5 D4:0.25 A4:0.25 D5:0.25 D4:0.25 A4:0.25 D5:0.25 R:0.5 D4:0.25 A4:0.25 D5:0.25 D4:0.25 A4:0.25 D5:0.25 R:0.5 D4:0.25 F4:0.25 B4:0.25 D4:0.25 F4:0.25 B4:0.25 R:0.5 D4:0.25 F4:0.25 B4:0.25 D4:0.25 F4:0.25 B4:0.25 R:0.5 C4:0.25 G4:0.25 C5:0.25 C4:0.25 G4:0.25 C5:0.25 R:0.5 C4:0.25 G4:0.25 C5:0.25 C4:0.25 G4:0.25 C5:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 A#3:0.25 C4:0.25 E4:0.25 A#3:0.25 C4:0.25 E4:0.25 R:0.5 A#3:0.25 C4:0.25 E4:0.25 A#3:0.25 C4:0.25 E4:0.25 R:0.5 A3:0.25 C4:0.25 E4:0.25 A3:0.25 C4:0.25 E4:0.25 R:0.5 A3:0.25 C4:0.25 E4:0.25 A3:0.25 C4:0.25 E4:0.25 R:0.5 A3:0.25 C4:0.25 D#4:0.25 A3:0.25 C4:0.25 D#4:0.25 R:0.5 A3:0.25 C4:0.25 D#4:0.25 A3:0.25 C4:0.25 D#4:0.25 R:0.5 B3:0.25 C4:0.25 D4:0.25 B3:0.25 C4:0.25 D4:0.25 R:0.5 B3:0.25 C4:0.25 D4:0.25 B3:0.25 C4:0.25 D4:0.25 R:0.5 G3:0.25 B3:0.25 D4:0.25 G3:0.25 B3:0.25 D4:0.25 R:0.5 G3:0.25 B3:0.25 D4:0.25 G3:0.25 B3:0.25 D4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F#4:0.25 A3:0.25 C4:0.25 F#4:0.25 R:0.5 A3:0.25 C4:0.25 F#4:0.25 A3:0.25 C4:0.25 F#4:0.25 R:0.5 G3:0.25 C4:0.25 G4:0.25 G3:0.25 C4:0.25 G4:0.25 R:0.5 G3:0.25 C4:0.25 G4:0.25 G3:0.25 C4:0.25 G4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 A#3:0.25 E4:0.25 G3:0.25 A#3:0.25 E4:0.25 R:0.5 G3:0.25 A#3:0.25 E4:0.25 G3:0.25 A#3:0.25 E4:0.25 R:0.5 F3:0.25 A3:0.25 C4:0.25 F4:0.25 C4:0.25 A3:0.25 C4:0.25 A3:0.25 F3:0.25 A3:0.25 F3:0.25 D3:0.25 F3:0.25 D3:0.25 R:0.5 G4:0.25 B4:0.25 D5:0.25 F5:0.25 D5:0.25 B4:0.25 D5:0.25 B4:0.25 G4:0.25 B4:0.25 D4:0.25 F4:0.25 E4:0.25 D4:0.25 C5:4',
+  low:'R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 C4:1.75 R:0.25 C4:1.75 R:0.25 C4:1.75 R:0.25 C4:1.75 R:0.25 A3:1.75 R:0.25 A3:1.75 R:0.25 B3:1.75 R:0.25 B3:1.75 R:0.25 A#3:1.75 R:0.25 A#3:1.75 R:0.25 A3:1.75 R:0.25 A3:1.75 R:0.25 G#3:1.75 R:0.25 G#3:1.75 R:0.25 G3:1.75 R:0.25 G3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 E3:1.75 R:0.25 E3:1.75 R:0.25 G3:1.75 R:0.25 G3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 C3:1.75 R:0.25 C3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 E3:1.75 R:0.25 E3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D#3:1.75 R:0.25 D#3:1.75 R:0.25 E3:1.75 R:0.25 E3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 C3:1.75 R:0.25 C3:1.75 R:0.25 C3:3.75 R:0.25 B3:3.75 C3:4|R:136 E4:4|R:136 G4:4',
+  ch:'C4+G4+E5:2 C4+G4+E5:2 C4+F4+A4+D5:2 C4+F4+A4+D5:2 B3+F4+G4+D5:2 B3+F4+G4+D5:2 C4+G4+E5:2 C4+G4+E5:2 C4+A4+E5:2 C4+A4+E5:2 C4+F#4+A4+D5:2 C4+F#4+A4+D5:2 B3+G4+D5:2 B3+G4+D5:2 B3+E4+G4+C5:2 B3+E4+G4+C5:2 A3+E4+G4+C5:2 A3+E4+G4+C5:2 D3+A3+C4+F#4:2 D3+A3+C4+F#4:2 G3+D4+B4:2 G3+D4+B4:2 G3+C#4+E4+A#4:2 G3+C#4+E4+A#4:2 F3+D4+A4:2 F3+D4+A4:2 F3+B3+D4+G#4:2 F3+B3+D4+G#4:2 E3+C4+G4:2 E3+C4+G4:2 E3+A3+C4+F4:2 E3+A3+C4+F4:2 D3+A3+C4+F4:2 D3+A3+C4+F4:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 C3+G3+E4:2 C3+G3+E4:2 C3+G3+A#3+E4:2 C3+G3+A#3+E4:2 F3+C4+E4+A4:2 F3+C4+E4+A4:2 F#3+C4+D#4+A4:2 F#3+C4+D#4+A4:2 G#3+F4+B4+C5:2 G#3+F4+B4+C5:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 G3+C4+E4:2 G3+C4+E4:2 G3+C4+D4+F4:2 G3+C4+D4+F4:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 G3+C4+D#4+A4:2 G3+C4+D#4+A4:2 G3+C4+E4:2 G3+C4+E4:2 G3+C4+D4+F4:2 G3+C4+D4+F4:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 C3+G3+A#3+E4:2 C3+G3+A#3+E4:2 C3+F3+A3:2 C3+F3+A3+D4:2 C3+B3+D4:2 C3+B3+D4:2 C3+G3+E4:2 C3+G3+E4:2'},
+ {title:'Pathétique Adagio · 비창 2악장 (베토벤)',beat:0.83,reps:2,tr:0,arp:0,classic:1,calm:1,
+  mel:'C4:2 A#3:2 D#4:3 C#4:1 C4:1 D#4:1 G#4:1 A#4:1 D#4:3 E4:1 F4:2 A#3:1.5 C4:0.25 C#4:0.25 D#4:2 A3:2 C#4:2 C4:0.25 R:0.25 A#3:0.25 R:0.25 G#3:0.25 R:0.25 G3:0.25 R:0.25 A#3:2 G#3:1 R:1 C5:2 A#4:2 D#5:3 C#5:1 C5:1 D#5:1 G#5:1 A#5:1 D#5:3 E5:1 F5:2 A#4:1.5 C5:0.25 C#5:0.25 D#5:2 A4:2 C#5:2 C5:0.25 R:0.25 A#4:0.25 R:0.25 G#4:0.25 R:0.25 G4:0.25 R:0.25 A#4:2 G#4:1 R:0.75 C4:0.25',
+  low:'G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 A#3:0.5 D#3:0.5 A#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:1 C4:0.5 G#3:0.5 F3:1 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 D#3:0.5 C3:0.5 D#3:0.5 C3:0.5 F3:0.5 C#3:0.5 F3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 D#3:0.5 G#3:1 C3:0.1666 R:0.1668 D#3:0.1666 R:0.1666 G#3:0.1668 R:0.1666 C4:0.1666 R:0.1668 D#4:0.1666 R:0.1666 G#4:0.1668 R:0.1666 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:1 F3:0.5 G#3:0.5 F3:1 G4:0.5 G3:0.5 A#3:0.5 D#3:0.5 G4:0.5 A#3:0.5 G3:0.5 A#3:0.5 G4:0.5 G3:0.5 A#3:0.5 C#3:0.5 G4:0.5 A#3:0.5 G3:0.5 C#3:0.5 G#4:0.5 D#3:0.5 C3:1 C3:0.5 F3:0.5 C3:0.5 F3:0.5 C#3:0.5 F3:0.5 C#3:0.5 F3:0.5 A#3:0.5 D#3:0.5 A#3:0.5 D#3:0.5 C#4:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:1 R:1|R:9 A#3:0.5 D#3:0.5 R:1 D4:0.5 G#3:0.5 R:16 G3:2 R:2 C4:0.5 D#4:0.5 C4:0.5 D#4:0.5 A#3:0.5 D#4:0.5 A#3:0.5 D#4:0.5 D#4:0.5 G#4:0.5 D#4:0.5 G#4:0.5 D#4:0.5 A#4:0.5 D#4:0.5 A#4:0.5 D#4:0.5 G#4:0.5 D#4:0.5 D#3:0.5 G#4:0.5 C5:0.5 G#4:0.5 G#3:0.5 R:0.5 A#4:0.5 G4:0.5 A#4:0.5 R:0.5 A#4:0.5 G4:0.5 A#4:0.5 R:0.5 A#4:0.5 G4:0.5 A#4:0.5 R:0.5 D#4:0.5 G4:0.5 D#4:0.5 R:0.5 D#4:0.5 G#4:0.5 D#3:0.5 D#4:0.5 C4:0.5 D#4:0.5 C4:0.5 F4:0.5 C#4:0.5 F4:0.5 C#4:0.5 C#4:0.5 C#4:0.5 C#4:0.5 C#4:0.5 R:0.5 D#4:0.5 C#4:0.5 D#4:0.5 C4:1 R:1|R:29 C#3:0.5 D#3:0.5 R:11.5 A#4:0.5 R:1.5 D5:0.5 R:9.5 D#4:0.5 R:10',
+  ch:'G#3+D#4+C5:2 C#3+G3+A#3:2 C3+G#3+D#4:2 G3+D#4+A#4:2 G#3+D#4+G4:2 F3+A#3+G#4:2 D#3+A#3+G4:2 D#3+A#3+G4:2 C#3+G3+F4:2 C#3+G3+A#3:2 C3+G#3+D#4:2 F3+D#4+A4:2 A#3+F4+C#5:2 D#3+C#4:2 G#3+G4+A#4:2 G#3+D#4+C5:2 G#3+D#4+C5:2 C#3+A#3+D#4:2 C3+G#3+D#4:2 G3+D#4+A#4:2 G#3+D#4+G4:2 F3+A#3+G#4:2 D#3+A#3+G4:2 G3+D#4+A#4:2 C#3+G3+F4:2 G3+D#4+A#4:2 C3+G#3+D#4:2 F3+C4+A4:2 A#3+F4+C#5:2 D#3+A#3+C#4:2 G#3+D#4+A#4:2 G#3+C5:2'},
+ {title:'Raindrop Prelude · 빗방울 전주곡 (쇼팽)',beat:0.82,reps:1,tr:0,arp:0,classic:1,calm:1,
+  mel:'F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:0.8854 D#5:0.112 R:0.0026 D#5:0.1406 F5:0.1406 R:0.0027 D#5:0.1406 R:0.0026 D5:0.1406 R:0.0026 D#5:0.1406 R:0.0026 F5:0.1407 R:0.0026 F#5:0.1406 R:0.0026 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:1 C5:0.5 C#5:0.5 D#5:1 D#5:2 F5:1 F#5:0.5 F5:0.5 D#5:0.5 C#5:0.5 F5:2 D#5:0.5 B4:0.5 A#4:0.5 G#4:0.5 A#4:0.6615 B4:0.1119 A#4:0.112 G#4:0.112 R:0.0026 A#4:0.75 B4:0.25 G#4:1 D#5:1 C#5:1 E5:1 D#5:1 D#5:2 F5:1 F#5:0.5 F5:0.5 D#5:0.5 C#5:0.5 F5:2.5 C#5:0.5 C5:0.5 A#4:0.5 C5:0.6615 C#5:0.1119 C5:0.112 A#4:0.112 R:0.0026 C5:0.5 C#5:0.5 A#4:1 F5:1 D#5:1 F#5:1 F5:0.5 C#5:0.5 C5:0.5 A#4:0.5 C5:0.6615 C#5:0.1119 C5:0.112 A#4:0.112 R:0.0026 C5:0.75 C#5:0.25 A#4:1 D#5:1 F5:1 D#5:1 F5:3 D#5:1 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:1 D5:0.1406 D#5:0.1406 R:0.0027 E5:0.1406 R:0.0026 F5:0.1406 R:0.0026 G#5:0.1406 R:0.0026 G5:0.1407 R:0.0026 F#5:0.1406 R:0.0026 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 C5:1 D#5:2 R:2 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:0.75 D5:0.25 D#5:0.099 F5:0.0989 D#5:0.099 R:0.0026 D5:0.0989 D#5:0.099 R:0.0026 E5:0.099 F5:0.0989 G#5:0.099 R:0.0026 G5:0.0989 F#5:0.099 R:0.0026 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:1 R:2 A#5:2 G#5:1 F#5:1 C5:1 F5:1 D#5:1 C#5:1 A#4:1 F#4:4 F4:4 F#4:2 A#4:1 C4:1 F#4:4 F4:4 F4:4',
+  low:'R:0.5 G#3:0.5 C#4:2 C#4:0.5 G#3:0.5 F#4:3 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 F#4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C4:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:3 F#4:3 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 D#4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C#4:0.5 G#3:0.5 R:0.5 G#3:0.5 D#4:0.5 G#3:0.5 D#4:0.5 G#3:0.5 C#3:0.5 C#4:0.5 A#3:0.5 C#4:0.5 A#3:0.5 C#4:0.5 R:0.5 G#3:0.5 C#4:0.5 G#3:0.5 R:0.5 G#3:0.5 B3:0.5 G#3:0.5 R:0.5 G3:0.5 C#4:0.5 G3:0.5 R:0.5 G#3:0.5 B3:0.5 G#3:0.5 C#4:0.5 G#3:0.5 C#4:0.5 G#3:0.5 R:0.5 G#3:0.5 B3:2 B3:0.5 G#3:0.5 R:0.5 F#3:0.5 A#3:0.5 F#3:0.5 R:0.5 F3:0.5 A#3:0.5 F3:0.5 R:0.5 F3:0.5 A#3:0.5 F3:0.5 R:0.5 F3:0.5 A3:0.5 F3:0.5 R:0.5 F3:0.5 C#4:0.5 F3:0.5 D#4:0.5 F3:0.5 D#4:0.5 F3:0.5 F4:0.5 F3:0.5 A#3:0.5 F3:0.5 D#4:0.5 F3:0.5 D#4:0.5 F3:0.5 R:0.5 F3:0.5 C4:0.5 F3:0.5 F4:0.5 F3:0.5 C4:0.5 F3:0.5 F4:2 F4:0.5 F#3:1 G#3:0.5 R:0.5 G#3:0.5 C#4:2 C#4:0.5 G#3:0.5 F#4:2 R:0.5 G#3:0.5 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 C4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C4:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:2 G#3:0.5 G#3:0.5 F#4:2 R:0.5 G#3:0.5 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:2 G#3:0.5 G#3:0.5 F#4:3 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 F#4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C4:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:2 G#3:0.5 G#3:0.5 F#4:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 R:9 A#3:2 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:4|R:1 F4:2 F4:0.5 R:1 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:3.5 F#4:0.5 R:1.5 F4:3 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:3.5 F4:0.5 R:3.5 B3:0.5 R:1.5 F#4:0.5 R:1.5 F4:0.5 R:1.5 D#4:0.5 R:1.5 D#4:0.5 R:1.5 D#4:0.5 R:1.5 E4:0.5 R:1.5 D#4:2 F4:0.5 R:1.5 F#4:0.5 R:1.5 C#4:0.5 R:1.5 C#4:0.5 R:1.5 D#4:0.5 R:1.5 F4:0.5 R:1.5 F#4:0.5 R:1.5 C#4:0.5 R:1.5 F4:0.5 R:1.5 D#4:0.5 R:1.5 D#4:0.5 R:1 F3:0.5 F3:0.5 F3:0.5 R:1 C4:0.5 R:1.5 F4:2 F4:0.5 R:1 G#3:0.5 G#3:0.5 G#3:0.5 R:1 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:1.5 F#4:0.5 R:1.5 F#4:0.5 R:1.5 F4:2 R:1.5 G#3:0.5 G#3:0.5 G#3:0.5 R:1 F4:0.5 R:1.25 G#4:0.25 A#4:2 D#4:0.5 R:5.5 F4:2 R:1.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:3.5 F#4:0.5 R:1.5 F4:2 R:13 D#4:4 C#4:2.5 C#4:0.5 D#4:0.75 C#4:0.25 C#4:1 C4:1 R:2 C4:4 C#4:4 C#4:4|R:1.5 G#3:0.5 R:0.5 G#3:0.5 R:8 G#4:0.5 R:6 G#3:0.5 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:7 G#4:0.5 R:7.5 F4:0.5 R:14 G#3:0.5 R:0.5 G#3:0.5 R:4 F4:0.5 R:1.5 F4:0.5 R:1.5 F4:0.5 R:5.5 F4:0.5 R:9.5 D#4:0.5 R:2 G#3:0.5 R:0.5 G#3:0.5 R:8 G#4:0.5 R:6 G#3:0.5 R:0.5 G#3:0.5 R:14.5 G#3:0.5 R:0.5 G#3:0.5 R:8 G#4:0.5 R:6 G#3:0.5 R:0.5 G#3:0.5 R:13.5 G#3:0.5 G#3:0.5 G#3:0.5 C4:2 R:4 D#4:4 D#4:4 R:8',
+  ch:'C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+D#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+F4+G#4:2 C#4+F#4+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+D#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+G#4+D#5:2 C#4+G#4+F5:2 G#3+D#4:2 B3+F4+D#5:2 F#3+C#4+A#4:2 C#3+G#3+F4:2 D#3+G#3+B3:2 D#3+A#3+G4:2 G#3+D#4+B4:2 A#3+E4+C#5:2 G#3+D#4+B4:2 G#3+D#4+B4:2 D#3+A#3+F#4:2 A#3+F4+C#5:2 F3+A#3+C#4:2 F3+C4+A4:2 A#3+F4+C#5:2 C4+F#4+D#5:2 C#4+A#4+F5:2 A3+F4+C5:2 A#3+D#4+F4:2 C#4+D#5+F5:2 C#4+F5:2 C#4+D#5+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+G#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+F4+G#4:2 C#4+F#4+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+G#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 F#4+D#5+G#5:2 G#3:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+D#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+F4+G#4:2 C#4+F#4+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+G#4+C5:2 A#3+G#4:2 R:2 R:2 R:2 R:2 G#3+D#4+A#4:2 G#3+D#4+C5:2 C#3+G#3+F4:2 C#3+G#3+F4:2 G#3+C#4+D#4:2 G#3+D#4+F#4:2 G#3+D#4+C5:2 G#3+D#4+C5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 C#3+G#3+F4:2 C#3+G#3+F4:2'},
+ {title:'Goldberg Aria · 골드베르크 아리아 (바흐)',beat:1.1,reps:1,tr:0,arp:0,classic:1,calm:1,
+  mel:'G5:1 G5:1 A5:0.75 B5:0.25 A5:0.4427 G5:0.0547 R:0.0026 F#5:0.4427 E5:0.0547 R:0.0026 D5:2 G4:1 G4:1.5 F#4:0.25 G4:0.25 A4:0.125 G4:0.125 F#4:0.25 G4:0.125 F#4:0.125 E4:0.1354 E4:0.112 R:0.0026 D4:2 D5:1 D5:1 E5:0.75 F5:0.25 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 F#5:0.5 G5:0.125 F#5:0.375 A5:0.125 G5:0.375 F#5:0.125 E5:0.375 D5:0.125 C5:0.2604 C5:0.112 R:0.0026 A5:0.75 C5:0.25 B4:0.125 G4:0.375 F#4:0.3854 F#4:0.112 R:0.0026 G4:2 B4:1 B4:1 C#5:0.75 D5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:2.25 G5:1 G5:1.5 F#5:0.25 G5:0.25 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.5 C#5:1.5 E5:0.5 A5:0.25 G5:0.25 F#5:0.25 E5:0.25 D5:0.5 A4:1.125 B4:0.125 C5:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 E4:0.4427 D5:0.0547 R:0.0026 C#5:1.125 D5:0.125 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:0.25 G5:0.5 B4:1 C#5:0.4427 C#5:0.0547 R:0.0026 D5:0.625 E5:0.125 D5:0.125 C#5:0.0104 C#5:0.112 R:0.0026 D5:2 A4:1 A4:1.25 A4:0.125 B4:0.125 C5:0.125 D5:0.125 E5:0.1927 E5:0.0547 R:0.0026 D5:0.4427 C5:0.0547 R:0.0026 B4:0.3854 A4:0.112 R:0.0026 G4:1.5 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:1.5 A5:0.125 B5:0.125 A5:0.125 G5:0.125 A5:0.75 F#5:0.1354 E5:0.112 R:0.0026 D#5:1.5 B4:0.5 G5:0.75 F#5:0.1354 F#5:0.112 R:0.0026 E5:1.25 B4:0.25 C5:0.125 B4:0.125 A4:0.125 B4:0.125 G5:0.125 E5:0.375 F#5:0.125 D#5:0.2604 D#5:0.112 R:0.0026 E5:1.25 G4:0.25 F#4:0.25 E4:0.25 F#4:0.75 E5:0.1927 E5:0.0547 R:0.0026 D#5:0.5 A5:0.5 G5:0.5 F#5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:2 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 B4:0.25 C5:0.25 D5:0.125 C5:0.125 B4:0.25 C5:0.125 B4:0.125 A4:0.1354 A4:0.112 R:0.0026 G4:1.5 A4:0.25 B4:0.25 C5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 E4:0.25 A4:0.25 C5:1.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 F#4:0.25 A4:0.25 C5:0.25 E5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 G4:0.25 D4:0.25 G4:0.25 B4:0.25 G4:0.25 C5:0.25 D5:0.25 E5:0.25 F5:0.25 E5:0.25 D5:0.25 E5:0.25 C5:0.25 G4:0.25 C5:0.25 E5:0.25 C5:0.25 F#5:0.25 G5:0.25 A5:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 C5:0.25 D5:0.25 G4:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 G4:1.25 D4:0.25 G4:0.25 F#4:0.1354 F#4:0.112 R:0.0026 G4:1',
+  low:'R:1 B3:2 R:1 A3:2 R:1 G3:2 R:1 F#3:2 R:1 D3:2 R:1 E3:1.5 D3:0.5 R:0.5 C3:0.5 D3:2 G3:0.5 A3:0.5 B3:2 R:1 B3:2 A3:1 F#3:0.5 E3:0.5 F#3:0.5 B3:0.5 G4:1 E4:1.5 G3:0.5 C#4:0.5 D4:0.5 E4:2 R:1 A3:2 R:1 B3:1 E4:1 F#4:1 E4:0.75 F#4:0.25 G4:2 F#4:2 R:0.5 E4:0.5 F#4:2 R:0.5 C4:0.5 D4:2 R:0.5 E4:0.5 G4:1 A3:1 D#4:0.5 E4:0.5 F#4:2 R:0.5 A3:0.5 G3:0.5 F#3:0.5 D3:1 R:0.5 A3:0.5 G3:0.5 F#3:0.5 B3:1 F#4:1.5 A3:0.5 B3:1 E3:1 E3:0.5 B3:0.5 E3:0.5 D3:0.5 R:1 E3:2 R:0.5 F#3:0.4427 E3:0.0547 R:0.0026 D3:0.5 E3:0.25 F#3:0.25 G3:0.25 F#3:0.25 G3:1 E3:0.5 A3:0.5 G3:0.5 F#3:0.5 E3:0.5 F#4:1 D3:0.5 C3:0.5 B3:0.5 A3:0.5 G4:0.5 D3:0.5 G3:0.5 F3:0.5 E3:0.5 D3:0.5 R:0.5 G3:0.5 C4:0.5 B3:0.5 A3:0.5 G3:0.5 R:0.5 D3:0.5 G3:0.5 B3:0.5 D4:0.5 D3:0.5 R:0.25 C4:0.25 B3:0.25 A3:0.25 B3:2|R:2 D4:1 R:2 D4:1 R:2 C#4:1 R:2 A3:1 R:2 G3:1 R:2 A3:1 R:0.5 C4:1 B3:0.25 A3:0.25 G3:0.25 F#3:0.25 E3:0.25 F#3:0.25 R:1.5 D3:0.5 E3:0.75 F#3:0.25 R:2 E4:1 R:1 D5:2 B4:1 R:0.5 E3:0.5 F#3:0.5 D4:0.5 R:1.5 B3:0.5 A3:0.5 G3:0.5 R:2 D4:1 R:7.5 A3:0.5 D4:1 R:2 C4:1 R:1.5 A3:0.5 B3:1 R:1.5 B3:0.5 F#4:0.5 E4:0.5 R:1.5 A3:0.5 G3:0.5 F#3:0.5 R:2 G3:1 R:2 G3:0.5 B3:0.5 R:0.5 C3:0.5 B3:0.5 C5:0.5 B4:0.5 D#3:0.5 R:0.5 B3:0.5 G4:2 R:2 A3:1.5 R:4 E4:0.75 B4:0.25 A4:0.25 G4:0.25 R:0.5 A3:0.5 R:0.5 F#4:1.5 R:1.5 D4:0.75 G4:1.75 R:0.5 G4:0.75 C5:0.75 R:4.5 D3:0.5 G3:1|R:11.5 C3:0.5 R:18 E5:1 R:37.5 A4:1.5 R:26|R:30.5 B3:0.5 R:65',
+  ch:'G3+D4+B4:3 F#3+D4+A4:3 E3+C#4+G4:3 D3+A3+F#4:3 B3+G4+D5:3 C3+A3+E4:3 E3+C4+D4:3 G3+E4+B4:3 G3+E4+B4:3 G3+D4+A4:3 E3+B3+G4:3 A3+E4+C#5:3 F#3+D4+A4:3 G3+E4+B4:3 A3+F#4+G4:3 D3+G3+F#4:3 D4+A4+F#5:3 B3+G4+D5:3 C4+A4+E5:3 B3+F#4+D#5:3 E3+D4+G4:3 C3+B3+E4:3 A3+F#4+B4:3 E3+B3+G4:3 C3+A3+E4:3 B3+F#4+G4:3 A3+E4+C5:3 D3+C4+F#4:3 G3+D4+B4:3 C3+G3+E4:3 F#3+B3+D4:3 G3+D4+B4:3'});
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // 오르골 화성 보이싱 (장조/단조/세븐스 분산 화음)
 const VOICING={
@@ -1669,10 +1690,12 @@ const SONG_EV=SONGS.map(s=>{
       if(n!=='R')ev.push({t:tt,k:'n',m:midi(n)+s.tr,d:dd,vel:.92+((ni++%4===0)?.12:0)+(rnd()-.5)*.08});
       tt+=dd;
     }
+    for(const v of s.low?s.low.split('|'):[]){let tl=T0;for(const tok of v.split(' ')){const[n,d]=tok.split(':');if(n!=='R')ev.push({t:tl,k:'a',m:midi(n),d:d*s.beat});tl+=d*s.beat}}
     let tc=T0;
     for(const tok of s.ch.split(' ')){
       const[n,d]=tok.split(':'),beats=+d,dd=beats*s.beat;
-      if(n!=='R'){
+      if(n.includes('+')||s.low&&n!=='R'){const c=n.split('+').map(midi);ev.push({t:tc,k:'b',m:c[0],d:dd,v:c.map(m=>m-c[0])})}
+      else if(n!=='R'){
         const q=n.slice(-1),hasQ=q==='m'||q==='M'||q==='7',note=hasQ?n.slice(0,-1):n;
         const m=midi(note),v=VOICING[hasQ?q:note[0]]||VOICING.M,base=m<48?m+12:m;
         ev.push({t:tc,k:'b',m:base,d:dd,v:v.slice(0,4)});
@@ -1706,7 +1729,7 @@ try{
   if(['seq','rnd','one'].includes(sv.playMode)&&(sv.pm===2||sv.playMode!=='seq'))playMode=sv.playMode;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
   if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
-  if(['auto','0','1','2','3'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
+  if(['auto','0','1','2','3','4'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
   if([0,1,3,6,12].includes(sv.maxPlays))maxPlays=sv.maxPlays;
   if(Number.isInteger(sv.curSong)&&sv.curSong>=0&&sv.curSong<SONGS.length)curSong=sv.curSong;
@@ -2138,7 +2161,7 @@ $('listTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.sto
   const all=SHOWN;playlist=b.dataset.v==='reset'?all:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
 function syncQ(){
   [...$('qChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===qMode));
-  $('qStat').textContent=qMode==='auto'?'자동 · 지금 '+QS.name:QS.name;
+  $('qStat').textContent=qMode==='auto'?'자동 · 지금 '+QS.name:QS.name+(QL>3?` · ${cv.width}×${cv.height}`:'');
 }
 function setQMode(v){qMode=qSaved=v;qCeil=LITE?1:3;qAcc=qN=pdAcc=pdN=qGood=0;saveCfg();setQL(v==='auto'?QAUTO:+v)}
 $('qChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setQMode(b.dataset.v)};
@@ -2287,17 +2310,19 @@ const QSET=[ // rs: 그리는 해상도 배율 상한, px: 한 프레임에 그�
   {name:'최저',rs:.5,p:.18,px:3.2e5,fps:30,ascii:0,sn:.3,lite:1},
   {name:'낮음',rs:.7,p:.3,px:6.5e5,fps:30,ascii:0,sn:.45,lite:1}, // 문자 격자 화면은 화면을 다시 읽어 와야 해서 느린 기기에서 주기적으로 멈칫한다
   {name:'보통',rs:1,p:.45,px:1.1e6,fps:30,ascii:1,sn:.75,lite:0},
-  {name:'높음',rs:1.5,p:.6,px:2.2e6,fps:60,ascii:1,sn:1,lite:0}];
+  {name:'높음',rs:1.5,p:.6,px:2.2e6,fps:60,ascii:1,sn:1,lite:0},
+  {name:'4K',rs:4,p:.6,px:8.4e6,fps:30,ascii:1,sn:1,lite:0}]; // 3840×2160까지. 화소가 '높음'의 4배라 초당 30장으로 그린다. 자동도 이 단계에서 시작해 기기 해상도 그대로 그린다
 const TV=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|CrKey|AFT[A-Z]|Android TV|GoogleTV|VIDAA/i.test(navigator.userAgent);
 const CORES=navigator.hardwareConcurrency||4,MEM=navigator.deviceMemory||4;
 // 이름표(UA)로 TV를 못 알아보는 기기도 있어, 처음 한 번 짧은 계산 시간을 재서 느린 기기를 함께 찾는다(이 계산이 데스크톱은 1~3ms, TV급은 그 몇 배 걸린다고 보고 12ms를 기준으로 삼았다. 실측 기준이 아니라 추정)
 const SLOWCPU=(()=>{const a=performance.now();let x=0;for(let i=0;i<100000;i++)x+=Math.sin(i*.001)*Math.sqrt(i);return performance.now()-a>12&&x!==0})();
 const LITE=TV||SLOWCPU||CORES<=2||MEM<=2; // 스마트 TV·모니터급 기기: 입자 풀·음원 합성·오디오 노드를 처음부터 가볍게
-const QMAX=LITE?1:2; // 자동으로 오를 수 있는 가장 높은 단계. 늘 켜 두는 화면이라 초당 60장을 그리는 '높음'은 직접 고를 때만 쓴다
-let QAUTO=QMAX; // 자동일 때 시작 단계. 첫 장면 전에 GPU 시간을 재서 느린 기기는 더 낮춘다(probeGPU)
+// 자동의 단계(qR): 0~2는 최저~보통, 3~5는 기기 해상도 그대로 그리되 화소 수를 qCap(220만·440만·880만)까지만. 초당 60장인 '높음'은 직접 고를 때만 쓴다
+const QMAX=LITE?1:5,capOf=r=>2.2e6*2**(r-3);
+let QAUTO=QMAX,qR=QMAX,qCap=1/0; // QAUTO: 자동일 때 시작 단계. 첫 장면 전에 GPU 시간을 재서 느린 기기는 더 낮춘다(probeGPU)
 // TV급 기기는 자동으로 '보통' 이상(초당 60장·화면 되읽기)으로 올리지 않는다. 잠깐 빨라 보여도 곧 다시 느려져 오르내릴 때마다 멈칫한다
-let qMode='auto',qSaved='auto',QL=QAUTO,QS=QSET[QL],Q=QS.p,QZ=1,qCeil=QMAX; // qSaved: 저장할 화질(주소의 시험값 ?q= 는 저장하지 않는다)
-{const v=/[?&]q=([0-3])/.exec(location.search);if(v){qMode=v[1];QL=+v[1];QS=QSET[QL];Q=QS.p}} // 시험용: 주소 뒤에 ?q=0~3
+let qMode='auto',qSaved='auto',QL=Math.min(4,QMAX),QS=QSET[QL],Q=QS.p,QZ=1,qCeil=QMAX; // qSaved: 저장할 화질(주소의 시험값 ?q= 는 저장하지 않는다)
+{const v=/[?&]q=([0-4])/.exec(location.search);if(v){qMode=v[1];QL=+v[1];QS=QSET[QL];Q=QS.p}} // 시험용: 주소 뒤에 ?q=0~4
 const N=coarse||LITE?{f:1400,g:240,l:72,b:30,s:420}:{f:2600,g:300,l:110,b:48,s:480}; // TV급도 휴대폰과 같은 크기의 입자 풀을 쓴다
 
 // ---------- 색과 스프라이트 ----------
@@ -2572,7 +2597,7 @@ function sampleText(){ // 'MERRY CHRISTMAS' 글자 모양의 점 위치. 절반 
 }
 // DPR = 실제로 그리는 해상도 배율. 화질 단계에 따라 1보다 작아질 수 있고, CSS가 화면 크기로 늘려 보여 준다
 function applyRes(){
-  DPR=Math.max(.3,Math.min(devicePixelRatio||1,coarse?1.75:2,QS.rs,Math.sqrt(QS.px/(W*H))));
+  DPR=Math.max(.3,Math.min(devicePixelRatio||1,QL>3?4:coarse?1.75:2,QS.rs,Math.sqrt(Math.min(QS.px,qMode==='auto'&&QL>3?qCap:1/0)/(W*H))));
   cv.width=W*DPR|0;cv.height=H*DPR|0;cx.setTransform(DPR,0,0,DPR,0,0);
 }
 function resize(){
@@ -2582,7 +2607,7 @@ function resize(){
   sampleText();
 }
 // TV·모니터는 화면 전환 때 크기 바뀜 알림이 연달아 오므로 잠잠해진 뒤 한 번만 다시 잡는다(캔버스를 새로 만들고 글자 위치를 다시 뽑는 일이 무겁다)
-let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();redrawStill()},180)});resize();
+let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(W*H*(devicePixelRatio||1)**2>probePx*1.3)probed=false;syncQ();redrawStill()},180)});resize();
 
 // ---------- 음 이벤트에 반응 ----------
 let beatClock=0,beatN=0;
@@ -3152,7 +3177,7 @@ const W3=(()=>{
   if(/[?&]gl=0/.test(location.search))return null;
   const c=document.createElement('canvas'),S={ok:false};let g,half,P={},M={},fbo=null,imp=null,nzT,HILL=new Float32Array(480),sigW=0,sigH=0,sigQ=-1;
   // 화질 단계별: 가지 수 비율, 가장자리 다듬기(MSAA), 번짐 단계, 눈송이 수
-  const LV=[{b:.4,aa:0,bl:3,sn:200},{b:.42,aa:2,bl:3,sn:260},{b:.62,aa:4,bl:4,sn:560},{b:1,aa:4,bl:5,sn:1000}];
+  const LV=[{b:.4,aa:0,bl:3,sn:200},{b:.42,aa:2,bl:3,sn:260},{b:.62,aa:4,bl:4,sn:560},{b:1,aa:4,bl:5,sn:1000},{b:1,aa:2,bl:6,sn:1000}]; // 4K는 화소가 촘촘해 계단 줄이기를 2번만 하고 메모리를 아낀다
   const hash=(()=>{let s=20241225;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})(); // 늘 같은 모양의 나무가 나오는 난수
   const nrm=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)},crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const lin=h=>rgb(h).map(v=>(v/255)**2.2);
@@ -3767,7 +3792,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   S.begin=()=>{ptN=0;uL.fill(0)};
   S.point=(x,y,z,s,r,g_,b,k)=>{if(ptN>=PTN)return;const o=ptN++*8;ptA[o]=x;ptA[o+1]=y;ptA[o+2]=z;ptA[o+3]=s;ptA[o+4]=r;ptA[o+5]=g_;ptA[o+6]=b;ptA[o+7]=k||0};
   S.bulb=(i,ci,b,x,y,z,vis)=>{const q=COLS[ci],k=b*vis;uL[i*3]=q[0]*k*1.05;uL[i*3+1]=q[1]*k*1.05;uL[i*3+2]=q[2]*k*1.05;const m=.12*k;S.point(x,y,z,.030+.012*Math.min(1.6,b),(q[0]+m)*k*1.5,(q[1]+m)*k*1.5,(q[2]+m)*k*1.5,0)};
-  S.tree=dt=>{const sol=S.solid(),lit=S.lit(),lv=LV[QL],w=cv.width,h=cv.height;if(sigW!==w||sigH!==h||sigQ!==QL){free(fbo);fbo=target(w,h,lv.aa?Math.min(lv.aa,g.getParameter(g.MAX_SAMPLES)):0,lv.bl);sigW=w;sigH=h;sigQ=QL}
+  S.tree=dt=>{const sol=S.solid(),lit=S.lit(),lv=LV[QL],w=cv.width,h=cv.height,aa=QL>3&&w*h<3e6?4:lv.aa;if(sigW!==w||sigH!==h||sigQ!==QL){free(fbo);fbo=target(w,h,aa?Math.min(aa,g.getParameter(g.MAX_SAMPLES)):0,lv.bl);sigW=w;sigH=h;sigQ=QL}
     let aw=0;for(let i=0;i<N.l*3;i+=3)aw+=uL[i]+uL[i+1]*.6;aw=Math.min(1.6,aw/N.l/.55);const kw=1-Math.exp(-dt*4);warm[0]+=((.10+.15*aw)*lit-warm[0])*kw;warm[1]+=((.054+.078*aw)*lit-warm[1])*kw;warm[2]+=((.020+.028*aw)*lit-warm[2])*kw;
     g.bindFramebuffer(g.FRAMEBUFFER,fbo.m||fbo.f);g.viewport(0,0,w,h);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.BLEND);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
     const fr=inT<INTRO.dur?(inT<IN_DECO0?9:inP>=1?-1:inFront()):-1;
@@ -3815,7 +3840,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   let snowT=0;S.step=dt=>{if(inT>=INTRO.dur)S.prep();snowT+=dt*.085*(RM?.5:1);
     for(const o of B){const k=o.k==='g'?.86+(o.c%4)*.04:Math.min(1,1.07-o.y),st=inT<INTRO.dur?inState(k):9;o.in3=st>=1?Math.min(1.0,(o.in3||0)+dt*3.5):0}};
   // 화면 그림이 지워지면(절전·드라이버 재시작) 그동안은 대체 그림으로, 돌아오면 다시 만든다
-  c.addEventListener('webglcontextlost',e=>{e.preventDefault();S.ok=false;gpuNote()});
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();S.ok=false;if(qMode==='auto'){if(qR>3){QAUTO=qCeil=3;setR(3)}}else if(QL>3)setQMode('3');gpuNote()}); // 큰 화면을 버티지 못한 기기는 화소 수를 줄여 되살린다
   c.addEventListener('webglcontextrestored',()=>{try{S.ok=init()}catch(e){S.ok=false}gpuNote()});
   try{S.ok=init()}catch(e){S.ok=false;S.err=e.message;console.warn('3D 장면을 켜지 못해 2D로 그립니다:',e.message)}
   S.on=()=>S.ok&&QL>0;S.cv=c;S.gl=()=>g;return S;
@@ -3849,21 +3874,26 @@ function qWatch(iv){
   const n=qN,late=qLate,avg=qAcc/n,tg=1000/QS.fps,room=QS.fps>=60||pdN>5&&pdAcc/pdN<19,wk=qWn?qWk/qWn:0;qAcc=qN=qLate=pdAcc=pdN=qWk=qWn=0;
   // 화면 간격이 괜찮아 보여도, 한 장을 그리는 데 쓴 시간(작업 시간)이 목표 간격의 85%를 두 번 연속 넘으면 여유가 없는 것이라 미리 낮춘다
   qWslow=wk>tg*.85?qWslow+1:0;
-  if((avg>tg*1.3||late>n*.1||qWslow>=2)&&QL>0){qWslow=0;if(T-qUpAt<30)qCeil=QL-1;setQL(QL-1);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
-  else if(avg<tg*1.12&&late<n*.04&&room&&wk<tg*.5&&QL<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setQL(QL+1)}}
+  if((avg>tg*1.3||late>n*.1||qWslow>=2)&&qR>0){qWslow=0;const r=lowerR();if(T-qUpAt<30)qCeil=r;setR(r);qGood=0} // 올린 지 얼마 안 돼 느려지면 그 단계는 다시 시도하지 않는다
+  else if(avg<tg*1.12&&late<n*.04&&room&&wk<tg*.5&&qR<qCeil){if(++qGood>=4){qGood=0;qUpAt=T;setR(qR+1)}}
   else qGood=0;
 }
+function setR(r){qR=r;qCap=capOf(r);setQL(r>2?4:r)}
+function lowerR(){let r=qR-1;while(r>2&&capOf(r)>=W*H*(devicePixelRatio||1)**2)r--;return r} // 화소 수가 줄지 않는 단계는 건너뛴다
 function setQL(l){
   QL=l;QS=QSET[l];Q=QS.p;QZ=.4+.6/Math.sqrt(Q);applyRes();
   if(!QS.ascii&&amT)amT=0;syncQ();redrawStill();
 }
 // 첫 장면 전에 3D 화면을 몇 번 그려 GPU가 한 장에 쓰는 시간을 잰다. 느린 기기가 끊기면서 단계를 내려가는 몇 초를 없앤다
-let probed=false;
+let probed=false,probePx=0;
 function probeGPU(){
-  if(qMode!=='auto'||!W3||!W3.on())return;
-  setCam();let ms=W3.time();
-  while(QL>0&&ms>800/QS.fps){setQL(QL-1);ms*=.62} // .62: 한 단계 내릴 때 줄어드는 비율(M5 Pro 실측 .64~.80, 느린 기기는 칠하는 양에 더 좌우된다고 본 추정)
-  QAUTO=qCeil=QL;
+  probePx=W*H*(devicePixelRatio||1)**2;
+  if(qMode!=='auto')return;
+  setR(W3&&W3.on()?QMAX:Math.min(QMAX,2)); // GPU를 못 쓰면 '보통'까지만
+  if(W3&&W3.on()){setCam();let ms=W3.time();
+    // 늘 켜 두는 화면이라, 기기 해상도로 그리는 단계는 한 장에 쓰는 GPU 시간이 간격의 40% 아래일 때만 쓴다
+    while(qR>0&&ms>(qR>2?400:800)/QS.fps){const was=qR;setR(lowerR());ms=was>2?W3.time():ms*.62}} // .62: 한 단계 내릴 때 줄어드는 비율(M5 Pro 실측 .64~.80, 느린 기기는 칠하는 양에 더 좌우된다고 본 추정)
+  QAUTO=qCeil=qR;redrawStill();
 }
 function frame(now){
   if(animStopped)return;
@@ -4033,7 +4063,7 @@ function frame(now){
 if(!W3||!W3.on())FB.on(); // 대체 그림을 미리 풀어 둔다
 animRaf=requestAnimationFrame(frame);
 
-// ---------- 캐럴 (Web Audio 오르골 합성: 쇠빗 배음·핀 틱·우드 울림통 리버브, 퍼블릭 도메인 15곡) ----------
+// ---------- 캐럴 (Web Audio 오르골 합성: 쇠빗 배음·핀 틱·우드 울림통 리버브, 퍼블릭 도메인 19곡) ----------
 const SONGS=[
  {hide:1,title:'Jingle Bells · 징글벨',beat:.37,reps:2,tr:12,arp:1,
   mel:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4',
@@ -4134,7 +4164,25 @@ const SONGS=[
   ch:'D3M:2 B27:2 G2M:2 A27:2 D3M:2 B27:2 A27:4 D3M:2 B2m:2 E27:2 A27:2 E27:2 A2M:2 A27:2 D3M:2 B2M:2 A27:2 B2m:2 F#27:2 B2m:2 B27:2 D3M:2 E27:2 A2M:2 A27:2 D3M:2 A2M:2 B2m:2 A27:2 A2M:2 D37:2 G2M:4 A27:6 D3M:2'},
 ];
 // 짧아서 숨겼던 차분한 곡은 반복을 늘려 새 곡 번호로 다시 넣는다(저장된 재생목록이 곡 번호를 쓰므로 기존 번호는 그대로 둔다)
-for(const[i,reps,title,beat]of[[8,2,'O Tannenbaum · 소나무야'],[3,2,'Greensleeves · 그린슬리브스',.34]])SONGS.push({...SONGS[i],hide:0,reps,title,calm:1,beat:beat||SONGS[i].beat});
+for(const[i,reps,title,beat]of[[8,2,'O Tannenbaum · 소나무야'],[3,2,'Greensleeves · 그린슬리브스',.39]])SONGS.push({...SONGS[i],hide:0,reps,title,calm:1,beat:beat||SONGS[i].beat});
+// 차분한 피아노곡: 선율(mel)·반주(low, 성부는 |로 나눔)·저음과 화음(ch, 울리는 음을 +로 이어 적음)을 악보 그대로 옮겼다. 악보: Mutopia 5·295·471(퍼블릭 도메인), 979(JD Erickson, CC BY-SA 3.0)
+SONGS.push(
+ {title:'Prelude in C · 평균율 전주곡 (바흐)',beat:1.35,reps:1,tr:0,arp:0,classic:1,calm:1,
+  mel:'R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 A4:0.25 D5:0.25 F5:0.25 A4:0.25 D5:0.25 F5:0.25 R:0.5 A4:0.25 D5:0.25 F5:0.25 A4:0.25 D5:0.25 F5:0.25 R:0.5 G4:0.25 D5:0.25 F5:0.25 G4:0.25 D5:0.25 F5:0.25 R:0.5 G4:0.25 D5:0.25 F5:0.25 G4:0.25 D5:0.25 F5:0.25 R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 G4:0.25 C5:0.25 E5:0.25 G4:0.25 C5:0.25 E5:0.25 R:0.5 A4:0.25 E5:0.25 A5:0.25 A4:0.25 E5:0.25 A5:0.25 R:0.5 A4:0.25 E5:0.25 A5:0.25 A4:0.25 E5:0.25 A5:0.25 R:0.5 F#4:0.25 A4:0.25 D5:0.25 F#4:0.25 A4:0.25 D5:0.25 R:0.5 F#4:0.25 A4:0.25 D5:0.25 F#4:0.25 A4:0.25 D5:0.25 R:0.5 G4:0.25 D5:0.25 G5:0.25 G4:0.25 D5:0.25 G5:0.25 R:0.5 G4:0.25 D5:0.25 G5:0.25 G4:0.25 D5:0.25 G5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 E4:0.25 G4:0.25 C5:0.25 E4:0.25 G4:0.25 C5:0.25 R:0.5 D4:0.25 F#4:0.25 C5:0.25 D4:0.25 F#4:0.25 C5:0.25 R:0.5 D4:0.25 F#4:0.25 C5:0.25 D4:0.25 F#4:0.25 C5:0.25 R:0.5 D4:0.25 G4:0.25 B4:0.25 D4:0.25 G4:0.25 B4:0.25 R:0.5 D4:0.25 G4:0.25 B4:0.25 D4:0.25 G4:0.25 B4:0.25 R:0.5 E4:0.25 G4:0.25 C#5:0.25 E4:0.25 G4:0.25 C#5:0.25 R:0.5 E4:0.25 G4:0.25 C#5:0.25 E4:0.25 G4:0.25 C#5:0.25 R:0.5 D4:0.25 A4:0.25 D5:0.25 D4:0.25 A4:0.25 D5:0.25 R:0.5 D4:0.25 A4:0.25 D5:0.25 D4:0.25 A4:0.25 D5:0.25 R:0.5 D4:0.25 F4:0.25 B4:0.25 D4:0.25 F4:0.25 B4:0.25 R:0.5 D4:0.25 F4:0.25 B4:0.25 D4:0.25 F4:0.25 B4:0.25 R:0.5 C4:0.25 G4:0.25 C5:0.25 C4:0.25 G4:0.25 C5:0.25 R:0.5 C4:0.25 G4:0.25 C5:0.25 C4:0.25 G4:0.25 C5:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F4:0.25 A3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 A#3:0.25 C4:0.25 E4:0.25 A#3:0.25 C4:0.25 E4:0.25 R:0.5 A#3:0.25 C4:0.25 E4:0.25 A#3:0.25 C4:0.25 E4:0.25 R:0.5 A3:0.25 C4:0.25 E4:0.25 A3:0.25 C4:0.25 E4:0.25 R:0.5 A3:0.25 C4:0.25 E4:0.25 A3:0.25 C4:0.25 E4:0.25 R:0.5 A3:0.25 C4:0.25 D#4:0.25 A3:0.25 C4:0.25 D#4:0.25 R:0.5 A3:0.25 C4:0.25 D#4:0.25 A3:0.25 C4:0.25 D#4:0.25 R:0.5 B3:0.25 C4:0.25 D4:0.25 B3:0.25 C4:0.25 D4:0.25 R:0.5 B3:0.25 C4:0.25 D4:0.25 B3:0.25 C4:0.25 D4:0.25 R:0.5 G3:0.25 B3:0.25 D4:0.25 G3:0.25 B3:0.25 D4:0.25 R:0.5 G3:0.25 B3:0.25 D4:0.25 G3:0.25 B3:0.25 D4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 G3:0.25 C4:0.25 E4:0.25 G3:0.25 C4:0.25 E4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 A3:0.25 C4:0.25 F#4:0.25 A3:0.25 C4:0.25 F#4:0.25 R:0.5 A3:0.25 C4:0.25 F#4:0.25 A3:0.25 C4:0.25 F#4:0.25 R:0.5 G3:0.25 C4:0.25 G4:0.25 G3:0.25 C4:0.25 G4:0.25 R:0.5 G3:0.25 C4:0.25 G4:0.25 G3:0.25 C4:0.25 G4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 C4:0.25 F4:0.25 G3:0.25 C4:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 B3:0.25 F4:0.25 G3:0.25 B3:0.25 F4:0.25 R:0.5 G3:0.25 A#3:0.25 E4:0.25 G3:0.25 A#3:0.25 E4:0.25 R:0.5 G3:0.25 A#3:0.25 E4:0.25 G3:0.25 A#3:0.25 E4:0.25 R:0.5 F3:0.25 A3:0.25 C4:0.25 F4:0.25 C4:0.25 A3:0.25 C4:0.25 A3:0.25 F3:0.25 A3:0.25 F3:0.25 D3:0.25 F3:0.25 D3:0.25 R:0.5 G4:0.25 B4:0.25 D5:0.25 F5:0.25 D5:0.25 B4:0.25 D5:0.25 B4:0.25 G4:0.25 B4:0.25 D4:0.25 F4:0.25 E4:0.25 D4:0.25 C5:4',
+  low:'R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 E4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 D4:1.75 R:0.25 C4:1.75 R:0.25 C4:1.75 R:0.25 C4:1.75 R:0.25 C4:1.75 R:0.25 A3:1.75 R:0.25 A3:1.75 R:0.25 B3:1.75 R:0.25 B3:1.75 R:0.25 A#3:1.75 R:0.25 A#3:1.75 R:0.25 A3:1.75 R:0.25 A3:1.75 R:0.25 G#3:1.75 R:0.25 G#3:1.75 R:0.25 G3:1.75 R:0.25 G3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 E3:1.75 R:0.25 E3:1.75 R:0.25 G3:1.75 R:0.25 G3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 C3:1.75 R:0.25 C3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 F3:1.75 R:0.25 E3:1.75 R:0.25 E3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D#3:1.75 R:0.25 D#3:1.75 R:0.25 E3:1.75 R:0.25 E3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 D3:1.75 R:0.25 C3:1.75 R:0.25 C3:1.75 R:0.25 C3:3.75 R:0.25 B3:3.75 C3:4|R:136 E4:4|R:136 G4:4',
+  ch:'C4+G4+E5:2 C4+G4+E5:2 C4+F4+A4+D5:2 C4+F4+A4+D5:2 B3+F4+G4+D5:2 B3+F4+G4+D5:2 C4+G4+E5:2 C4+G4+E5:2 C4+A4+E5:2 C4+A4+E5:2 C4+F#4+A4+D5:2 C4+F#4+A4+D5:2 B3+G4+D5:2 B3+G4+D5:2 B3+E4+G4+C5:2 B3+E4+G4+C5:2 A3+E4+G4+C5:2 A3+E4+G4+C5:2 D3+A3+C4+F#4:2 D3+A3+C4+F#4:2 G3+D4+B4:2 G3+D4+B4:2 G3+C#4+E4+A#4:2 G3+C#4+E4+A#4:2 F3+D4+A4:2 F3+D4+A4:2 F3+B3+D4+G#4:2 F3+B3+D4+G#4:2 E3+C4+G4:2 E3+C4+G4:2 E3+A3+C4+F4:2 E3+A3+C4+F4:2 D3+A3+C4+F4:2 D3+A3+C4+F4:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 C3+G3+E4:2 C3+G3+E4:2 C3+G3+A#3+E4:2 C3+G3+A#3+E4:2 F3+C4+E4+A4:2 F3+C4+E4+A4:2 F#3+C4+D#4+A4:2 F#3+C4+D#4+A4:2 G#3+F4+B4+C5:2 G#3+F4+B4+C5:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 G3+C4+E4:2 G3+C4+E4:2 G3+C4+D4+F4:2 G3+C4+D4+F4:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 G3+C4+D#4+A4:2 G3+C4+D#4+A4:2 G3+C4+E4:2 G3+C4+E4:2 G3+C4+D4+F4:2 G3+C4+D4+F4:2 G3+D4+F4+B4:2 G3+D4+F4+B4:2 C3+G3+A#3+E4:2 C3+G3+A#3+E4:2 C3+F3+A3:2 C3+F3+A3+D4:2 C3+B3+D4:2 C3+B3+D4:2 C3+G3+E4:2 C3+G3+E4:2'},
+ {title:'Pathétique Adagio · 비창 2악장 (베토벤)',beat:0.83,reps:2,tr:0,arp:0,classic:1,calm:1,
+  mel:'C4:2 A#3:2 D#4:3 C#4:1 C4:1 D#4:1 G#4:1 A#4:1 D#4:3 E4:1 F4:2 A#3:1.5 C4:0.25 C#4:0.25 D#4:2 A3:2 C#4:2 C4:0.25 R:0.25 A#3:0.25 R:0.25 G#3:0.25 R:0.25 G3:0.25 R:0.25 A#3:2 G#3:1 R:1 C5:2 A#4:2 D#5:3 C#5:1 C5:1 D#5:1 G#5:1 A#5:1 D#5:3 E5:1 F5:2 A#4:1.5 C5:0.25 C#5:0.25 D#5:2 A4:2 C#5:2 C5:0.25 R:0.25 A#4:0.25 R:0.25 G#4:0.25 R:0.25 G4:0.25 R:0.25 A#4:2 G#4:1 R:0.75 C4:0.25',
+  low:'G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 A#3:0.5 D#3:0.5 A#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:1 C4:0.5 G#3:0.5 F3:1 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 A#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 D#3:0.5 C3:0.5 D#3:0.5 C3:0.5 F3:0.5 C#3:0.5 F3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 C#3:0.5 D#3:0.5 G#3:1 C3:0.1666 R:0.1668 D#3:0.1666 R:0.1666 G#3:0.1668 R:0.1666 C4:0.1666 R:0.1668 D#4:0.1666 R:0.1666 G#4:0.1668 R:0.1666 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:0.5 D#3:0.5 G3:1 F3:0.5 G#3:0.5 F3:1 G4:0.5 G3:0.5 A#3:0.5 D#3:0.5 G4:0.5 A#3:0.5 G3:0.5 A#3:0.5 G4:0.5 G3:0.5 A#3:0.5 C#3:0.5 G4:0.5 A#3:0.5 G3:0.5 C#3:0.5 G#4:0.5 D#3:0.5 C3:1 C3:0.5 F3:0.5 C3:0.5 F3:0.5 C#3:0.5 F3:0.5 C#3:0.5 F3:0.5 A#3:0.5 D#3:0.5 A#3:0.5 D#3:0.5 C#4:0.5 D#3:0.5 G3:0.5 D#3:0.5 G#3:1 R:1|R:9 A#3:0.5 D#3:0.5 R:1 D4:0.5 G#3:0.5 R:16 G3:2 R:2 C4:0.5 D#4:0.5 C4:0.5 D#4:0.5 A#3:0.5 D#4:0.5 A#3:0.5 D#4:0.5 D#4:0.5 G#4:0.5 D#4:0.5 G#4:0.5 D#4:0.5 A#4:0.5 D#4:0.5 A#4:0.5 D#4:0.5 G#4:0.5 D#4:0.5 D#3:0.5 G#4:0.5 C5:0.5 G#4:0.5 G#3:0.5 R:0.5 A#4:0.5 G4:0.5 A#4:0.5 R:0.5 A#4:0.5 G4:0.5 A#4:0.5 R:0.5 A#4:0.5 G4:0.5 A#4:0.5 R:0.5 D#4:0.5 G4:0.5 D#4:0.5 R:0.5 D#4:0.5 G#4:0.5 D#3:0.5 D#4:0.5 C4:0.5 D#4:0.5 C4:0.5 F4:0.5 C#4:0.5 F4:0.5 C#4:0.5 C#4:0.5 C#4:0.5 C#4:0.5 C#4:0.5 R:0.5 D#4:0.5 C#4:0.5 D#4:0.5 C4:1 R:1|R:29 C#3:0.5 D#3:0.5 R:11.5 A#4:0.5 R:1.5 D5:0.5 R:9.5 D#4:0.5 R:10',
+  ch:'G#3+D#4+C5:2 C#3+G3+A#3:2 C3+G#3+D#4:2 G3+D#4+A#4:2 G#3+D#4+G4:2 F3+A#3+G#4:2 D#3+A#3+G4:2 D#3+A#3+G4:2 C#3+G3+F4:2 C#3+G3+A#3:2 C3+G#3+D#4:2 F3+D#4+A4:2 A#3+F4+C#5:2 D#3+C#4:2 G#3+G4+A#4:2 G#3+D#4+C5:2 G#3+D#4+C5:2 C#3+A#3+D#4:2 C3+G#3+D#4:2 G3+D#4+A#4:2 G#3+D#4+G4:2 F3+A#3+G#4:2 D#3+A#3+G4:2 G3+D#4+A#4:2 C#3+G3+F4:2 G3+D#4+A#4:2 C3+G#3+D#4:2 F3+C4+A4:2 A#3+F4+C#5:2 D#3+A#3+C#4:2 G#3+D#4+A#4:2 G#3+C5:2'},
+ {title:'Raindrop Prelude · 빗방울 전주곡 (쇼팽)',beat:0.82,reps:1,tr:0,arp:0,classic:1,calm:1,
+  mel:'F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:0.8854 D#5:0.112 R:0.0026 D#5:0.1406 F5:0.1406 R:0.0027 D#5:0.1406 R:0.0026 D5:0.1406 R:0.0026 D#5:0.1406 R:0.0026 F5:0.1407 R:0.0026 F#5:0.1406 R:0.0026 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:1 C5:0.5 C#5:0.5 D#5:1 D#5:2 F5:1 F#5:0.5 F5:0.5 D#5:0.5 C#5:0.5 F5:2 D#5:0.5 B4:0.5 A#4:0.5 G#4:0.5 A#4:0.6615 B4:0.1119 A#4:0.112 G#4:0.112 R:0.0026 A#4:0.75 B4:0.25 G#4:1 D#5:1 C#5:1 E5:1 D#5:1 D#5:2 F5:1 F#5:0.5 F5:0.5 D#5:0.5 C#5:0.5 F5:2.5 C#5:0.5 C5:0.5 A#4:0.5 C5:0.6615 C#5:0.1119 C5:0.112 A#4:0.112 R:0.0026 C5:0.5 C#5:0.5 A#4:1 F5:1 D#5:1 F#5:1 F5:0.5 C#5:0.5 C5:0.5 A#4:0.5 C5:0.6615 C#5:0.1119 C5:0.112 A#4:0.112 R:0.0026 C5:0.75 C#5:0.25 A#4:1 D#5:1 F5:1 D#5:1 F5:3 D#5:1 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:1 D5:0.1406 D#5:0.1406 R:0.0027 E5:0.1406 R:0.0026 F5:0.1406 R:0.0026 G#5:0.1406 R:0.0026 G5:0.1407 R:0.0026 F#5:0.1406 R:0.0026 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 C5:1 D#5:2 R:2 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:3 C#5:1 D#5:0.75 F5:0.25 F#5:2 F5:1 F5:1.5 D#5:0.5 C#5:0.75 D5:0.25 D#5:0.099 F5:0.0989 D#5:0.099 R:0.0026 D5:0.0989 D#5:0.099 R:0.0026 E5:0.099 F5:0.0989 G#5:0.099 R:0.0026 G5:0.0989 F#5:0.099 R:0.0026 F5:0.75 C#5:0.25 G#4:2 A#4:1 C5:1 R:2 A#5:2 G#5:1 F#5:1 C5:1 F5:1 D#5:1 C#5:1 A#4:1 F#4:4 F4:4 F#4:2 A#4:1 C4:1 F#4:4 F4:4 F4:4',
+  low:'R:0.5 G#3:0.5 C#4:2 C#4:0.5 G#3:0.5 F#4:3 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 F#4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C4:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:3 F#4:3 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 D#4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C#4:0.5 G#3:0.5 R:0.5 G#3:0.5 D#4:0.5 G#3:0.5 D#4:0.5 G#3:0.5 C#3:0.5 C#4:0.5 A#3:0.5 C#4:0.5 A#3:0.5 C#4:0.5 R:0.5 G#3:0.5 C#4:0.5 G#3:0.5 R:0.5 G#3:0.5 B3:0.5 G#3:0.5 R:0.5 G3:0.5 C#4:0.5 G3:0.5 R:0.5 G#3:0.5 B3:0.5 G#3:0.5 C#4:0.5 G#3:0.5 C#4:0.5 G#3:0.5 R:0.5 G#3:0.5 B3:2 B3:0.5 G#3:0.5 R:0.5 F#3:0.5 A#3:0.5 F#3:0.5 R:0.5 F3:0.5 A#3:0.5 F3:0.5 R:0.5 F3:0.5 A#3:0.5 F3:0.5 R:0.5 F3:0.5 A3:0.5 F3:0.5 R:0.5 F3:0.5 C#4:0.5 F3:0.5 D#4:0.5 F3:0.5 D#4:0.5 F3:0.5 F4:0.5 F3:0.5 A#3:0.5 F3:0.5 D#4:0.5 F3:0.5 D#4:0.5 F3:0.5 R:0.5 F3:0.5 C4:0.5 F3:0.5 F4:0.5 F3:0.5 C4:0.5 F3:0.5 F4:2 F4:0.5 F#3:1 G#3:0.5 R:0.5 G#3:0.5 C#4:2 C#4:0.5 G#3:0.5 F#4:2 R:0.5 G#3:0.5 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 C4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C4:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:2 G#3:0.5 G#3:0.5 F#4:2 R:0.5 G#3:0.5 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:2 G#3:0.5 G#3:0.5 F#4:3 C#4:0.5 G#3:0.5 F#4:0.5 G#3:1 G#3:0.5 R:0.5 G#3:1 G#3:0.5 G#4:0.5 G#3:0.5 F#4:0.5 G#3:0.5 F4:0.5 G#3:0.5 C4:0.5 G#3:0.5 R:0.5 G#3:0.5 C#4:2 G#3:0.5 G#3:0.5 F#4:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 R:9 A#3:2 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:0.5 G#3:4|R:1 F4:2 F4:0.5 R:1 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:3.5 F#4:0.5 R:1.5 F4:3 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:3.5 F4:0.5 R:3.5 B3:0.5 R:1.5 F#4:0.5 R:1.5 F4:0.5 R:1.5 D#4:0.5 R:1.5 D#4:0.5 R:1.5 D#4:0.5 R:1.5 E4:0.5 R:1.5 D#4:2 F4:0.5 R:1.5 F#4:0.5 R:1.5 C#4:0.5 R:1.5 C#4:0.5 R:1.5 D#4:0.5 R:1.5 F4:0.5 R:1.5 F#4:0.5 R:1.5 C#4:0.5 R:1.5 F4:0.5 R:1.5 D#4:0.5 R:1.5 D#4:0.5 R:1 F3:0.5 F3:0.5 F3:0.5 R:1 C4:0.5 R:1.5 F4:2 F4:0.5 R:1 G#3:0.5 G#3:0.5 G#3:0.5 R:1 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:1.5 F#4:0.5 R:1.5 F#4:0.5 R:1.5 F4:2 R:1.5 G#3:0.5 G#3:0.5 G#3:0.5 R:1 F4:0.5 R:1.25 G#4:0.25 A#4:2 D#4:0.5 R:5.5 F4:2 R:1.5 G#3:0.5 G#3:0.5 G#3:0.5 R:0.5 G#3:0.5 F4:0.5 R:1.25 G#4:0.25 A#4:2 C#4:0.5 R:3.5 F#4:0.5 R:1.5 F4:2 R:13 D#4:4 C#4:2.5 C#4:0.5 D#4:0.75 C#4:0.25 C#4:1 C4:1 R:2 C4:4 C#4:4 C#4:4|R:1.5 G#3:0.5 R:0.5 G#3:0.5 R:8 G#4:0.5 R:6 G#3:0.5 R:0.5 G#3:0.5 G#3:0.5 G#3:0.5 R:7 G#4:0.5 R:7.5 F4:0.5 R:14 G#3:0.5 R:0.5 G#3:0.5 R:4 F4:0.5 R:1.5 F4:0.5 R:1.5 F4:0.5 R:5.5 F4:0.5 R:9.5 D#4:0.5 R:2 G#3:0.5 R:0.5 G#3:0.5 R:8 G#4:0.5 R:6 G#3:0.5 R:0.5 G#3:0.5 R:14.5 G#3:0.5 R:0.5 G#3:0.5 R:8 G#4:0.5 R:6 G#3:0.5 R:0.5 G#3:0.5 R:13.5 G#3:0.5 G#3:0.5 G#3:0.5 C4:2 R:4 D#4:4 D#4:4 R:8',
+  ch:'C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+D#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+F4+G#4:2 C#4+F#4+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+D#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+G#4+D#5:2 C#4+G#4+F5:2 G#3+D#4:2 B3+F4+D#5:2 F#3+C#4+A#4:2 C#3+G#3+F4:2 D#3+G#3+B3:2 D#3+A#3+G4:2 G#3+D#4+B4:2 A#3+E4+C#5:2 G#3+D#4+B4:2 G#3+D#4+B4:2 D#3+A#3+F#4:2 A#3+F4+C#5:2 F3+A#3+C#4:2 F3+C4+A4:2 A#3+F4+C#5:2 C4+F#4+D#5:2 C#4+A#4+F5:2 A3+F4+C5:2 A#3+D#4+F4:2 C#4+D#5+F5:2 C#4+F5:2 C#4+D#5+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+G#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+F4+G#4:2 C#4+F#4+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+G#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 F#4+D#5+G#5:2 G#3:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+C5+F#5:2 A#3+D#4+C#5:2 C4+G#4+A#4:2 G#3+A#4+C5:2 C4+F4+G#4:2 C#4+F#4+F5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 D#4+G#4+C5:2 A#3+G#4:2 R:2 R:2 R:2 R:2 G#3+D#4+A#4:2 G#3+D#4+C5:2 C#3+G#3+F4:2 C#3+G#3+F4:2 G#3+C#4+D#4:2 G#3+D#4+F#4:2 G#3+D#4+C5:2 G#3+D#4+C5:2 C#3+G#3+F4:2 G#3+C#4+F4:2 C#3+G#3+F4:2 C#3+G#3+F4:2'},
+ {title:'Goldberg Aria · 골드베르크 아리아 (바흐)',beat:1.1,reps:1,tr:0,arp:0,classic:1,calm:1,
+  mel:'G5:1 G5:1 A5:0.75 B5:0.25 A5:0.4427 G5:0.0547 R:0.0026 F#5:0.4427 E5:0.0547 R:0.0026 D5:2 G4:1 G4:1.5 F#4:0.25 G4:0.25 A4:0.125 G4:0.125 F#4:0.25 G4:0.125 F#4:0.125 E4:0.1354 E4:0.112 R:0.0026 D4:2 D5:1 D5:1 E5:0.75 F5:0.25 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 F#5:0.5 G5:0.125 F#5:0.375 A5:0.125 G5:0.375 F#5:0.125 E5:0.375 D5:0.125 C5:0.2604 C5:0.112 R:0.0026 A5:0.75 C5:0.25 B4:0.125 G4:0.375 F#4:0.3854 F#4:0.112 R:0.0026 G4:2 B4:1 B4:1 C#5:0.75 D5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:2.25 G5:1 G5:1.5 F#5:0.25 G5:0.25 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.5 C#5:1.5 E5:0.5 A5:0.25 G5:0.25 F#5:0.25 E5:0.25 D5:0.5 A4:1.125 B4:0.125 C5:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 E4:0.4427 D5:0.0547 R:0.0026 C#5:1.125 D5:0.125 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:0.25 G5:0.5 B4:1 C#5:0.4427 C#5:0.0547 R:0.0026 D5:0.625 E5:0.125 D5:0.125 C#5:0.0104 C#5:0.112 R:0.0026 D5:2 A4:1 A4:1.25 A4:0.125 B4:0.125 C5:0.125 D5:0.125 E5:0.1927 E5:0.0547 R:0.0026 D5:0.4427 C5:0.0547 R:0.0026 B4:0.3854 A4:0.112 R:0.0026 G4:1.5 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:1.5 A5:0.125 B5:0.125 A5:0.125 G5:0.125 A5:0.75 F#5:0.1354 E5:0.112 R:0.0026 D#5:1.5 B4:0.5 G5:0.75 F#5:0.1354 F#5:0.112 R:0.0026 E5:1.25 B4:0.25 C5:0.125 B4:0.125 A4:0.125 B4:0.125 G5:0.125 E5:0.375 F#5:0.125 D#5:0.2604 D#5:0.112 R:0.0026 E5:1.25 G4:0.25 F#4:0.25 E4:0.25 F#4:0.75 E5:0.1927 E5:0.0547 R:0.0026 D#5:0.5 A5:0.5 G5:0.5 F#5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:2 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 B4:0.25 C5:0.25 D5:0.125 C5:0.125 B4:0.25 C5:0.125 B4:0.125 A4:0.1354 A4:0.112 R:0.0026 G4:1.5 A4:0.25 B4:0.25 C5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 E4:0.25 A4:0.25 C5:1.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 F#4:0.25 A4:0.25 C5:0.25 E5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 G4:0.25 D4:0.25 G4:0.25 B4:0.25 G4:0.25 C5:0.25 D5:0.25 E5:0.25 F5:0.25 E5:0.25 D5:0.25 E5:0.25 C5:0.25 G4:0.25 C5:0.25 E5:0.25 C5:0.25 F#5:0.25 G5:0.25 A5:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 C5:0.25 D5:0.25 G4:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 G4:1.25 D4:0.25 G4:0.25 F#4:0.1354 F#4:0.112 R:0.0026 G4:1',
+  low:'R:1 B3:2 R:1 A3:2 R:1 G3:2 R:1 F#3:2 R:1 D3:2 R:1 E3:1.5 D3:0.5 R:0.5 C3:0.5 D3:2 G3:0.5 A3:0.5 B3:2 R:1 B3:2 A3:1 F#3:0.5 E3:0.5 F#3:0.5 B3:0.5 G4:1 E4:1.5 G3:0.5 C#4:0.5 D4:0.5 E4:2 R:1 A3:2 R:1 B3:1 E4:1 F#4:1 E4:0.75 F#4:0.25 G4:2 F#4:2 R:0.5 E4:0.5 F#4:2 R:0.5 C4:0.5 D4:2 R:0.5 E4:0.5 G4:1 A3:1 D#4:0.5 E4:0.5 F#4:2 R:0.5 A3:0.5 G3:0.5 F#3:0.5 D3:1 R:0.5 A3:0.5 G3:0.5 F#3:0.5 B3:1 F#4:1.5 A3:0.5 B3:1 E3:1 E3:0.5 B3:0.5 E3:0.5 D3:0.5 R:1 E3:2 R:0.5 F#3:0.4427 E3:0.0547 R:0.0026 D3:0.5 E3:0.25 F#3:0.25 G3:0.25 F#3:0.25 G3:1 E3:0.5 A3:0.5 G3:0.5 F#3:0.5 E3:0.5 F#4:1 D3:0.5 C3:0.5 B3:0.5 A3:0.5 G4:0.5 D3:0.5 G3:0.5 F3:0.5 E3:0.5 D3:0.5 R:0.5 G3:0.5 C4:0.5 B3:0.5 A3:0.5 G3:0.5 R:0.5 D3:0.5 G3:0.5 B3:0.5 D4:0.5 D3:0.5 R:0.25 C4:0.25 B3:0.25 A3:0.25 B3:2|R:2 D4:1 R:2 D4:1 R:2 C#4:1 R:2 A3:1 R:2 G3:1 R:2 A3:1 R:0.5 C4:1 B3:0.25 A3:0.25 G3:0.25 F#3:0.25 E3:0.25 F#3:0.25 R:1.5 D3:0.5 E3:0.75 F#3:0.25 R:2 E4:1 R:1 D5:2 B4:1 R:0.5 E3:0.5 F#3:0.5 D4:0.5 R:1.5 B3:0.5 A3:0.5 G3:0.5 R:2 D4:1 R:7.5 A3:0.5 D4:1 R:2 C4:1 R:1.5 A3:0.5 B3:1 R:1.5 B3:0.5 F#4:0.5 E4:0.5 R:1.5 A3:0.5 G3:0.5 F#3:0.5 R:2 G3:1 R:2 G3:0.5 B3:0.5 R:0.5 C3:0.5 B3:0.5 C5:0.5 B4:0.5 D#3:0.5 R:0.5 B3:0.5 G4:2 R:2 A3:1.5 R:4 E4:0.75 B4:0.25 A4:0.25 G4:0.25 R:0.5 A3:0.5 R:0.5 F#4:1.5 R:1.5 D4:0.75 G4:1.75 R:0.5 G4:0.75 C5:0.75 R:4.5 D3:0.5 G3:1|R:11.5 C3:0.5 R:18 E5:1 R:37.5 A4:1.5 R:26|R:30.5 B3:0.5 R:65',
+  ch:'G3+D4+B4:3 F#3+D4+A4:3 E3+C#4+G4:3 D3+A3+F#4:3 B3+G4+D5:3 C3+A3+E4:3 E3+C4+D4:3 G3+E4+B4:3 G3+E4+B4:3 G3+D4+A4:3 E3+B3+G4:3 A3+E4+C#5:3 F#3+D4+A4:3 G3+E4+B4:3 A3+F#4+G4:3 D3+G3+F#4:3 D4+A4+F#5:3 B3+G4+D5:3 C4+A4+E5:3 B3+F#4+D#5:3 E3+D4+G4:3 C3+B3+E4:3 A3+F#4+B4:3 E3+B3+G4:3 C3+A3+E4:3 B3+F#4+G4:3 A3+E4+C5:3 D3+C4+F#4:3 G3+D4+B4:3 C3+G3+E4:3 F#3+B3+D4:3 G3+D4+B4:3'});
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // 오르골 화성 보이싱 (장조/단조/세븐스 분산 화음)
 const VOICING={
@@ -4153,10 +4201,12 @@ const SONG_EV=SONGS.map(s=>{
       if(n!=='R')ev.push({t:tt,k:'n',m:midi(n)+s.tr,d:dd,vel:.92+((ni++%4===0)?.12:0)+(rnd()-.5)*.08});
       tt+=dd;
     }
+    for(const v of s.low?s.low.split('|'):[]){let tl=T0;for(const tok of v.split(' ')){const[n,d]=tok.split(':');if(n!=='R')ev.push({t:tl,k:'a',m:midi(n),d:d*s.beat});tl+=d*s.beat}}
     let tc=T0;
     for(const tok of s.ch.split(' ')){
       const[n,d]=tok.split(':'),beats=+d,dd=beats*s.beat;
-      if(n!=='R'){
+      if(n.includes('+')||s.low&&n!=='R'){const c=n.split('+').map(midi);ev.push({t:tc,k:'b',m:c[0],d:dd,v:c.map(m=>m-c[0])})}
+      else if(n!=='R'){
         const q=n.slice(-1),hasQ=q==='m'||q==='M'||q==='7',note=hasQ?n.slice(0,-1):n;
         const m=midi(note),v=VOICING[hasQ?q:note[0]]||VOICING.M,base=m<48?m+12:m;
         ev.push({t:tc,k:'b',m:base,d:dd,v:v.slice(0,4)});
@@ -4194,7 +4244,7 @@ try{
   if(['same','mix'].includes(sv.lookMode))lookMode=sv.lookMode;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
   if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
-  if(['auto','0','1','2','3'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
+  if(['auto','0','1','2','3','4'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
   if([0,1,3,6,12].includes(sv.maxPlays))maxPlays=sv.maxPlays;
   if(Number.isInteger(sv.curSong)&&sv.curSong>=0&&sv.curSong<SONGS.length)curSong=sv.curSong;
@@ -4626,9 +4676,9 @@ $('listTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.sto
   const all=SHOWN;playlist=b.dataset.v==='reset'?all:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
 function syncQ(){
   [...$('qChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===qMode));
-  $('qStat').textContent=qMode==='auto'?'자동 · 지금 '+QS.name:QS.name;
+  $('qStat').textContent=(qMode==='auto'?'자동'+(QL>3?'':' · 지금 '+QS.name):QS.name)+(QL>3?` · ${cv.width}×${cv.height}`:'');
 }
-function setQMode(v){qMode=qSaved=v;qCeil=QAUTO;qAcc=qN=pdAcc=pdN=qGood=0;saveCfg();setQL(v==='auto'?QAUTO:+v)}
+function setQMode(v){qMode=qSaved=v;qCeil=QAUTO;qAcc=qN=pdAcc=pdN=qGood=0;saveCfg();v==='auto'?probeGPU():setQL(+v)}
 $('qChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setQMode(b.dataset.v)};
 if(qMode!=='auto'&&+qMode!==QL)setQL(+qMode);else{QZ=.4+.6/Math.sqrt(Q);syncQ()}
 $('lookChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setLook(b.dataset.v);redrawStill()};
