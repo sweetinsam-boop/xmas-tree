@@ -86,7 +86,7 @@ PC 모니터·태블릿·스마트폰 화면에 켜두기 좋은 **인터랙티�
 
 ## 🎵 수록곡 (퍼블릭 도메인 30곡: 잔잔한 테마 19곡, 경쾌한 테마 11곡)
 
-곡마다 원래 한 바퀴(악보의 반복 포함)를 2~3분이 되도록 2~5바퀴 이어 연주합니다. 중간 바퀴는 같은 선율에 한 옥타브 위 겹음을 더하거나 선율을 한 옥타브 올린 변주이고, 마지막 바퀴는 원래 선율로 끝납니다. 새로 옮긴 악보 구절은 없고, 템포·음량 보정·울림·테마는 그대로입니다. 한 바퀴가 이미 2분 가까운 곡(평균율 전주곡, 비창 2악장, 빗방울 전주곡, 골드베르크 아리아)은 한 바퀴만 연주합니다.
+곡마다 원래 한 바퀴(악보의 반복 포함)를 2~3분이 되도록 2~5바퀴 이어 연주합니다. 중간 바퀴는 같은 선율에 한 옥타브 위 겹음을 더하거나 선율을 한 옥타브 올린 변주이고, 마지막 바퀴는 원래 선율로 끝납니다. 템포·음량 보정·울림·테마는 그대로입니다. 짐노페디·트로이메라이·달빛·야상곡·G선상의 아리아·비창 2악장은 Mutopia 원본을 LilyPond로 MIDI로 바꿔 음을 뽑고, 이미 들어 있던 앞부분과 같게 나오는지 대조한 뒤 뒷부분을 더 옮겼습니다(표의 출처 칸). 이 곡들과 평균율 전주곡, 빗방울 전주곡, 골드베르크 아리아는 한 바퀴만 연주합니다.
 
 모두 저작권이 만료된 곡이며, 녹음을 쓰지 않고 선율을 Web Audio로 직접 합성해 오르골 소리로 연주합니다. 종교색이 짙은 곡과 1회 재생이 30초가 안 되던 곡, 빠른 춤곡 일부는 기본 목록에서 숨겼습니다(코드에는 `hide:1`로 남아 있음).
 
@@ -106,14 +106,14 @@ PC 모니터·태블릿·스마트폰 화면에 켜두기 좋은 **인터랙티�
 | 7 | **할렐루야** (메시아 HWV 56) | 헨델 (1741) | Mutopia Project |
 | 8 | **환희의 송가** (교향곡 9번) | 베토벤 (1824) | GTTM 선율 데이터셋(앞 8마디) |
 | 9 | **캐논 D장조** | 파헬벨 (약 1700) | Mutopia Project / mfiles (CC BY 3.0) 바이올린 선율, 지속저음은 직접 입력 |
-| 10 | **트로이메라이** (어린이 정경 Op.15 No.7) | 슈만 (1838) | Mutopia Project (퍼블릭 도메인) |
-| 11 | **짐노페디 1번** | 사티 (1888) | Mutopia Project (퍼블릭 도메인) |
+| 10 | **트로이메라이** (어린이 정경 Op.15 No.7) | 슈만 (1838) | [Mutopia 504](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=504) (퍼블릭 도메인) 전곡, 1~8마디 도돌이 반영 |
+| 11 | **짐노페디 1번** | 사티 (1888) | [Mutopia 37](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37) (CC0) 1~78마디 전곡 |
 | 12 | **자장가** (Wiegenlied Op.49 No.4) | 브람스 (1868) | Mutopia Project (퍼블릭 도메인) 성악 선율 |
-| 13 | **달빛** (베르가마스크 모음곡) | 드뷔시 (1905) | Mutopia Project (퍼블릭 도메인) |
-| 14 | **야상곡 Op.9 No.2** | 쇼팽 (1833) | Mutopia Project (CC BY-SA 3.0) |
-| 15 | **G선상의 아리아** (관현악 모음곡 3번 BWV 1068) | 바흐 (약 1730) | Mutopia Project (CC BY-SA 3.0) 제1바이올린·콘티누오 |
+| 13 | **달빛** (베르가마스크 모음곡) | 드뷔시 (1905) | [Mutopia 1778](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1778) (CC0) 1~26마디와 51~72마디(가운데 27~50마디는 뺌) |
+| 14 | **야상곡 Op.9 No.2** | 쇼팽 (1833) | [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590) (CC BY-SA, 이 곡의 음 데이터에도 같은 라이선스 적용) 전곡 |
+| 15 | **G선상의 아리아** (관현악 모음곡 3번 BWV 1068) | 바흐 (약 1730) | [Mutopia 242](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=242) (CC BY-SA, 이 곡의 음 데이터에도 같은 라이선스 적용) 제1바이올린·콘티누오, 전곡을 도돌이표대로 |
 | 16 | **평균율 전주곡 C장조** (1권 BWV 846) | 바흐 (1722) | [Mutopia 5](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5) (퍼블릭 도메인) 전곡 |
-| 17 | **비창 소나타 2악장** (Op.13) | 베토벤 (1799) | [Mutopia 295](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=295) (퍼블릭 도메인) 앞 16마디를 두 번 |
+| 17 | **비창 소나타 2악장** (Op.13) | 베토벤 (1799) | [Mutopia 295](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=295) (퍼블릭 도메인) 1~36마디와 67~73마디(가운데 37~66마디는 뺌) |
 | 18 | **빗방울 전주곡** (Op.28 No.15) | 쇼팽 (1839) | [Mutopia 471](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=471) (퍼블릭 도메인) 1~27마디와 76~89마디(어두운 가운데 부분은 뺌) |
 | 19 | **골드베르크 변주곡 아리아** (BWV 988) | 바흐 (1741) | [Mutopia 979](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=979) (JD Erickson 조판, CC BY-SA 3.0. 이 곡의 음 데이터에도 같은 라이선스 적용) 반복 없이 전곡 |
 
