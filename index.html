@@ -3374,7 +3374,7 @@ function stepVisit(u){
   J[2]=g*(.55+.6*Math.sin(T*8));J[3]=g*(.55+.6*Math.sin(T*8+.7));J[4]=g*(-.5+.55*Math.sin(T*8+2.6));J[5]=g*(-.5+.55*Math.sin(T*8+3.3));
   FIGS.push(VIS);J[6]=g*.12+(u>.6&&u<.85?.05*Math.sin(T*6):.03*Math.sin(T*1.3)); // 투덜거릴 때 고개를 까딱인다
 }
-const VNOSE=[36.3,16.6,-6.3]; // 루돌프 코의 자리(인물 기준)
+const VNOSE=[35.5,18.5,-5.1]; // 루돌프 코의 자리(인물 기준)
 const pt2=p=>{proj(...p);return PZ>0?[PX,PY]:null},visAt=(x,y,z)=>pt2([0,1,2].map(i=>VIS.O[i]+(VIS.X[i]*x+VIS.Y[i]*y+VIS.Z[i]*z)*.01));
 function drawVisit(u){ // u: 장면 진행도 0~1
   const land=sm((u-.04)/.32),off=sm((u-.86)/.12),A=Math.min(1,(u-.04)*30,(1-u)*30);if(A<=0||off>=1)return;
@@ -3658,7 +3658,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   // ---- 3D 인물(산타·썰매·루돌프, 동화 인물): 부품을 그때그때 만들어 쓴다. 앞쪽이 +x, 위가 +y, 길이 단위는 세계 길이의 1/100 ----
   // 재질 m: 0 옷감, 1 털, 2 칠한 나무, 3 금속, 4 살갗, 5 가죽·눈동자, 6 빛나는 코, 7 나무·자루, 8 눈빛
   // 관절(uJ) 자리: 1 산타의 흔드는 팔(가로 자리는 산타의 옆 방향 L로 잰 값), 2·3 (앞)다리, 4·5 뒷다리나 두 팔, 6 머리
-  const JP=[[0,0],[-7.45,21.0],[28.8,6.6],[28.2,6.6],[21.4,6.6],[20.8,6.6],[31.4,13.0]],DJ=[[0,0],[0,0],[0,5],[0,5],[0,8.6],[0,8.6],[0,9]];
+  const JP=[[0,0],[-7.45,21.0],[28.8,8.03],[28.2,8.03],[21.4,8.03],[20.8,8.03],[31.4,14.6]],DJ=[[0,0],[0,0],[0,5],[0,5],[0,8.6],[0,8.6],[0,9]];
   const kit=()=>{
     let cap=1<<14,n=0,buf=new ArrayBuffer(cap*16),I=new Int16Array(buf),B8=new Int8Array(buf),U=new Uint8Array(buf);
     const k={bone:0,X:null,W:null},v3=(a,b,q=1)=>[a[0]+b[0]*q,a[1]+b[1]*q,a[2]+b[2]*q]; // X: 부품 전체를 옮기고 돌리는 변환 [이동, 좌우 회전, 앞뒤 기울기], W: 그 전에 비율을 바꾸는 함수(머리 키우기)
@@ -3694,6 +3694,8 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   const mixc=(a,b,t)=>{t=Math.max(0,Math.min(1,t));return a.map((v,i)=>v+(b[i]-v)*t)};
   function*rig(k){
     const{surf,tube,ell,fur,furTube,ring,bx,v3,D,sg}=k;
+    // 루돌프 비율(12월 23일): 다리를 7.4→9로 늘리고 몸은 그만큼 올리며 조금 날씬하게. 썰매 쪽 끌채는 x 14~18에서 서서히 이어진다
+    const RW=p=>{const[x,y,z]=p,u=Math.max(0,Math.min(1,(x-14)/4));return[x,y<7.4&&u>=1?y*9/7.4:y+1.6*u,z*(1-.1*u)]};k.W=RW;
     // ===== 루돌프: 큰 머리와 큰 눈, 통통한 몸, 짧은 다리 =====
     const COAT=[.40,.185,.070],CREAM=[.80,.62,.43],BLUSH=[.92,.26,.20];
     const spot=[[22.4,12.2,-2.2],[24.6,12.9,-1.3],[26.6,12.2,-2.5],[23.5,11.0,-3.7],[25.6,10.8,-3.9]];
@@ -3707,7 +3709,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     leg(28.8,-2.1,2);leg(28.2,2.1,3);leg(21.4,-2.2,4);leg(20.8,2.2,5);
     k.bone=6;
     yield;
-    k.X=[[32.2,17.6,0],1.0,-.02];k.W=p=>p.map(v=>v*1.14); // 얼굴을 보는 이 쪽으로 돌린다
+    k.X=[[32.2,19.2,0],1.0,-.02];k.W=p=>p.map(v=>v*.96); // 얼굴을 보는 이 쪽으로 돌린다
     const eye=(p,g_)=>Math.hypot(p[1]-.35,Math.abs(p[2])-2.25)<g_&&p[0]>2,hc=(p,n)=>{const c=mixc(COAT,CREAM,1.25-Math.hypot(p[1]+2.6,p[2]*.8)*.42);return p[0]>0?mixc(c,BLUSH,(1.3-Math.hypot(p[1]+1.3,Math.abs(p[2])-3.8)*.85)*.95):COAT};
     const hd=ell([0,0,0],[4.9,4.75,5.1]);surf(hd,sg(28),sg(32),hc,1);for(let i=0;i<2;i++){yield;fur(hd,1700*D,.55,.07,(p,n)=>[-.6,p[1]*.12,p[2]*.25],.25,hc,1,p=>!eye(p,1.5));}
     yield;
@@ -3723,7 +3725,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
       const ant=P=>surf(tube(P,[0,.3]),sg(12),sg(10),[.50,.33,.18],7);
       ant([[-.4,4.0,e*1.7,.62,.62],[-.7,6.0,e*2.4,.60,.60],[-.6,8.0,e*3.5,.58,.58],[-.5,9.2,e*3.7,.50,.50]]);ant([[-.7,6.0,e*2.5,.5,.5],[-.5,7.1,e*1.6,.5,.5],[-.4,8.0,e*1.5,.45,.45]]);ant([[-.6,7.3,e*3.2,.45,.45],[-.6,7.7,e*4.4,.45,.45],[-.6,8.4,e*5.0,.40,.40]])}
     {const f=ell([1.2,4.4,0],[1.3,.8,1.2]);surf(f,8,10,COAT,1);fur(f,420*D,1.5,.10,[1,.5,0],.9,mixc(COAT,CREAM,.25))} // 앞머리
-    k.X=k.W=null;k.bone=0;
+    k.X=null;k.W=RW;k.bone=0;
     yield;
     // 빨간 목도리와 큰 금방울
     surf(tube(ring([30.6,12.4,0],3.0,3.1,0,-.9,1.05).map(q=>[...q.slice(0,3),1.05,.8]),[0,0]),sg(40),12,(p,n)=>Math.floor(Math.atan2(p[2],p[0]-30.6)*2.6+40)%2?RED:WH.map(v=>v*.8),0);
@@ -3737,7 +3739,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     // 끌채: 루돌프 옆구리에서 썰매 앞까지
     for(const e of[-1,1]){surf(tube([[28,8.4,e*4.3,.17,.17],[21,7.9,e*4.6,.17,.17],[14,7.5,e*4.0,.17,.17],[8.6,7.2,e*3.2,.17,.17]]),sg(24),6,[.16,.07,.028],7);surf(ell([28,8.4,e*4.35],[.42,.42,.42]),8,8,GOLD,3)}
 
-    yield;
+    k.W=null;yield;
     // ===== 썰매 =====
     const top=x=>x<-9?20.2-(x+15.5)*.36:x<3?17.85-(x+9)*.42+Math.sin((x+9)/12*PI)*-1.2:12.8+Math.pow((x-3)/7,1.6)*4.6,bot=x=>5.2+Math.pow(Math.abs((x+3)/12.5),3)*2.2+(x>5?(x-5)*(x-5)*.16:0),HW=5.6;
     const wall=e=>(u,v)=>{const x=-15.2+u*25.0,y=bot(x)+(top(x)-bot(x))*v,z=HW*(.80+.20*Math.sin(v*PI*.62))*(x>4?1-Math.pow((x-4)/6,2)*.42:1);return[[x,y,e*z],[x,y,0]]};
@@ -3773,19 +3775,19 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     yield;
     // ===== 산타: 몸은 앞쪽을 보며 보는 이 쪽으로 돌아앉는다 =====
     const SY=.88,SO=[-4.6,0,-.4],cloth=(p,n)=>mixc(RED2,RED,n[1]*.5+.6);k.X=[SO,SY];
-    const belly=ell([.2,16.4,0],[4.7,5.4,4.9]),chest=ell([-.2,19.4,0],[3.7,4.0,4.4]);
+    const belly=ell([.2,16.4,0],[4.0,5.6,4.2]),chest=ell([-.2,19.6,0],[3.3,4.4,3.9]); // 12월 23일: 덜 둥글게
     surf(belly,sg(26),sg(30),cloth,0);surf(chest,sg(20),sg(26),cloth,0);
-    surf(tube(ring([.2,15.4,0],4.78,4.95,0,0,.78,20).map(q=>[...q.slice(0,3),.78,.22]),[0,0]),sg(48),8,BLK,5); // 허리띠
-    for(const[y,z,h,w]of[[16.15,0,.2,1.15],[14.65,0,.2,1.15],[15.4,.98,.9,.2],[15.4,-.98,.9,.2]])surf(ell([5.05,y,z],[.22,h*1.1,w]),8,10,GOLD,3);
-    const front_=tube([[4.45,18.0,0,.5,.95],[4.0,20.0,0,.5,.95],[3.1,22.0,0,.45,.85]],[.05,.05],[1,0,0]);surf(front_,10,10,WH.map(v=>v*.85),1);fur(front_,700*D,.55,.09,[0,-1,0],.8,WH);
-    furTube(ring([-.1,13.0,0],4.0,3.9,0,0,.8),900,.5);
+    surf(tube(ring([.2,15.4,0],4.08,4.25,0,0,.78,20).map(q=>[...q.slice(0,3),.78,.22]),[0,0]),sg(48),8,BLK,5); // 허리띠
+    for(const[y,z,h,w]of[[16.15,0,.2,1.15],[14.65,0,.2,1.15],[15.4,.98,.9,.2],[15.4,-.98,.9,.2]])surf(ell([4.35,y,z],[.22,h*1.1,w]),8,10,GOLD,3);
+    const front_=tube([[3.85,18.0,0,.5,.95],[3.45,20.0,0,.5,.95],[2.8,22.0,0,.45,.85]],[.05,.05],[1,0,0]);surf(front_,10,10,WH.map(v=>v*.85),1);fur(front_,700*D,.55,.09,[0,-1,0],.8,WH);
+    furTube(ring([-.1,13.0,0],3.45,3.4,0,0,.8),900,.5);
     furTube(ring([0,22.3,0],2.5,2.9,0,-.35,.85),800,.6);
     // 다리와 장화(썰매 안쪽으로 뻗는다)
     k.X=[SO,.12];for(const e of[-1,1])surf(tube([[1.5,12.6,e*1.8,2.0,1.8],[4.6,12.4,e*2.0,1.8,1.7],[6.4,10.6,e*1.9,1.4,1.4]]),sg(14),sg(12),cloth,0);
     k.X=[SO,SY];
     yield;
     // 머리
-    k.W=p=>[p[0]*1.26,21.6+(Math.min(p[1],28)-21.6)*1.24+Math.max(0,p[1]-28)*.98,p[2]*1.28]; // 머리를 크게
+    k.W=p=>[p[0]*1.04,22.2+(p[1]-21.6)*1.04,p[2]*1.04]; // 12월 23일: 머리를 예전(1.26배)보다 작게, 목을 조금 길게
     const H0=[.6,25.7,0];
     surf(ell(H0,[3.0,3.25,2.95]),sg(26),sg(28),(p,n)=>mixc(SKIN,[.95,.22,.17],1.0-Math.min(1,Math.hypot(p[1]-25.0,Math.abs(p[2])-1.95)*.85)),4);
     surf(ell([3.8,25.3,0],[.78,.70,.78]),12,14,[.86,.17,.12],4);
@@ -3821,6 +3823,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     yield;for(const e of[-1,1])fur(tube([...Array(9)].map((_,i)=>{const q=wall(e)(i/8*.5,1)[0];return[q[0],q[1]+.1,q[2],.34,.5]})),380*D,.32,.16,[1,0,0],1.2,[.80,.84,.92]);
     }
   // ---- 동화 인물 아홉: CHARS와 같은 차례. 키 약 20, 엉덩이 7, 어깨 12, 목 13 높이 ----
+  let DJS; // 동화 인물마다의 관절 자리(FOLK을 만들며 정한다)
   const FOLK=(()=>{
     const BL=[.015,.035,.17],PINK=[.80,.16,.30],LPINK=[.90,.48,.58],STEEL=[.62,.65,.72],ICE=[.42,.66,.95],GREY=[.20,.21,.25],PUR=[.13,.025,.24],BROWN=[.12,.045,.018],WOOD=[.30,.13,.05],GING=[.36,.135,.042],LIP=[.42,.05,.05];
     const parts=k=>{const{surf,tube,ell,fur,ring,sg,D,v3}=k;
@@ -3847,8 +3850,17 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
         star:(p,r,c,m)=>{for(let i=0;i<5;i++){const a=i/5*TAU+PI/2;surf(tube([[p[0],p[1],p[2],r*.34,r*.34],[p[0],p[1]+Math.sin(a)*r,p[2]+Math.cos(a)*r,.03,.03]],[0,0]),4,5,c,m)}},
         hair:(f,n,L,c,dir,lift=.3,ok)=>fur(f,n*D,L,.085,dir,lift,c,1,ok)};
       return o};
-    // 인형 비율: 몸은 짧고 통통하게, 머리(관절 6)는 크게
-    const HS=[1.42,1.42,1.5,1.5,1.45,1.22,1.42,1.45,1.42],chibi=(k,s)=>p=>{const[x,y,z]=p;if(k.bone===6){const t=y-13;return[x*s,8.9+(t<4.2?t:4.2+(t-4.2)*.62)*s,z*s]}return[x*1.15,y<13?y*.72:9.36+(y-13)*.85,z*1.15]};
+    // 인형 비율(12월 23일 영한님 요청): 머리는 줄이고 몸과 다리는 늘린다. 화면 키는 예전과 같게 GS로 맞춘다(예전: 머리 1.22~1.5배, 몸 0.72배로 눌렀다)
+    // HS 머리 크기, HF 얼굴 모양 [폭, 높이](갸름하거나 통통하게 서로 다르게), SQ 모난 턱 정도, HAT 머리 위 모자 눌림(1이면 그대로), GS 전체 배율
+    const BS=.95,BW=1.05,HS=[1.12,1.1,1.05,1.05,1.1,1.0,1.05,1.05,1.08],HF=[[1,1.06],[1,1],[.9,1.06],[.88,1.1],[1.04,.98],[1.12,.94],[.86,1.12],[.88,1.1],[1,1.04]],SQ=[.55,0,0,0,0,0,0,0,.35],HAT=[1,.85,.85,.85,.85,.85,.85,.85,.85],
+      GS=[.848,.904,.9,.922,.913,.883,.896,.903,.907],NK=13*BS-.4; // GS: 예전 키와 같아지게 잰 값(새 비율로 만든 키 ÷ 예전 키의 역수)
+    const chibi=(k,i)=>{const s=HS[i],[hx,hy]=HF[i],G=GS[i],sq=SQ[i];return p=>{const[x,y,z]=p;
+      if(k.bone===6){const t=y-13;let X=x*s*hx,Z=z*s*hx;const Y=(t<4.2?t*hy:4.2*hy+(t-4.2)*HAT[i])*s;
+        if(sq&&t<1.9){const w=Math.min(1,(1.9-t)/1.5),a=Math.atan2(Z,X),q=1/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),f=1+(q-1)*sq*w;X*=f;Z*=f} // 아래턱을 네모지게
+        return[X*G,(NK+Y)*G,Z*G]}
+      return[x*BW*G,(y<13?y*BS:13*BS+(y-13)*.9)*G,z*BW*G]}};
+    // 관절 자리도 새 비율에 맞춘다: 엉덩이 6.94, 어깨 11.94, 목 13(만들 때 높이)
+    DJS=GS.map(G=>[[0,0],[0,0],[0,6.94*BS*G],[0,6.94*BS*G],[0,11.94*BS*G],[0,11.94*BS*G],[0,(NK+.1)*G]]);
     return[
     function*(k){ // 호두까기 인형: 칠한 나무 병정
       const{surf,tube,ell,ring,bx}=k,{lathe,ball,rod,band,face,legs,arm,hair,star}=parts(k);
@@ -3862,7 +3874,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
       k.bone=6;yield;
       face(14.9,2.15,{brow:BLK,nose:.2,nomouth:1});
       bx(1.84,13.95,0,.10,.26,.5,WH,2);for(const z of[-.25,0,.25])bx(1.95,13.95,z,.01,.26,.02,BLK,2);
-      for(const e of[-1,1])rod([[2.1,14.4,e*.1,.2],[2.15,14.3,e*.7,.2],[1.75,14.55,e*1.35,.06]],.2,BLK,2,10);
+      for(const e of[-1,1])rod([[2.15,14.45,e*.1,.26],[2.3,14.3,e*.8,.36],[2.05,14.5,e*1.55,.3],[1.6,14.95,e*2.05,.08]],.3,BLK,2,10); // 큰 콧수염
       const b=ell([.75,13.2,0],[1.0,.7,1.25]);surf(b,10,12,WH.map(v=>v*.8),1);hair(b,520,.7,WH,[.15,-1,0],.4);const wg=ell([-.25,14.9,0],[2.1,2.0,2.3]);hair(wg,900,1.0,WH,[-.2,-1,0],.3,p=>p[0]<.55&&p[1]<16);yield;
       lathe([[16.2,2.35,2.4],[17.6,2.25,2.3],[19.6,2.5,2.55],[21.0,2.35,2.4]],[.02,.018,.022],2,[.02,.08]);band(16.3,2.36,2.4,.24,GOLD,3);band(20.6,2.5,2.55,.16,GOLD,3);ball(1.9,16.1,0,[1.25,.16,1.6],BLK,2);star([2.55,18.4,0],.95,GOLD,3);
       const pl=tube([[1.6,20.4,0,.35,.35],[1.8,22.0,0,.7,.7],[1.4,23.6,0,.25,.25]]);surf(pl,8,8,RED2,1);hair(pl,520,.7,RED,[0,1,0],.7)},
@@ -3956,7 +3968,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
       for(const e of[-1,1]){const h=arm(e,e<0?[[0,12.0,-2.2],[.4,9.6,-3.0],[1.6,8.4,-2.6]]:[[0,12.0,2.2],[0,9.8,2.9],[.2,7.8,2.8]],.78,RED,2,SKIN,WH,2);if(e<0){const[x,y,z]=h;rod([[x-.4,y-2.4,z,.34,.2],[x-.1,y+.5,z,.28,.2],[x-.7,y+4.2,z,.18]],.25,WOOD,7,8);rod([[x-.5,y+2,z],[x-1.4,y+9.4,z]],.12,STEEL,3,6);rod([[x-1.4,y+9.2,z,.1],[x-1.75,y+11.6,z,.02]],.1,STEEL,3,4)}}
       k.bone=6;yield;face(15.1,2.05,{brow:BLK,nose:.13});for(const e of[-1,1])rod([[1.95,14.65,e*.1,.14],[1.95,14.5,e*.6,.14],[1.6,14.75,e*1.1,.05]],.14,BLK,2,8);
       lathe([[16.0,2.05,2.1],[18.0,1.95,2.0],[20.0,2.2,2.25]],[.02,.018,.022],2,[.02,.06],14,22);band(16.2,2.1,2.15,.2,GOLD,3);band(19.7,2.2,2.25,.14,GOLD,3);ball(1.5,15.95,0,[1.3,.15,1.5],BLK,2);ball(2.1,18.0,0,[.2,.7,.6],GOLD,3);const pl=ball(1.5,21.0,0,[.6,1.1,.6],RED2,1);hair(pl,420,.5,RED,[0,1,0],1.2);},
-    ].map((b,i)=>function*(k){k.W=chibi(k,HS[i]);yield*b(k)})})();
+    ].map((b,i)=>function*(k){k.W=chibi(k,i);yield*b(k)})})();
   function grow(){ // 트리: 줄기에서 황금각으로 돌아가며 가지를 내고, 가지마다 잔가지를 양옆으로 붙인다. 바깥 윤곽은 R(t)와 같아 장식 자리와 맞는다
     const sp=[],cl=[],add=(p,d,L,ao)=>{d=nrm(d);let u=nrm(crs(crs(d,[hash()*.5-.25,1,hash()*.5-.25]),d));sp.push({p,d,u,L,ao,h:hash()})};
     const NB=LITE?230:360;
@@ -3978,7 +3990,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   const IL=[[2,4],[3,4],[4,4],[5,4],[6,4],[7,4]];
   let treeD=null;const figJ=new Float32Array(28);
   // 인물 모양은 처음 쓸 때까지 미뤄 두고, 시작 장면이 끝난 뒤 한 장에 조금씩 만들어 둔다. 필요한 순간까지 덜 됐으면 그때 마저 만든다
-  const FIG={sv:{j:JP,b:rig}};FOLK.forEach((b,i)=>FIG['c'+i]={j:DJ,b});
+  const FIG={sv:{j:JP,b:rig}};FOLK.forEach((b,i)=>FIG['c'+i]={j:DJS[i],b});
   const make=(f,ms)=>{if(f.d)return;if(!f.k)f.g=f.b(f.k=kit());const t=performance.now();do{if(f.g.next().done){f.d=f.k.done();f.k=f.g=null;return}}while(performance.now()-t<ms)};
   S.has=id=>!!FIG[id].d;
   S.prep=()=>{if(!S.on())return;const f=Object.values(FIG).find(f=>!f.d);if(f)make(f,2)};
