@@ -998,14 +998,15 @@ function aniImg(a,flip){const key=a.e+(flip?1:0);let c=ANIMG.get(key);if(c)retur
   c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.font='56px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
   let ch=a.e;if(a.f&&g.measureText(a.e).width>70)ch=a.f; // 합친 그림 글자를 못 그리는 기기는 기본 그림으로
   if(flip){g.translate(72,0);g.scale(-1,1)}g.fillText(ch,36,62);ANIMG.set(key,c);return c}
+const ANI_FAST=/[?&]debug=1/.test(location.search)&&/[?&]anifast=1/.test(location.search); // 시험용: 동물이 2초마다 나온다
 const ANS=[];let aniNext=14,aniAllow=0,aniSay=null;
 function spawnAnimals(){
   const l=Math.hypot(fx,fz)||1,f0=fx/l,f1=fz/l,D=2.2+rnd()*1.6,dir=rnd()<.5?1:-1,L=(cam.dist+D)*W/2/FOC*1.25+.4;
   const a=ANI[rnd()*ANI.length|0],r=rnd(),grp=r<.5?[a]:r<.75?[a,a]:[a,ANI[rnd()*ANI.length|0]]; // 혼자, 같은 동물 둘, 서로 다른 동물이 쫓고 쫓기기
   grp.forEach((b,k)=>ANS.push({a:b,cx:f0*(D+k*.25),cz:f1*(D+k*.25),rx:rx,rz:rz,s:-dir*(L+k*(.3+rnd()*.25)),L,dir,t:rnd()*9,sp:b.sp*(k?1.08:1),spin:-9,jump:-9,slide:-9,stop:-9,say:'',sayT:-9,sx:0,sy:0,ss:0,vis:false}))}
 function drawAnimals(dt){
-  const ok=cur!==INTRO&&!cur.fx&&!cur.text&&!cur.burst&&TM<.3;aniAllow+=((ok?1:0)-aniAllow)*Math.min(1,dt*1.5);
-  if(ok&&T>aniNext&&ANS.length<4){spawnAnimals();aniNext=T+14+rnd()*16}else if(!ok&&T>aniNext)aniNext=T+6;
+  const ok=cur!==INTRO&&(ANI_FAST||!cur.fx&&!cur.text&&!cur.burst&&TM<.3);aniAllow+=((ok?1:0)-aniAllow)*Math.min(1,dt*1.5);
+  if(ok&&T>aniNext&&ANS.length<4){spawnAnimals();aniNext=T+(ANI_FAST?2:14+rnd()*16)}else if(!ok&&T>aniNext)aniNext=T+6;
   if(!ANS.length)return;cx.globalCompositeOperation='source-over';
   for(let i=ANS.length-1;i>=0;i--){const m=ANS[i],k=m.a.k;m.t+=dt;
     let v=m.sp;if(k==='scurry'&&T<m.stop)v=0;if(k==='waddle'&&T-m.slide<1.1)v*=2.4;m.s+=m.dir*v*dt;
@@ -1623,8 +1624,8 @@ function frame(now){
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   if(cur.fx==='sv')drawVisit(u);
   if(POPS.length)drawPops(dt);
-  drawAniSay();drawOuch();
   drawTreeSnow(dt);
+  drawAniSay();drawOuch();
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   pm(7);// 눈
@@ -3040,14 +3041,15 @@ function aniImg(a,flip){const key=a.e+(flip?1:0);let c=ANIMG.get(key);if(c)retur
   c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.font='56px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
   let ch=a.e;if(a.f&&g.measureText(a.e).width>70)ch=a.f; // 합친 그림 글자를 못 그리는 기기는 기본 그림으로
   if(flip){g.translate(72,0);g.scale(-1,1)}g.fillText(ch,36,62);ANIMG.set(key,c);return c}
+const ANI_FAST=/[?&]debug=1/.test(location.search)&&/[?&]anifast=1/.test(location.search); // 시험용: 동물이 2초마다 나온다
 const ANS=[];let aniNext=14,aniAllow=0,aniSay=null;
 function spawnAnimals(){
   const l=Math.hypot(fx,fz)||1,f0=fx/l,f1=fz/l,D=2.2+rnd()*1.6,dir=rnd()<.5?1:-1,L=(cam.dist+D)*W/2/FOC*1.25+.4;
   const a=ANI[rnd()*ANI.length|0],r=rnd(),grp=r<.5?[a]:r<.75?[a,a]:[a,ANI[rnd()*ANI.length|0]]; // 혼자, 같은 동물 둘, 서로 다른 동물이 쫓고 쫓기기
   grp.forEach((b,k)=>ANS.push({a:b,cx:f0*(D+k*.25),cz:f1*(D+k*.25),rx:rx,rz:rz,s:-dir*(L+k*(.3+rnd()*.25)),L,dir,t:rnd()*9,sp:b.sp*(k?1.08:1),spin:-9,jump:-9,slide:-9,stop:-9,say:'',sayT:-9,sx:0,sy:0,ss:0,vis:false}))}
 function drawAnimals(dt){
-  const ok=cur!==INTRO&&!cur.fx&&!cur.text&&!cur.burst&&TM<.3;aniAllow+=((ok?1:0)-aniAllow)*Math.min(1,dt*1.5);
-  if(ok&&T>aniNext&&ANS.length<4){spawnAnimals();aniNext=T+14+rnd()*16}else if(!ok&&T>aniNext)aniNext=T+6;
+  const ok=cur!==INTRO&&(ANI_FAST||!cur.fx&&!cur.text&&!cur.burst&&TM<.3);aniAllow+=((ok?1:0)-aniAllow)*Math.min(1,dt*1.5);
+  if(ok&&T>aniNext&&ANS.length<4){spawnAnimals();aniNext=T+(ANI_FAST?2:14+rnd()*16)}else if(!ok&&T>aniNext)aniNext=T+6;
   if(!ANS.length)return;cx.globalCompositeOperation='source-over';
   for(let i=ANS.length-1;i>=0;i--){const m=ANS[i],k=m.a.k;m.t+=dt;
     let v=m.sp;if(k==='scurry'&&T<m.stop)v=0;if(k==='waddle'&&T-m.slide<1.1)v*=2.4;m.s+=m.dir*v*dt;
@@ -4307,8 +4309,8 @@ function frame(now){
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
   if(cur.fx==='sv')drawVisit(u);
   if(POPS.length)drawPops(dt);
-  drawAniSay();drawOuch();
   drawTreeSnow(dt);
+  drawAniSay();drawOuch();
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
