@@ -967,7 +967,7 @@ function drawMeteors(dt,f,u){
   }
 }
 const front=(r,d)=>{const l=Math.hypot(fx,fz)||1;return[rx*r-fx/l*d,rz*r-fz/l*d]}; // 카메라 기준 앞쪽 자리
-// 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 + 눈 입자가 조립되는 눈사람
+// 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 (눈사람은 영한님 요청으로 뺐다. 눈사람은 호두까기 인형들이 트리 뒤에서 만든다)
 const GY=.52,GR=.74,NGF=coarse?220:420,gfs=Array.from({length:NGF},()=>[rnd()*TAU,Math.sqrt(rnd()),rnd(),.5+rnd(),rnd()]);
 // 스노우볼 기울이기: 휴대폰을 기울이거나 뒤집으면 유리 속 반짝이가 중력 쪽(아래가 된 쪽)으로 쏠린다. 센서 값이 없으면 예전처럼 내리며 돈다
 // 아이폰은 기울기 센서를 쓰려면 화면을 한 번 눌러 허용해야 해서, 첫 터치 때 허용을 묻는다
@@ -1067,19 +1067,6 @@ function santaOuch(){ouchT=T;ouchS=OUCH[rnd()*OUCH.length|0];burst(santa.x,santa
 function drawOuch(){const a=Math.min(1,(T-ouchT)*6,(2.2-(T-ouchT))*3);if(a>0&&santa.on)svBubble(santa.x,santa.y-40*santa.sc,ouchS,a,Math.max(14,Math.min(24,22*santa.sc)),KFONT,'#c8203a')}
 
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
-const SNOWMAN=[];
-(function(){
-  const ball=(n,y,r,c)=>{for(let i=0;i<n;i++){const z=1-2*(i+.5)/n,b=i*2.39996,q=Math.sqrt(1-z*z);SNOWMAN.push([q*Math.cos(b)*r,y+z*r,q*Math.sin(b)*r,c,rnd(),'o'])}};
-  const add=(x,y,z,c,ch)=>SNOWMAN.push([x,y,z,c,rnd(),ch]),m=coarse?.65:1;
-  ball(340*m|0,.1,.11,'#f2f7ff');ball(220*m|0,.245,.08,'#f2f7ff');ball(150*m|0,.36,.058,'#f7faff');
-  for(let i=0;i<90*m;i++){const a=i*2.4,t=rnd();add(Math.cos(a)*.056,.3+t*.022,Math.sin(a)*.056,i%4?'#ff4d6d':'#fff1d6','~')}   // 목도리
-  for(let i=0;i<14;i++)add(.045+rnd()*.012,.2+i*.0075,.062,'#ff4d6d','~');
-  for(let i=0;i<60*m;i++){const a=i*2.4,q=Math.sqrt(rnd())*.075;add(Math.cos(a)*q,.405,Math.sin(a)*q,'#3f78ff','=')}             // 모자챙
-  for(let i=0;i<100*m;i++){const a=i*2.4;add(Math.cos(a)*.046,.41+rnd()*.075,Math.sin(a)*.046,i%100<12?'#ffd27a':'#3f78ff','#')}
-  for(let i=0;i<9;i++)add(0,.36,.056+i*.006,'#ff9a3c','>');
-  for(const s of[-1,1]){add(s*.022,.38,.054,'#10131f','●');add(s*.024,.382,.054,'#10131f','●');for(let i=0;i<14;i++)add(s*(.07+i*.008),.26+i*.0045,.01,'#9a6a3c',s>0?'/':'\\')}
-  for(let i=0;i<3;i++)add(0,.2+i*.04,.082-Math.abs(i-1)*.004,'#10131f','●');
-})();
 const GB_LG=(()=>{const g=cx.createLinearGradient(0,0,100,0);g.addColorStop(0,'#0d1c4a');g.addColorStop(.35,'#3766c9');g.addColorStop(.6,'#24479a');g.addColorStop(1,'#091232');return g})();
 const GG_RG=(()=>{const g=cx.createRadialGradient(0,0,70,0,0,104);g.addColorStop(0,'rgba(120,170,255,0)');g.addColorStop(.8,'rgba(130,180,255,.10)');g.addColorStop(.95,'rgba(190,220,255,.36)');g.addColorStop(1,'rgba(150,200,255,0)');return g})();
 function globeBase(f){
@@ -1094,21 +1081,8 @@ function globeBase(f){
     if(i%2)pt(i/64,'#','#6fa0ff',D.x+Math.cos(t)*D.a,D.y+Math.sin(t)*D.b-3*SC_,4*SC_,f*.5)}
 }
 let gSwirl=0;
-const GL_LIST=[],GL_POOL=[],byZ=(a,b)=>b.z-a.z;
 function globeInside(dt,f,u){
   const shake=f>.3&&(T%9)<1.2;gSwirl+=((shake?1:.12)-gSwirl)*(1-Math.exp(-dt*(shake?5:.7)));
-  const S=cur.fx==='gl'?env(u,.12,.42,.84,.97):0,[mx,mz]=front(.2,.34);
-  cx.globalCompositeOperation='source-over';
-  const list=GL_LIST;list.length=0;let ln=0; // 매 장 새 배열을 만들지 않고 미리 만든 칸을 다시 쓴다
-  const gk=QL<1?3:QL<2?2:1,gq=Math.sqrt(gk);
-  if(S>0||f>.3)for(let i=0;i<SNOWMAN.length;i+=gk){const p=SNOWMAN[i],e=sm(S*1.6-p[4]*.6);if(e<.02)continue;
-    // 눈사람은 카메라를 바라본다: x=오른쪽, z=카메라 쪽
-    const[ox,oz]=front(p[0],p[2]),a=p[4]*TAU+T*(.4+gSwirl),q=.2+.25*p[4],sx=Math.cos(a*3)*q,sy=.15+((p[4]*7.3)%1)*.75,sz=Math.sin(a*3)*q;
-    proj(sx+(mx+ox-sx)*e,sy+(p[1]-sy)*e,sz+(mz+oz-sz)*e);if(PZ>0){const o=GL_POOL[ln]||(GL_POOL[ln]={z:0,x:0,y:0,p:null,e:0});o.z=PZ;o.x=PX;o.y=PY;o.p=p;o.e=e;list.push(o);ln++}}
-  list.sort(byZ);
-  for(let li=0;li<ln;li++){const{z,x,y,p,e}=list[li],k=FOC/z;
-    if(p[4]<TM)spr(glyphC(p[5],p[3]),x,y,k*.034,f*e);
-    else{const lit=p[2]>-.02?1:.5,s=k*(.011+.004*lit)*gq;cx.globalAlpha=Math.min(1,f*e*lit);cx.fillStyle=p[3];cx.fillRect(x-s/2,y-s/2,s,s)}}
   cx.globalCompositeOperation='lighter';
   const gn=QS.lite?gfs.length*.45|0:gfs.length,tl=performance.now()-TILT.t<1500&&Math.hypot(TILT.x,TILT.y)>.25; // 최근 센서 값이 있고, 휴대폰이 바닥에 눕지 않았을 때만 기울기를 따른다
   if(tl!==gTilt){gTilt=tl;for(let i=0;i<NGF;i++){const p=gfs[i]; // 내리며 도는 방식 ↔ 기울기를 따르는 방식으로 바꿀 때 지금 자리를 이어받는다
@@ -3010,7 +2984,7 @@ function drawMeteors(dt,f,u){
   }
 }
 const front=(r,d)=>{const l=Math.hypot(fx,fz)||1;return[rx*r-fx/l*d,rz*r-fz/l*d]}; // 카메라 기준 앞쪽 자리
-// 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 + 눈 입자가 조립되는 눈사람
+// 스노우볼: 유리구 + 받침 + 흔들면 도는 눈 (눈사람은 영한님 요청으로 뺐다. 눈사람은 호두까기 인형들이 트리 뒤에서 만든다)
 const GY=.52,GR=.74,NGF=coarse?220:420,gfs=Array.from({length:NGF},()=>[rnd()*TAU,Math.sqrt(rnd()),rnd(),.5+rnd(),rnd()]);
 // 스노우볼 기울이기: 휴대폰을 기울이거나 뒤집으면 유리 속 반짝이가 중력 쪽(아래가 된 쪽)으로 쏠린다. 센서 값이 없으면 예전처럼 내리며 돈다
 // 아이폰은 기울기 센서를 쓰려면 화면을 한 번 눌러 허용해야 해서, 첫 터치 때 허용을 묻는다
@@ -3110,19 +3084,6 @@ function santaOuch(){ouchT=T;ouchS=OUCH[rnd()*OUCH.length|0];burst(santa.x,santa
 function drawOuch(){const a=Math.min(1,(T-ouchT)*6,(2.2-(T-ouchT))*3);if(a>0&&santa.on)svBubble(santa.x,santa.y-40*santa.sc,ouchS,a,Math.max(14,Math.min(24,22*santa.sc)),KFONT,'#c8203a')}
 
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
-const SNOWMAN=[];
-(function(){
-  const ball=(n,y,r,c)=>{for(let i=0;i<n;i++){const z=1-2*(i+.5)/n,b=i*2.39996,q=Math.sqrt(1-z*z);SNOWMAN.push([q*Math.cos(b)*r,y+z*r,q*Math.sin(b)*r,c,rnd(),'o'])}};
-  const add=(x,y,z,c,ch)=>SNOWMAN.push([x,y,z,c,rnd(),ch]),m=coarse?.65:1;
-  ball(340*m|0,.1,.11,'#f2f7ff');ball(220*m|0,.245,.08,'#f2f7ff');ball(150*m|0,.36,.058,'#f7faff');
-  for(let i=0;i<90*m;i++){const a=i*2.4,t=rnd();add(Math.cos(a)*.056,.3+t*.022,Math.sin(a)*.056,i%4?'#ff4d6d':'#fff1d6','~')}   // 목도리
-  for(let i=0;i<14;i++)add(.045+rnd()*.012,.2+i*.0075,.062,'#ff4d6d','~');
-  for(let i=0;i<60*m;i++){const a=i*2.4,q=Math.sqrt(rnd())*.075;add(Math.cos(a)*q,.405,Math.sin(a)*q,'#3f78ff','=')}             // 모자챙
-  for(let i=0;i<100*m;i++){const a=i*2.4;add(Math.cos(a)*.046,.41+rnd()*.075,Math.sin(a)*.046,i%100<12?'#ffd27a':'#3f78ff','#')}
-  for(let i=0;i<9;i++)add(0,.36,.056+i*.006,'#ff9a3c','>');
-  for(const s of[-1,1]){add(s*.022,.38,.054,'#10131f','●');add(s*.024,.382,.054,'#10131f','●');for(let i=0;i<14;i++)add(s*(.07+i*.008),.26+i*.0045,.01,'#9a6a3c',s>0?'/':'\\')}
-  for(let i=0;i<3;i++)add(0,.2+i*.04,.082-Math.abs(i-1)*.004,'#10131f','●');
-})();
 const GB_LG=(()=>{const g=cx.createLinearGradient(0,0,100,0);g.addColorStop(0,'#1a0a05');g.addColorStop(.3,'#7a3f1f');g.addColorStop(.42,'#a8683a');g.addColorStop(.6,'#5a2c15');g.addColorStop(1,'#140804');return g})();
 const GG_RG=(()=>{const g=cx.createRadialGradient(0,0,70,0,0,104);g.addColorStop(0,'rgba(120,170,255,0)');g.addColorStop(.8,'rgba(130,180,255,.10)');g.addColorStop(.95,'rgba(190,220,255,.36)');g.addColorStop(1,'rgba(150,200,255,0)');return g})();
 function globeBase(f){
@@ -3138,21 +3099,8 @@ function globeBase(f){
     if(i%2)pt(i/64,'#','#6fa0ff',D.x+Math.cos(t)*D.a,D.y+Math.sin(t)*D.b-3*SC_,4*SC_,f*.5)}
 }
 let gSwirl=0;
-const GL_LIST=[],GL_POOL=[],byZ=(a,b)=>b.z-a.z;
 function globeInside(dt,f,u){
   const shake=f>.3&&(T%9)<1.2;gSwirl+=((shake?1:.12)-gSwirl)*(1-Math.exp(-dt*(shake?5:.7)));
-  const S=cur.fx==='gl'&&!(W3&&W3.on()&&TM<.01)?env(u,.12,.42,.84,.97):0,[mx,mz]=front(.2,.34);
-  cx.globalCompositeOperation='source-over';
-  const list=GL_LIST;list.length=0;let ln=0; // 매 장 새 배열을 만들지 않고 미리 만든 칸을 다시 쓴다
-  const gk=QL<1?3:QL<2?2:1,gq=Math.sqrt(gk);
-  if(S>0)for(let i=0;i<SNOWMAN.length;i+=gk){const p=SNOWMAN[i],e=sm(S*1.6-p[4]*.6);if(e<.02)continue;
-    // 눈사람은 카메라를 바라본다: x=오른쪽, z=카메라 쪽
-    const[ox,oz]=front(p[0],p[2]),a=p[4]*TAU+T*(.4+gSwirl),q=.2+.25*p[4],sx=Math.cos(a*3)*q,sy=.15+((p[4]*7.3)%1)*.75,sz=Math.sin(a*3)*q;
-    proj(sx+(mx+ox-sx)*e,sy+(p[1]-sy)*e,sz+(mz+oz-sz)*e);if(PZ>0){const o=GL_POOL[ln]||(GL_POOL[ln]={z:0,x:0,y:0,p:null,e:0});o.z=PZ;o.x=PX;o.y=PY;o.p=p;o.e=e;list.push(o);ln++}}
-  list.sort(byZ);
-  for(let li=0;li<ln;li++){const{z,x,y,p,e}=list[li],k=FOC/z;
-    if(p[4]<TM)spr(glyphC(p[5],p[3]),x,y,k*.034,f*e);
-    else{const lit=p[2]>-.02?1:.5,s=k*(.011+.004*lit)*gq;cx.globalAlpha=Math.min(1,f*e*lit);cx.fillStyle=lit<1?shade(p[3],-.3):p[3];cx.beginPath();cx.arc(x,y,s*.95,0,TAU);cx.fill()}}
   cx.globalCompositeOperation='lighter';
   const gn=QS.lite?gfs.length*.45|0:gfs.length,tl=performance.now()-TILT.t<1500&&Math.hypot(TILT.x,TILT.y)>.25; // 최근 센서 값이 있고, 휴대폰이 바닥에 눕지 않았을 때만 기울기를 따른다
   if(tl!==gTilt){gTilt=tl;for(let i=0;i<NGF;i++){const p=gfs[i]; // 내리며 도는 방식 ↔ 기울기를 따르는 방식으로 바꿀 때 지금 자리를 이어받는다
@@ -4103,16 +4051,6 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
         put(orbA,n++,WX+Math.sin(sw)*s,y,WZ,mt,sw,s,s,s,o.p*(1-.6*NL),OCOL[o.c],o.ph+Math.sin(T*.2+o.ph)*.12);/* 구슬이 좌우로 비틀리던 폭을 줄이고, 글리터 구슬이 번쩍이던 반짝임은 셰이더(mt==2)에서 뺐다 */put(orbA,n++,WX,y+s*1.03,WZ,4,sw,s*.24,s*.17,s*.24,0,[.95,.66,.26],0)}
       put(orbA,n++,0,.12,0,1,0,.040*sol,.14,.040*sol,-2,[.09,.05,.028],0);put(orbA,n++,0,-.004,0,1,0,.17*sol,.034,.17*sol,-2,[.55,.55,.60],0);
       if(FX.gl>.01)put(orbA,n++,0,-.055,0,1,0,.55*FX.gl,.07,.55*FX.gl,-2,[.62,.68,.80],0);
-      if(FX.gl>.01&&cur.fx==='gl'){ // 스노우볼 장면의 눈사람: 아래부터 차례로 쌓인다
-        const v=(T-sceneT0)/SDUR,ml=Math.hypot(fx,fz)||1,ax=rx,az=rz,bx=-fx/ml,bz=-fz/ml,cx0=ax*.21+bx*.36,cz0=az*.21+bz*.36,wv=Math.sin(T*2.2)*.10;
-        const el=(k,X,Y,Z,s1,s2,s3,mt,col,sw)=>{const e=sm((v-.12-k*.022)/.05)*(1-sm((v-.9)/.06));if(e<.01)return;const q=e*(1+.18*Math.sin(e*PI));put(orbA,n++,cx0+ax*X+bx*Z,Y,cz0+az*X+bz*Z,mt,sw||0,s1*q,s2*q,s3*q,-2,col,Math.atan2(-bx,bz))};
-        const sw_=[.78,.84,.95],dk=[.012,.012,.016],rd=[.42,.018,.03];
-        el(0,0,.075,0,.092,.085,.092,1,sw_);el(1,0,.198,0,.068,.064,.068,1,sw_);el(2,0,.296,0,.052,.050,.052,1,sw_);
-        el(3,0,.254,.004,.054,.014,.054,1,rd);el(3.4,.030,.222,.058,.013,.036,.009,1,rd,.1);
-        for(let q=0;q<3;q++)el(4+q*.3,0,.170+q*.026,.066-Math.abs(q-1)*.003,.0065,.0065,.005,0,dk);
-        for(const e of[-1,1]){el(5,e*.018,.308,.047,.0062,.0062,.005,0,dk);el(5.5,e*.092,.225+(e>0?wv*.12:0),0,.038,.0045,.0045,1,[.10,.05,.022],e*(e>0?.55+wv:-.35)*.9)}
-        el(5.8,0,.293,.062,.0062,.0062,.022,1,[.85,.26,.03]);
-        el(6.4,0,.338,0,.056,.005,.056,1,dk);el(6.7,0,.368,0,.034,.036,.034,1,dk);el(6.8,0,.349,0,.0355,.008,.0355,1,rd)}
       let u=use('orb');g.uniform1f(u.uT,T%3600);g.bindBuffer(g.ARRAY_BUFFER,M.oB);g.bufferSubData(g.ARRAY_BUFFER,0,orbA,0,n*ORBF);{const m=QL>2?M.orb:M.orbM;g.bindVertexArray(m.v);g.drawArraysInstanced(g.TRIANGLES,0,m.n,n)}
       {n=0;for(let i=0;i<BEAD;i++){const q=i/BEAD,t=.05+q*.88,y=.07+t*.93,a=-q*TAU*6.5+1,sg=Math.abs(Math.sin(q*TAU*6.5*2.5));if(y<fr)continue;const r=(R(t)*.55+.45*.45*(1-t)*.86)*1.03*TB+.008,s=(i%6===0?.0082:.0052)*sol;put(beadA,n++,Math.cos(a)*r,y-.02+.022*sg,Math.sin(a)*r,4,0,s,s,s,0,i%6===0?[.95,.30,.22]:[1,.74,.34],0)}
         g.bindBuffer(g.ARRAY_BUFFER,M.bB);g.bufferSubData(g.ARRAY_BUFFER,0,beadA,0,n*ORBF);g.bindVertexArray(M.bead.v);g.drawArraysInstanced(g.TRIANGLES,0,M.bead.n,n)}
