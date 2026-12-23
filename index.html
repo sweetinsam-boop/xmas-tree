@@ -2676,6 +2676,7 @@ const SCENES=[
   {g:1,  gs:2,lp:1,yaw:.22, pitch:.10, dist:1.30,ty:.80},              // 별 근처 클로즈업, 한글 문자
   {g:.35,gs:3,lp:0,yaw:-.18,pitch:.015,dist:3.7, ty:.60},             // 멀리서 눈 내리는 풍경
   {g:0,  gs:0,lp:0,yaw:-.06,pitch:.10, dist:2.35,ty:.34,chars:1,dur:12}, // 동화 인물 행진 가까이 (인물은 이 장면에서만, 첫 바퀴를 지난 뒤 한 바퀴에 한 번 잠깐 나온다)
+  {g:0,  gs:0,lp:0,yaw:.06, pitch:.2,  dist:3.0, ty:.36,chars:1,play:1,dur:34}, // 호두까기 인형들의 눈 놀이: 숲에서 걸어와 트리 뒤에서 눈싸움·눈사람 만들기(인물은 행진과 이 장면에서만)
   {g:0,  gs:0,lp:2,yaw:.1,  pitch:.03, dist:3.1, ty:.72,fx:'fw'},     // 강 건너 마을 불꽃놀이
   {g:.2, gs:3,lp:0,yaw:.14, pitch:-.03,dist:3.1, ty:.76,fx:'au'},     // 오로라·유성우
   {g:0,  gs:0,lp:1,yaw:.16, pitch:.1,  dist:3.95,ty:.43,fx:'gl'},     // 스노우볼 속 트리
@@ -2891,6 +2892,7 @@ function drawGift(o,x,y,Z,d){
 }
 function drawItem(o){
   if(o.k==='c')drawChar(o);
+  else if(o.k==='sm')drawSnowman2(o);
   else if(o.k==='g'){const gx=Math.cos(o.a)*o.r,gz=Math.sin(o.a)*o.r;
     if(inT<INTRO.dur){const st=inState(.86+o.c*.04);if(st<1){if(st>0&&!(W3&&W3.on()))inFlake(gx,.06,gz,st,.04,o.c);return}
       if(!o.inD){o.inD=1;inArrive()}}
@@ -3073,6 +3075,40 @@ function askTilt(){if(tiltAsked)return;tiltAsked=true;const D=window.DeviceOrien
 if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')addEventListener('click',askTilt,{capture:true});else askTilt()}
 {const m=/[?&]debug=1/.test(location.search)&&/[?&]tilt=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);if(m)setInterval(()=>{TILT.x=+m[1];TILT.y=+m[2];TILT.t=performance.now()},200)} // 시험용: ?debug=1&tilt=x,y 로 기울기를 흉내 낸다(0,1 = 뒤집음)
 // ---------- 배경 동물: 멀리 설원에서 겨울 동물들이 가끔 장난치며 지나간다(작게, 가끔만). 누르면 그때만 한마디 한다 ----------
+// ---------- 호두까기 인형들의 눈 놀이(장면 play): 숲에서 정해진 길로 천천히 걸어와 트리 뒤에서 눈싸움을 하고 눈사람을 만든다 ----------
+// 만든 눈사람은 장면이 끝나도 트리 뒤에 남아 시간이 갈수록 늘어나고, SM_MAX를 넘으면 가장 오래된 것부터 스르르 녹는다
+const PLAY=[0,1,2,8],SM_MAX=6,SNOWMEN=[],plBalls=[]; // 호두까기 인형·생쥐 왕은 눈싸움, 별사탕 요정·주석 병정은 눈사람
+let plT0=-1,plB=0,plNext=0,plSM=null;
+const dollBusy=()=>!!(cur&&cur.play&&CHR>.05);
+function stepSnowmen(dt){for(let i=SNOWMEN.length-1;i>=0;i--){const s=SNOWMEN[i];s.kk=s.g*(s.melt?Math.max(0,1-(T-s.melt)/8):1);if(s.melt&&s.kk<=0){SNOWMEN.splice(i,1);const j=items.indexOf(s);if(j>=0)items.splice(j,1)}}}
+const throwPose=(c,J)=>{const s=T-(c.thrT||-9);J[2]=J[3]=0;J[4]=s<.55?-1.7*Math.sin(s/.55*PI):0;J[5]=0},rollPose=(c,J,t)=>{J[2]=J[3]=0;J[4]=J[5]=-.55+.25*Math.sin(t*4)};
+function stepPlay(dt){
+  const u=T-sceneT0;
+  if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;const a=plB+.8+(rnd()-.5)*.5;
+    plSM={k:'sm',a,r:1.45+rnd()*.3,y:.1,g:0,k3:0,t0:T};SNOWMEN.push(plSM);items.push(plSM)}
+  const P=[[plB-.95,1.35],[plB-.6,1.55],[plSM.a-.2,plSM.r+.15],[plSM.a+.2,plSM.r+.15]];
+  for(const c of CHARS){const i=PLAY.indexOf(c.n);c.p*=Math.exp(-dt*2.4);
+    if(i<0){c.off=1;stepChar(c);continue}c.off=0;
+    const[ta,tr]=P[i],tx=Math.cos(ta)*tr,tz=Math.sin(ta)*tr,sa=ta+(i%2?.22:-.22),sx=Math.cos(sa)*3.6,sz=Math.sin(sa)*3.6;
+    const w=Math.max(0,Math.min(1,(u-i*1.1)/10)),e=w*w*(3-2*w),x=sx+(tx-sx)*e,z=sz+(tz-sz)*e; // 10초 동안 숲에서 같은 길로 천천히 걸어온다
+    c.a=Math.atan2(z,x);c.r=Math.hypot(x,z);c.still=w>=1;
+    if(w<1)c.hd=Math.atan2(tz-sz,tx-sx);
+    else if(i<2){const o=P[1-i];c.hd=Math.atan2(Math.sin(o[0])*o[1]-z,Math.cos(o[0])*o[1]-x)} // 눈싸움: 서로 마주 본다
+    else c.hd=Math.atan2(Math.sin(plSM.a)*plSM.r-z,Math.cos(plSM.a)*plSM.r-x); // 눈사람을 보며 굴린다
+    c.pose=w<1?null:i<2?throwPose:rollPose;stepChar(c)}
+  const fa=CHARS[PLAY[0]],fb=CHARS[PLAY[1]];
+  if(u>11.5&&T>plNext&&u<(cur.dur||34)-3){plNext=T+1.1+rnd()*.9;const[A,Bc]=rnd()<.5?[fa,fb]:[fb,fa];A.thrT=T;plBalls.push({x0:Math.cos(A.a)*A.r,z0:Math.sin(A.a)*A.r,x1:Math.cos(Bc.a)*Bc.r,z1:Math.sin(Bc.a)*Bc.r,t:0,hit:Bc})}
+  for(let i=plBalls.length-1;i>=0;i--){const b=plBalls[i];b.t+=dt/.75;if(b.t>=1){b.hit.p=1;plBalls.splice(i,1);continue}
+    b.x=b.x0+(b.x1-b.x0)*b.t;b.z=b.z0+(b.z1-b.z0)*b.t;b.y=.16+.14*Math.sin(b.t*PI);if(W3&&W3.on()&&TM<.5)W3.point(b.x,b.y,b.z,.016,1.1,1.15,1.25,0)}
+  if(u>11.5)plSM.g=Math.min(1,(u-11.5)/14); // 둘이 14초 동안 아래부터 굴려 쌓는다
+  if(plSM.g>=1&&!plSM.done){plSM.done=1;const live=SNOWMEN.filter(s=>!s.melt);if(live.length>SM_MAX)live[0].melt=T}
+}
+function drawPlayFX(){if(!plBalls.length||W3&&W3.on()&&TM<.5)return;cx.globalCompositeOperation='source-over';cx.fillStyle='#f4f8ff'; // 3D를 못 쓰는 기기의 눈뭉치
+  for(const b of plBalls){if(b.x==null)continue;proj(b.x,b.y,b.z);if(PZ>0){cx.globalAlpha=(1-K)*.95;cx.beginPath();cx.arc(PX,PY,Math.max(2,FOC/PZ*.016),0,TAU);cx.fill()}}cx.globalAlpha=1}
+function drawSnowman2(s){if(W3&&W3.on()&&TM<.5||!s.kk)return;const x=Math.cos(s.a)*s.r,z=Math.sin(s.a)*s.r;proj(x,0,z);if(PZ<=0)return; // 3D를 못 쓰는 기기에서는 동그라미 셋으로
+  const k=FOC/PZ*.62,A=(1-K)*Math.min(1,.35+depth(PZ)*.65),bx=PX,by=PY;cx.globalCompositeOperation='source-over';
+  const ball=(st,yy,r,col)=>{const e=Math.max(0,Math.min(1,(s.kk-st)/.3));if(e<.02)return;const R=r*k*e;cx.globalAlpha=A;const g=cx.createRadialGradient(bx-R*.3,by-yy*k*(s.melt?s.kk:1)-R*.3,R*.1,bx,by-yy*k*(s.melt?s.kk:1),R);g.addColorStop(0,'#ffffff');g.addColorStop(1,col);cx.fillStyle=g;cx.beginPath();cx.arc(bx,by-yy*k*(s.melt?s.kk:1),R,0,TAU);cx.fill()};
+  ball(0,.075,.09,'#c9d6ea');ball(.3,.198,.066,'#c9d6ea');ball(.55,.296,.051,'#c9d6ea');if(s.kk>.8){cx.fillStyle='#e8612c';cx.beginPath();cx.arc(bx+.02*k,by-.293*k,.009*k,0,TAU);cx.fill()}cx.globalAlpha=1}
 // ---------- 달: 밤새 하늘을 천천히 가로지른다(실제 하늘처럼 한 시간에 15도). 누르면 떡방아 찧던 달토끼가 뛰어나와 항의한다 ----------
 const MOON_DPH=15; // 달이 한 시간에 움직이는 각도(도). 더 빠르게 하려면 이 값만 키우면 된다
 const MOOND=new Float32Array([-.364,.201,-.909]),MOONV=new Float32Array(MOOND); // MOOND 달 방향(처음 자리는 예전 고정 달과 같다), MOONV 방향×밝기(셰이더로 보낸다)
@@ -3345,6 +3381,8 @@ function mkPix(c,n){
 CHARS.forEach(mkPix);
 let parade=0,chR=0,CHR=0; // CHR: 동화 인물이 보이는 정도(행진 장면에서만 1)
 function stepParade(dt){
+  stepSnowmen(dt);if(cur.play){stepPlay(dt);return}
+  for(const c of CHARS){c.off=0;c.hd=null;c.pose=null;c.still=false}
   parade+=dt*(RM?.04:.085);
   for(const c of CHARS){c.a=parade+c.n/CHARS.length*TAU;c.r=.74-.28*FX.gl;c.p*=Math.exp(-dt*2.4);stepChar(c)}
 }
@@ -3352,13 +3390,13 @@ const FIRE=[[4.6,9.9,-1.7],[4.6,11.3,-3.0]]; // 성냥과 촛불의 자리(인�
 // 걷는 모양: 3D 인물의 자리·방향·관절과 대체 그림의 높이·기울기를 함께 정한다
 function stepChar(c){
   const t=T+c.n*1.7,g=c.gait,st=Math.sin(t*(g==='run'||g==='scurry'?9:g==='hop'?5:6)),D3=W3&&W3.on()&&TM<.5;
-  c.st=st;c.up=(g==='float'?.16+.05*Math.sin(t*1.5):g==='glide'?0:g==='spin'?.02:g==='hop'?Math.abs(st)*.12:Math.abs(st)*(g==='run'?.09:.03))+c.p*.35;
-  c.al=CHR*(1-E)*(1-Math.min(1,K*1.6))*(g==='float'?.62:1);if(!D3||c.al<.02)return;
+  c.st=st;c.up=c.still?c.p*.35:(g==='float'?.16+.05*Math.sin(t*1.5):g==='glide'?0:g==='spin'?.02:g==='hop'?Math.abs(st)*.12:Math.abs(st)*(g==='run'?.09:.03))+c.p*.35;
+  c.al=CHR*(1-E)*(1-Math.min(1,K*1.6))*(g==='float'?.62:1)*(c.off?0:1);if(!D3||c.al<.02)return;
   // 가는 쪽을 보되 바깥(보는 이 쪽)으로 조금 돌아선다. 별사탕 요정은 제자리에서 돈다
-  const k=1.28,h=g==='spin'?t*2.2:c.a+PI/2-(g==='float'||g==='glide'?.95:.85),X=[Math.cos(h),0,Math.sin(h)],Z=[-X[2],0,X[0]],roll=g==='march'?.04*Math.sign(st):g==='float'?.06*Math.sin(t):g==='glide'||g==='spin'?0:st*.05,J=c.J;
+  const k=1.28,h=c.hd!=null?c.hd:g==='spin'?t*2.2:c.a+PI/2-(g==='float'||g==='glide'?.95:.85),X=[Math.cos(h),0,Math.sin(h)],Z=[-X[2],0,X[0]],roll=g==='march'?.04*Math.sign(st):g==='float'?.06*Math.sin(t):g==='glide'||g==='spin'?0:st*.05,J=c.J;
   c.O[0]=Math.cos(c.a)*c.r;c.O[1]=c.up*.21;c.O[2]=Math.sin(c.a)*c.r;for(let i=0;i<3;i++){const y=i===1?Math.cos(roll):Z[i]*Math.sin(roll),z=i===1?-Math.sin(roll):Z[i]*Math.cos(roll);c.X[i]=X[i]*k;c.Y[i]=y*k;c.Z[i]=z*k}
   const w=g==='run'?.75:g==='scurry'?.5:g==='march'?.5:g==='walk'?.32:0;J[2]=w*st;J[3]=-w*st;if(g==='hop')J[2]=0;
-  J[4]=(c.fx?.05:w*.35)*-st;J[5]=(c.fx?.4:.9)*w*st;if(g==='float'){J[4]=.12*Math.sin(t*1.3);J[5]=.12*Math.sin(t*1.3+1)}J[6]=.05*Math.sin(t*1.9)+c.p*.2;
+  J[4]=(c.fx?.05:w*.35)*-st;J[5]=(c.fx?.4:.9)*w*st;if(g==='float'){J[4]=.12*Math.sin(t*1.3);J[5]=.12*Math.sin(t*1.3+1)}J[6]=.05*Math.sin(t*1.9)+c.p*.2;if(c.pose)c.pose(c,J,t);
   c.sh=c.al*(1-Math.min(1,c.up*3));FIGS.push(c);
   if(c.fx==='fire'){ // 불꽃은 3D 빛점이라 트리나 다른 인물 뒤로 가면 가려진다
     const q=FIRE[c.n===4?0:1],p=[0,1,2].map(i=>c.O[i]+(c.X[i]*q[0]+c.Y[i]*q[1]+c.Z[i]*q[2])*.01),f=(.8+.2*Math.sin(T*13+c.n)+.1*Math.sin(T*29))*c.al;
@@ -4153,7 +4191,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
       for(let i=1;i<7;i++){figJ[i*4]=f.j[i][0]*.01;figJ[i*4+1]=f.j[i][1]*.01;figJ[i*4+2]=o.J[i]}g.uniform4fv(u.uJ,figJ);g.bindVertexArray(f.v);
       if(o.al<.999){g.colorMask(false,false,false,false);g.drawArrays(g.TRIANGLES,0,f.d.n);g.colorMask(true,true,true,true);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)}
       g.drawArrays(g.TRIANGLES,0,f.d.n);g.disable(g.BLEND)}};
-  const OBN=B.filter(o=>o.k==='b').length,BEAD=LITE?300:520,ORBF=12,orbA=new Float32Array((OBN*2+28)*ORBF),beadA=new Float32Array(BEAD*ORBF),starA=new Float32Array(ORBF);
+  const OBN=B.filter(o=>o.k==='b').length,BEAD=LITE?300:520,ORBF=12,orbA=new Float32Array((OBN*2+28+96)*ORBF),beadA=new Float32Array(BEAD*ORBF),starA=new Float32Array(ORBF);
   const PTN=N.l*2+N.g+40,ptA=new Float32Array(PTN*8);let ptN=0;
   const GFN=B.filter(o=>o.k==='g').length,boxA=new Float32Array(GFN*2*15),bowA=new Float32Array(GFN*15);
   const uL=new Float32Array(360),COLS=[TOK.red,TOK.gold,TOK.ice,'#ffcf8f','#ff7a52','#ffb04a'].map(lin),OCOL=BC.map(lin);
@@ -4242,6 +4280,10 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
         put(orbA,n++,WX+Math.sin(sw)*s,y,WZ,mt,sw,s,s,s,o.p*(1-.6*NL),OCOL[o.c],o.ph+Math.sin(T*.2+o.ph)*.12);/* 구슬이 좌우로 비틀리던 폭을 줄이고, 글리터 구슬이 번쩍이던 반짝임은 셰이더(mt==2)에서 뺐다 */put(orbA,n++,WX,y+s*1.03,WZ,4,sw,s*.24,s*.17,s*.24,0,[.95,.66,.26],0)}
       put(orbA,n++,0,.12,0,1,0,.040*sol,.14,.040*sol,-2,[.09,.05,.028],0);put(orbA,n++,0,-.004,0,1,0,.17*sol,.034,.17*sol,-2,[.55,.55,.60],0);
       if(FX.gl>.01)put(orbA,n++,0,-.055,0,1,0,.55*FX.gl,.07,.55*FX.gl,-2,[.62,.68,.80],0);
+      for(const sm of SNOWMEN){const kk=sm.kk||0;if(kk<.02)continue;const x=Math.cos(sm.a)*sm.r,z=Math.sin(sm.a)*sm.r,q=.62*sol,dx=CX-x,dz=CZ-z,dl=Math.hypot(dx,dz)||1,bx=dx/dl,bz=dz/dl,ax=-bz,az=bx,ry=Math.atan2(-bx,bz),sk=sm.melt?kk:1; // 인형들이 만든 눈사람(카메라를 본다)
+        const el=(st,X,Y,Z,s1,s2,s3,mt,col)=>{const e=Math.max(0,Math.min(1,(kk-st)/.3));if(e<.02)return;put(orbA,n++,x+(ax*X+bx*Z)*q,Y*q*sk,z+(az*X+bz*Z)*q,mt,0,s1*q*e,s2*q*e,s3*q*e,-2,col,ry)},sw_=[.78,.84,.95],dk=[.012,.012,.016];
+        el(0,0,.075,0,.092,.085,.092,1,sw_);el(.3,0,.198,0,.068,.064,.068,1,sw_);el(.55,0,.296,0,.052,.050,.052,1,sw_);for(const e of[-1,1])el(.75,e*.018,.308,.047,.0062,.0062,.005,0,dk);
+        el(.8,0,.293,.062,.0062,.0062,.022,1,[.85,.26,.03]);el(.85,0,.254,.004,.054,.014,.054,1,[.42,.018,.03])}
       let u=use('orb');g.uniform1f(u.uT,T%3600);g.bindBuffer(g.ARRAY_BUFFER,M.oB);g.bufferSubData(g.ARRAY_BUFFER,0,orbA,0,n*ORBF);{const m=QL>2?M.orb:M.orbM;g.bindVertexArray(m.v);g.drawArraysInstanced(g.TRIANGLES,0,m.n,n)}
       {n=0;for(let i=0;i<BEAD;i++){const q=i/BEAD,t=.05+q*.88,y=.07+t*.93,a=-q*TAU*6.5+1,sg=Math.abs(Math.sin(q*TAU*6.5*2.5));if(y<fr)continue;const r=(R(t)*.55+.45*.45*(1-t)*.86)*1.03*TB+.008,s=(i%6===0?.0082:.0052)*sol;put(beadA,n++,Math.cos(a)*r,y-.02+.022*sg,Math.sin(a)*r,4,0,s,s,s,0,i%6===0?[.95,.30,.22]:[1,.74,.34],0)}
         g.bindBuffer(g.ARRAY_BUFFER,M.bB);g.bufferSubData(g.ARRAY_BUFFER,0,beadA,0,n*ORBF);g.bindVertexArray(M.bead.v);g.drawArraysInstanced(g.TRIANGLES,0,M.bead.n,n)}
@@ -4440,7 +4482,7 @@ function frame(now){
   if(cur.fx==='sv')drawVisit(u);
   if(POPS.length)drawPops(dt);
   drawTreeSnow(dt);
-  drawMoonBun();drawAniSay();drawOuch();drawXmas(dt);
+  drawPlayFX();drawMoonBun();drawAniSay();drawOuch();drawXmas(dt);
   drawStar();
   if(FX.gl>.01)globeInside(dt,FX.gl,u);
   // 눈
