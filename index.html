@@ -2436,6 +2436,7 @@ function onTap(x,y){
 cv.addEventListener('pointerdown',e=>{if(panelOpen){setPanel(false);return}if(paused){showUI();return}if(!AC)toggleSound(true);showUI();onTap(e.clientX,e.clientY)});
 // ---------- 성능 확인 창: 주소 뒤에 ?debug=1 을 붙이면 왼쪽 위에 초당 장면 수와 끊김을 보여 준다 ----------
 if(/[?&]debug=1/.test(location.search)){
+  addEventListener('error',e=>{window.__err=e.message+' @'+e.lineno+':'+e.colno}); // 시험용: 오류를 성능 창에 보인다
   const hud=document.createElement('div');hud.id='perfHud';hud.setAttribute('aria-live','off');
   hud.style.cssText='position:fixed;left:8px;top:8px;z-index:60;font:12px/1.45 ui-monospace,Menlo,monospace;color:#bfffcf;background:rgba(0,0,0,.66);padding:6px 9px;border-radius:6px;white-space:pre;pointer-events:none';
   document.body.appendChild(hud);
@@ -2455,7 +2456,7 @@ if(/[?&]debug=1/.test(location.search)){
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
-    hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
+    hud.textContent=(window.__err?'오류 '+window.__err+'\n':'')+`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}  장면 ${SCENES.indexOf(cur)}\n`+
       `칠한 넓이 화면 ${f1(wn?arN/wn:0)}장/장\n`+'구간 ms '+PRN.map((k,i)=>k+' '+f1(wn?PRF[i]/wn:0)).join('  ')+
@@ -5146,6 +5147,7 @@ cv.addEventListener('gesturechange',e=>{e.preventDefault();if(!PTS.size&&!coarse
 $('back').onclick=e=>{e.stopPropagation();showUI();resetView()};
 // ---------- 성능 확인 창: 주소 뒤에 ?debug=1 을 붙이면 왼쪽 위에 초당 장면 수와 끊김을 보여 준다 ----------
 if(/[?&]debug=1/.test(location.search)){
+  addEventListener('error',e=>{window.__err=e.message+' @'+e.lineno+':'+e.colno}); // 시험용: 오류를 성능 창에 보인다
   const hud=document.createElement('div');hud.id='perfHud';hud.setAttribute('aria-live','off');
   hud.style.cssText='position:fixed;left:8px;top:8px;z-index:60;font:12px/1.45 ui-monospace,Menlo,monospace;color:#bfffcf;background:rgba(0,0,0,.66);padding:6px 9px;border-radius:6px;white-space:pre;pointer-events:none';
   document.body.appendChild(hud);
@@ -5156,7 +5158,7 @@ if(/[?&]debug=1/.test(location.search)){
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
-    hud.textContent=`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
+    hud.textContent=(window.__err?'오류 '+window.__err+'\n':'')+`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}`;
     gaps=[];works=[];wdi=wn=wgl=0},1000);
