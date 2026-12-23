@@ -89,6 +89,7 @@ button:focus:not(:focus-visible){outline:none}
 details{margin-top:18px;border-top:1px solid var(--hair);padding-top:6px}
 summary{cursor:pointer;font-size:12px;color:var(--mute);padding:6px 0}
 .note{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--mute)}
+.hrs{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.hrs label{display:flex;align-items:center;gap:6px}.hrs select{min-height:32px;padding:3px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:inherit;font:inherit}.hrs option{color:#111}
 
 /* 아래쪽 안내·곡 이름 */
 .hint{position:fixed;left:50%;bottom:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;padding:10px 20px;border-radius:999px;background:rgba(8,20,38,.72);border:1px solid var(--line);color:var(--ink);font-size:14px;white-space:nowrap;cursor:pointer;z-index:10;animation:appear .8s 1s both}
@@ -145,11 +146,6 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
   <button id="fs" aria-label="전체 화면"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </div>
 <aside class="panel" id="panel" aria-label="재생 및 타이머 설정">
-  <h3>전체 (음악 + 화면) <span class="stat" id="allStat"></span></h3>
-  <div class="chips big" id="allChips">
-    <button data-v="play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8L18.2 12z"/></svg>모두 재생</button>
-    <button data-v="pause"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>모두 멈춤</button>
-  </div>
   <h3><label for="vol">음량</label> <span class="stat" id="volStat"></span></h3>
   <input type="range" id="vol" class="vol" min="0" max="100" step="5" value="80" aria-label="캐럴 음량">
   <h3>전체 타이머 <span class="stat" id="atStat"></span></h3>
@@ -178,6 +174,8 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="rnd" class="on">랜덤</button>
     <button data-v="one">1곡 반복</button>
   </div>
+  <details>
+  <summary>음악·화면 따로 타이머</summary>
   <h3>음악 재생 횟수 <span class="stat" id="repStat"></span></h3>
   <div class="chips" id="repChips">
     <button data-v="0" class="on">무한</button>
@@ -186,8 +184,6 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="6">6곡</button>
     <button data-v="12">12곡</button>
   </div>
-  <details>
-  <summary>음악·화면 따로 타이머</summary>
   <h3>음악 재생 시간 <span class="stat" id="mtStat"></span></h3>
   <div class="chips" id="mtChips">
     <button data-v="0" class="on">무한</button>
@@ -231,8 +227,9 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
   <div class="chips" id="nightChips">
     <button data-v="off">끄기</button>
     <button data-v="on">켜기</button>
-    <button data-v="auto">자동 22~7시</button>
+    <button data-v="auto" id="nightAutoB">자동 22~7시</button>
   </div>
+  <div class="hrs"><label>자동 켜는 시각 <select id="nightFrom" aria-label="로우라이트 자동 시작 시각"></select></label><label>끄는 시각 <select id="nightTo" aria-label="로우라이트 자동 끝 시각"></select></label></div>
 </aside>
 <div class="sleep" id="sleep">
   <div class="card">
@@ -341,6 +338,7 @@ button:focus:not(:focus-visible){outline:none}
 details{margin-top:18px;border-top:1px solid var(--hair);padding-top:6px}
 summary{cursor:pointer;font-size:12px;color:var(--mute);padding:6px 0}
 .note{margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--mute)}
+.hrs{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.hrs label{display:flex;align-items:center;gap:6px}.hrs select{min-height:32px;padding:3px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:inherit;font:inherit}.hrs option{color:#111}
 
 /* 아래쪽 안내·곡 이름 */
 .hint{position:fixed;left:50%;bottom:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;padding:12px 22px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:15px;white-space:nowrap;cursor:pointer;z-index:10}
@@ -386,11 +384,6 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
   <button id="fs" aria-label="전체 화면"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </div>
 <aside class="panel" id="panel" aria-label="재생 및 타이머 설정">
-  <h3>전체 (음악 + 화면) <span class="stat" id="allStat"></span></h3>
-  <div class="chips big" id="allChips">
-    <button data-v="play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8L18.2 12z"/></svg>모두 재생</button>
-    <button data-v="pause"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>모두 멈춤</button>
-  </div>
   <h3><label for="vol">음량</label> <span class="stat" id="volStat"></span></h3>
   <input type="range" id="vol" class="vol" min="0" max="100" step="5" value="80" aria-label="캐럴 음량">
   <h3>전체 타이머 <span class="stat" id="atStat"></span></h3>
@@ -419,6 +412,8 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="rnd" class="on">랜덤</button>
     <button data-v="one">1곡 반복</button>
   </div>
+  <details>
+  <summary>음악·화면 따로 타이머</summary>
   <h3>음악 재생 횟수 <span class="stat" id="repStat"></span></h3>
   <div class="chips" id="repChips">
     <button data-v="0" class="on">무한</button>
@@ -427,8 +422,6 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="6">6곡</button>
     <button data-v="12">12곡</button>
   </div>
-  <details>
-  <summary>음악·화면 따로 타이머</summary>
   <h3>음악 재생 시간 <span class="stat" id="mtStat"></span></h3>
   <div class="chips" id="mtChips">
     <button data-v="0" class="on">무한</button>
@@ -467,8 +460,9 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
   <div class="chips" id="nightChips">
     <button data-v="off">끄기</button>
     <button data-v="on">켜기</button>
-    <button data-v="auto">자동 22~7시</button>
+    <button data-v="auto" id="nightAutoB">자동 22~7시</button>
   </div>
+  <div class="hrs"><label>자동 켜는 시각 <select id="nightFrom" aria-label="로우라이트 자동 시작 시각"></select></label><label>끄는 시각 <select id="nightTo" aria-label="로우라이트 자동 끝 시각"></select></label></div>
 </aside>
 <div class="sleep" id="sleep">
   <div class="card">
@@ -1849,7 +1843,7 @@ const SONG_EV=SONGS.map(s=>{
 const STORE_KEY='xmas_tree_cfg_v1';
 let musicMin=0,musicEndAt=0; // 음악 재생 시간 제한(분), 끝나는 시각
 let theme='calm',playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
-let nightMode='off';
+let nightMode='off',nightFrom=22,nightTo=7; // 자동 로우라이트 시간(시). 자정을 넘는 구간도 된다
 const VOL=.76,NVOL=.36;let vol=.8; // vol: 사용자가 고른 음량(0~1)
 const mv=(n=nightOn)=>(n?NVOL:VOL)*vol*vol; // 귀에 고르게 들리도록 제곱으로 줄인다
 let animDurMin=0,animEndAt=0,panelOpen=false;
@@ -1859,6 +1853,7 @@ try{
   if(['seq','rnd','one'].includes(sv.playMode)&&(sv.pm===2||sv.playMode!=='seq'))playMode=sv.playMode;
   if(['all','calm','merry'].includes(sv.theme))theme=sv.theme;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
+  for(const k of['nightFrom','nightTo'])if(Number.isInteger(sv[k])&&sv[k]>=0&&sv[k]<24)k==='nightFrom'?nightFrom=sv[k]:nightTo=sv[k];
   if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
   if(['auto','0','1','2','3','4'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
@@ -1887,7 +1882,7 @@ function setTheme(v){
   else if(AC)plist().forEach(i=>warmSong(i));
   saveCfg();syncPanel();
 }
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(STORE_KEY)||'{}'),{playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode:qSaved,vol,pm:2,theme,known:SONGS.length})))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(STORE_KEY)||'{}'),{playMode,maxPlays,curSong,nightMode,nightFrom,nightTo,playlist,musicMin,qMode:qSaved,vol,pm:2,theme,known:SONGS.length})))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -2230,16 +2225,18 @@ setInterval(()=>{
   if(panelOpen)syncPanel();
 },1000);
 
-const isNightHour=h=>h>=22||h<7;
+const isNightHour=(h,a=nightFrom,b=nightTo)=>a<b?h>=a&&h<b:a>b?h>=a||h<b:false; // 시작과 끝이 같으면 켜지 않는다
 function applyNight(){
   const on=nightMode==='on'||nightMode==='auto'&&isNightHour(new Date().getHours());
   if(on!==nightOn&&AC&&master)master.gain.setTargetAtTime(mv(on),AC.currentTime,.8);
   nightOn=on;document.body.classList.toggle('night',on);
   $('night').classList.toggle('on',on);$('night').setAttribute('aria-pressed',on);
   [...$('nightChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===nightMode));
-  $('nightStat').textContent=on?'어둡게 보는 중':nightMode==='auto'?'22시에 켜짐':'';
+  $('nightStat').textContent=on?'어둡게 보는 중':nightMode==='auto'?nightFrom+'시에 켜짐':'';$('nightAutoB').textContent=`자동 ${nightFrom}~${nightTo}시`;$('nightFrom').value=nightFrom;$('nightTo').value=nightTo;
 }
 function setNight(v){nightMode=v;saveCfg();applyNight()}
+for(const id of['nightFrom','nightTo']){const el=$(id);for(let h=0;h<24;h++)el.add(new Option(h+'시',h));
+  el.onclick=e=>e.stopPropagation();el.onchange=()=>{id==='nightFrom'?nightFrom=+el.value:nightTo=+el.value;saveCfg();applyNight();redrawStill()}}
 setInterval(applyNight,10000);
 
 function setPanel(open){
@@ -2284,7 +2281,6 @@ function syncPanel(){
   const canPlay=paused||!AC,pb=$('play');
   pb.classList.toggle('playing',!canPlay);pb.setAttribute('aria-label',canPlay?'음악과 화면 모두 재생':'음악과 화면 모두 멈춤');
   $('vol').value=Math.round(vol*100);$('volStat').textContent=vol?Math.round(vol*100)+'%':'소리 없음';
-  $('allStat').textContent=paused?'멈춤':audioOn?'음악·화면 재생 중':'화면만 재생 중';
   [...$('atChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===allMin));
   $('atStat').textContent=!allMin?'계속':allEndAt?`${mmss(allEndAt-Date.now())} 남음`:allLeft?`${mmss(allLeft)} 남음 (멈춤)`:'종료됨';
   const list=$('songList');
@@ -2327,7 +2323,6 @@ if(qMode!=='auto'&&+qMode!==QL)setQL(+qMode);else{QZ=.4+.6/Math.sqrt(Q);syncQ()}
 $('nightChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setNight(b.dataset.v);redrawStill()};
 $('night').onclick=e=>{e.stopPropagation();setNight(nightOn?'off':'on');redrawStill()};
 $('play').onclick=e=>{e.stopPropagation();paused||!AC?playAll():pauseAll()};
-$('allChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();b.dataset.v==='play'?playAll():pauseAll()};
 $('atChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setAllTimer(+b.dataset.v)};
 // 키보드·TV 리모컨: 아무 키나 누르면 버튼이 나타나고, 스페이스·재생 키로 음악과 화면을 함께 재생·멈춤
 addEventListener('keydown',e=>{
@@ -2439,7 +2434,7 @@ if(/[?&]debug=1/.test(location.search)){
     PRF.fill(0);arN=0;gaps=[];works=[];wdi=wn=wgl=0},1000);
 }
 queueGlyphs();
-console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
+console.assert([22,23,0,6].every(h=>isNightHour(h,22,7))&&![7,12,21].some(h=>isNightHour(h,22,7))&&isNightHour(14,13,15)&&!isNightHour(15,13,15)&&!isNightHour(3,5,5),'심야 시간 판정');
 applyNight();if(nightOn)nlR=1; // 저장된 로우라이트는 첫 화면부터 어둡게
 // 화면 스타일: 저장하고 주소의 style 값으로 다시 연다(저장이 막힌 브라우저에서도 바뀌게)
 $('styleChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('on'))return;
@@ -4532,7 +4527,7 @@ const SONG_EV=SONGS.map(s=>{
 const STORE_KEY='xmas_tree_cfg_v1';
 let musicMin=0,musicEndAt=0; // 음악 재생 시간 제한(분), 끝나는 시각
 let theme='calm',playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
-let nightMode='off';
+let nightMode='off',nightFrom=22,nightTo=7; // 자동 로우라이트 시간(시). 자정을 넘는 구간도 된다
 function setLook(v){lookMode=v;saveCfg();syncLook();if(v!=='mix'){look=tmT=amT=0}}
 function syncLook(){[...$('lookChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===lookMode))}
 
@@ -4546,6 +4541,7 @@ try{
   if(['same','mix'].includes(sv.lookMode))lookMode=sv.lookMode;
   if(['all','calm','merry'].includes(sv.theme))theme=sv.theme;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
+  for(const k of['nightFrom','nightTo'])if(Number.isInteger(sv[k])&&sv[k]>=0&&sv[k]<24)k==='nightFrom'?nightFrom=sv[k]:nightTo=sv[k];
   if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
   if(['auto','0','1','2','3','4'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
   if([0,15,30,60,120].includes(sv.musicMin))musicMin=sv.musicMin;
@@ -4574,7 +4570,7 @@ function setTheme(v){
   else if(AC)plist().forEach(i=>warmSong(i));
   saveCfg();syncPanel();
 }
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,lookMode,playlist,musicMin,qMode:qSaved,vol,pm:2,theme,known:SONGS.length}))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,nightFrom,nightTo,lookMode,playlist,musicMin,qMode:qSaved,vol,pm:2,theme,known:SONGS.length}))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -4917,16 +4913,18 @@ setInterval(()=>{
   if(panelOpen)syncPanel();
 },1000);
 
-const isNightHour=h=>h>=22||h<7;
+const isNightHour=(h,a=nightFrom,b=nightTo)=>a<b?h>=a&&h<b:a>b?h>=a||h<b:false; // 시작과 끝이 같으면 켜지 않는다
 function applyNight(){
   const on=nightMode==='on'||nightMode==='auto'&&isNightHour(new Date().getHours());
   if(on!==nightOn&&AC&&master)master.gain.setTargetAtTime(mv(on),AC.currentTime,.8);
   nightOn=on;document.body.classList.toggle('night',on);
   $('night').classList.toggle('on',on);$('night').setAttribute('aria-pressed',on);
   [...$('nightChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===nightMode));
-  $('nightStat').textContent=on?'어둡게 보는 중':nightMode==='auto'?'22시에 켜짐':'';
+  $('nightStat').textContent=on?'어둡게 보는 중':nightMode==='auto'?nightFrom+'시에 켜짐':'';$('nightAutoB').textContent=`자동 ${nightFrom}~${nightTo}시`;$('nightFrom').value=nightFrom;$('nightTo').value=nightTo;
 }
 function setNight(v){nightMode=v;saveCfg();applyNight()}
+for(const id of['nightFrom','nightTo']){const el=$(id);for(let h=0;h<24;h++)el.add(new Option(h+'시',h));
+  el.onclick=e=>e.stopPropagation();el.onchange=()=>{id==='nightFrom'?nightFrom=+el.value:nightTo=+el.value;saveCfg();applyNight();redrawStill()}}
 setInterval(applyNight,10000);
 
 function setPanel(open){
@@ -4971,7 +4969,6 @@ function syncPanel(){syncLook();
   const canPlay=paused||!AC,pb=$('play');
   pb.classList.toggle('playing',!canPlay);pb.setAttribute('aria-label',canPlay?'음악과 화면 모두 재생':'음악과 화면 모두 멈춤');
   $('vol').value=Math.round(vol*100);$('volStat').textContent=vol?Math.round(vol*100)+'%':'소리 없음';
-  $('allStat').textContent=paused?'멈춤':audioOn?'음악·화면 재생 중':'화면만 재생 중';
   [...$('atChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===allMin));
   $('atStat').textContent=!allMin?'계속':allEndAt?`${mmss(allEndAt-Date.now())} 남음`:allLeft?`${mmss(allLeft)} 남음 (멈춤)`:'종료됨';
   const list=$('songList');
@@ -5015,7 +5012,6 @@ $('lookChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.sto
 $('nightChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setNight(b.dataset.v);redrawStill()};
 $('night').onclick=e=>{e.stopPropagation();setNight(nightOn?'off':'on');redrawStill()};
 $('play').onclick=e=>{e.stopPropagation();paused||!AC?playAll():pauseAll()};
-$('allChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();b.dataset.v==='play'?playAll():pauseAll()};
 $('atChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setAllTimer(+b.dataset.v)};
 // 키보드·TV 리모컨: 아무 키나 누르면 버튼이 나타나고, 스페이스·재생 키로 음악과 화면을 함께 재생·멈춤
 addEventListener('keydown',e=>{
@@ -5137,7 +5133,7 @@ if(/[?&]debug=1/.test(location.search)){
     gaps=[];works=[];wdi=wn=wgl=0},1000);
 }
 queueGlyphs();
-console.assert([22,23,0,6].every(isNightHour)&&![7,12,21].some(isNightHour),'심야 시간 판정');
+console.assert([22,23,0,6].every(h=>isNightHour(h,22,7))&&![7,12,21].some(h=>isNightHour(h,22,7))&&isNightHour(14,13,15)&&!isNightHour(15,13,15)&&!isNightHour(3,5,5),'심야 시간 판정');
 applyNight();if(nightOn)nlR=1; // 저장된 로우라이트는 첫 화면부터 어둡게
 // 화면 스타일: 저장하고 주소의 style 값으로 다시 연다(저장이 막힌 브라우저에서도 바뀌게)
 $('styleChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('on'))return;
