@@ -3094,6 +3094,7 @@ function stepPlay(dt){
   const u=T-sceneT0;
   if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;let a,r,L,D,n=0;do{D=1.8+rnd()*.6;L=(.17+rnd()*.02)*(cur.dist+D);a=plB+Math.atan2(L,D);r=Math.hypot(L,D)}while(++n<12&&SNOWMEN.some(o=>!o.melt&&Math.hypot(Math.cos(o.a)*o.r-Math.cos(a)*r,Math.sin(o.a)*o.r-Math.sin(a)*r)<.35)); // 세로 화면에서도 보이는 트리 오른쪽 뒤, 먼저 만든 눈사람과 겹치지 않게
     plSM={k:'sm',L,D,a,r,y:.1,g:0,k3:0,t0:T};SNOWMEN.push(plSM);items.push(plSM)}
+  if(u<10){plB=Math.atan2(CZ,CX)+PI;plSM.a=plB+Math.atan2(plSM.L,plSM.D)} // 장면이 바뀐 뒤 카메라가 1~2초 더 돌다 멈추므로, 걸어오는 동안은 멈춘 카메라 기준으로 자리를 다시 잡는다
   const LD=(L,D)=>[plB+Math.atan2(L,D),Math.hypot(L,D)],q=(Q,D)=>LD(Q*(cur.dist+D),D),P=[q(-.22,1.4),q(-.24,2.2),q(.155,plSM.D+.2),q(.2,plSM.D-.1)]; // 트리 왼쪽 뒤에서 눈싸움, 오른쪽 뒤에서 눈사람. D=트리 뒤로 떨어진 거리, 옆 거리는 화면 비율(옆/카메라 거리)로 정해 세로 화면에서도 트리 가지 밖·화면 안에 든다
   for(const c of CHARS){const i=PLAY.indexOf(c.n);c.p*=Math.exp(-dt*2.4);
     if(i<0){c.off=1;stepChar(c);continue}c.off=0;
