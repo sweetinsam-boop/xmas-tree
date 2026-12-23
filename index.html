@@ -4193,7 +4193,8 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
   const IL=[[2,4],[3,4],[4,4],[5,4],[6,4],[7,4]];
   let treeD=null;const figJ=new Float32Array(28);
   // 인물 모양은 처음 쓸 때까지 미뤄 두고, 시작 장면이 끝난 뒤 한 장에 조금씩 만들어 둔다. 필요한 순간까지 덜 됐으면 그때 마저 만든다
-  const FIG={sv:{j:JP,b:rig},svs:{j:JP,b:function*(k){k.soot=1;yield*rig(k)}}}; // svs: 검댕 묻은 산타FOLK.forEach((b,i)=>FIG['c'+i]={j:DJS[i],b});
+  const FIG={sv:{j:JP,b:rig},svs:{j:JP,b:function*(k){k.soot=1;yield*rig(k)}}}; // svs: 검댕 묻은 산타
+  FOLK.forEach((b,i)=>FIG['c'+i]={j:DJS[i],b});
   const make=(f,ms)=>{if(f.d)return;if(!f.k)f.g=f.b(f.k=kit());const t=performance.now();do{if(f.g.next().done){f.d=f.k.done();f.k=f.g=null;return}}while(performance.now()-t<ms)};
   S.has=id=>!!FIG[id].d;
   S.prep=()=>{if(!S.on())return;const f=Object.values(FIG).find(f=>!f.d);if(f)make(f,2)};
