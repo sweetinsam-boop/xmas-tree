@@ -2679,7 +2679,7 @@ const SCENES=[
   {g:1,  gs:2,lp:1,yaw:.22, pitch:.10, dist:1.30,ty:.80},              // 별 근처 클로즈업, 한글 문자
   {g:.35,gs:3,lp:0,yaw:-.18,pitch:.015,dist:3.7, ty:.60},             // 멀리서 눈 내리는 풍경
   {g:0,  gs:0,lp:0,yaw:-.06,pitch:.10, dist:2.35,ty:.34,chars:1,dur:12}, // 동화 인물 행진 가까이 (인물은 이 장면에서만, 첫 바퀴를 지난 뒤 한 바퀴에 한 번 잠깐 나온다)
-  {g:0,  gs:0,lp:0,yaw:.06, pitch:.2,  dist:3.0, ty:.36,chars:1,play:1,dur:34}, // 호두까기 인형들의 눈 놀이: 숲에서 걸어와 트리 뒤에서 눈싸움·눈사람 만들기(인물은 행진과 이 장면에서만)
+  {g:0,  gs:0,lp:0,yaw:.06, pitch:.32, dist:3.7, ty:.3, chars:1,play:1,dur:34}, // 호두까기 인형들의 눈 놀이: 숲에서 걸어와 트리 뒤에서 눈싸움·눈사람 만들기(인물은 행진과 이 장면에서만)
   {g:0,  gs:0,lp:2,yaw:.1,  pitch:.03, dist:3.1, ty:.72,fx:'fw'},     // 강 건너 마을 불꽃놀이
   {g:.2, gs:3,lp:0,yaw:.14, pitch:-.03,dist:3.1, ty:.76,fx:'au'},     // 오로라·유성우
   {g:0,  gs:0,lp:1,yaw:.16, pitch:.1,  dist:3.95,ty:.43,fx:'gl'},     // 스노우볼 속 트리
@@ -3087,9 +3087,9 @@ function stepSnowmen(dt){for(let i=SNOWMEN.length-1;i>=0;i--){const s=SNOWMEN[i]
 const throwPose=(c,J)=>{const s=T-(c.thrT||-9);J[2]=J[3]=0;J[4]=s<.55?-1.7*Math.sin(s/.55*PI):0;J[5]=0},rollPose=(c,J,t)=>{J[2]=J[3]=0;J[4]=J[5]=-.55+.25*Math.sin(t*4)};
 function stepPlay(dt){
   const u=T-sceneT0;
-  if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;const a=plB+.8+(rnd()-.5)*.5;
-    plSM={k:'sm',a,r:1.45+rnd()*.3,y:.1,g:0,k3:0,t0:T};SNOWMEN.push(plSM);items.push(plSM)}
-  const P=[[plB-.95,1.35],[plB-.6,1.55],[plSM.a-.2,plSM.r+.15],[plSM.a+.2,plSM.r+.15]];
+  if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;const a=plB+1.0+(rnd()-.5)*.4;
+    plSM={k:'sm',a,r:1.95+rnd()*.3,y:.1,g:0,k3:0,t0:T};SNOWMEN.push(plSM);items.push(plSM)}
+  const P=[[plB-1.2,1.95],[plB-.82,2.25],[plSM.a-.2,plSM.r+.15],[plSM.a+.2,plSM.r+.15]];
   for(const c of CHARS){const i=PLAY.indexOf(c.n);c.p*=Math.exp(-dt*2.4);
     if(i<0){c.off=1;stepChar(c);continue}c.off=0;
     const[ta,tr]=P[i],tx=Math.cos(ta)*tr,tz=Math.sin(ta)*tr,sa=ta+(i%2?.22:-.22),sx=Math.cos(sa)*3.6,sz=Math.sin(sa)*3.6;
