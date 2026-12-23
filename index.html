@@ -1083,7 +1083,7 @@ function drawOuch(){const a=Math.min(1,(T-ouchT)*6,(2.2-(T-ouchT))*3);if(a>0&&sa
 var XMAS_PV=/[?&]xmas=1/.test(location.search),XMAS_DUR=34; // var: 장면 고르기가 먼저 불려도 오류가 나지 않게
 const isXmasDay=()=>{if(XMAS_PV)return true;const d=new Date();return d.getMonth()===11&&d.getDate()===25};
 const XGREET=['Merry Christmas!','메리 크리스마스!','오늘은 크리스마스예요!','산타가 다녀갔어요!','Warm wishes!','모두에게 기쁨이 가득하길','행복한 성탄절 보내세요','Peace on Earth','선물 같은 하루 되세요','사랑하는 사람과 따뜻한 성탄을'];
-var xm={t:-99,lastH:-1,nextPv:0,k:0},XG=[],XS=[]; // XS: 내려오는 금빛 별 조각 // XG: 썰매에서 떨어지는 선물
+var xm={t:-99,lastH:-1,nextPv:0,k:((+(/[?&]xk=(\d+)/.exec(location.search)||[0,0])[1])||0)-1},XG=[],XS=[]; // XS: 내려오는 금빛 별 조각 // XG: 썰매에서 떨어지는 선물
 function xmasCheck(){
   if(cur===INTRO||calm)return;
   if(XMAS_PV){if(T>=xm.nextPv&&xm.nextPv>=0){if(!xm.nextPv)xm.nextPv=T+4;else{xmasStart();xm.nextPv=T+180}}return}
@@ -3200,7 +3200,7 @@ function drawOuch(){const a=Math.min(1,(T-ouchT)*6,(2.2-(T-ouchT))*3);if(a>0&&sa
 var XMAS_PV=/[?&]xmas=1/.test(location.search),XMAS_DUR=34; // var: 장면 고르기가 먼저 불려도 오류가 나지 않게
 const isXmasDay=()=>{if(XMAS_PV)return true;const d=new Date();return d.getMonth()===11&&d.getDate()===25};
 const XGREET=['Merry Christmas!','메리 크리스마스!','오늘은 크리스마스예요!','산타가 다녀갔어요!','Warm wishes!','모두에게 기쁨이 가득하길','행복한 성탄절 보내세요','Peace on Earth','선물 같은 하루 되세요','사랑하는 사람과 따뜻한 성탄을'];
-var xm={t:-99,lastH:-1,nextPv:0,k:0},XG=[],XS=[]; // XS: 내려오는 금빛 별 조각 // XG: 썰매에서 떨어지는 선물
+var xm={t:-99,lastH:-1,nextPv:0,k:((+(/[?&]xk=(\d+)/.exec(location.search)||[0,0])[1])||0)-1},XG=[],XS=[]; // XS: 내려오는 금빛 별 조각 // XG: 썰매에서 떨어지는 선물
 function xmasCheck(){
   if(cur===INTRO||calm)return;
   if(XMAS_PV){if(T>=xm.nextPv&&xm.nextPv>=0){if(!xm.nextPv)xm.nextPv=T+4;else{xmasStart();xm.nextPv=T+180}}return}
