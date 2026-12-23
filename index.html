@@ -648,7 +648,7 @@ function nextScene(T){
   if(!order.length){order=SCENES.filter(s=>!(calm&&(s.fx||s.chars||s.text||s.burst))).sort(()=>rnd()-.5);if(order[0]===cur)order.push(order.shift())}
   if(typeof xm!=='undefined'&&T-xm.t<XMAS_DUR&&order[0]&&(order[0].fx||order[0].text||order[0].burst||order[0].chars))order.unshift(SCENES[0]); // 크리스마스 장면 동안은 트리 장면만
   lpA=cur.lp;gsA=cur.gs;mixM=0;
-  cur=DBG_SCENE>=0?SCENES[DBG_SCENE]:order.shift();sceneT0=T;burstStar=1;
+  cur=DBG_SCENE>=0&&!(T-xm.t<XMAS_DUR)?SCENES[DBG_SCENE]:order.shift();sceneT0=T;burstStar=1;
   look=(look+1)%(QS.ascii?3:2);tmT=look===1?1:0;amT=look===2?1:0; // 장면마다 그래픽 → 문자 → ASCII 화면 순환
   palA=palB;palM=0;palB=rnd()<.3?0:1+(rnd()*5|0);
 }
@@ -2688,7 +2688,7 @@ function nextScene(T){
   if(!order.length){order=SCENES.filter(s=>(round||!s.chars)&&!(s.burst&&!(W3&&W3.on()))&&!(calm&&(s.fx||s.chars||s.text||s.burst))).sort(()=>rnd()-.5);round++;if(order[0]===cur)order.push(order.shift())}
   if(typeof xm!=='undefined'&&T-xm.t<XMAS_DUR&&order[0]&&(order[0].fx||order[0].text||order[0].burst||order[0].chars))order.unshift(SCENES[0]); // 크리스마스 장면 동안은 트리 장면만
   lpA=cur.lp;gsA=cur.gs;mixM=0;
-  cur=DBG_SCENE>=0?SCENES[DBG_SCENE]:order.shift();sceneT0=T;burstStar=1;
+  cur=DBG_SCENE>=0&&!(T-xm.t<XMAS_DUR)?SCENES[DBG_SCENE]:order.shift();sceneT0=T;burstStar=1;
   look=lookMode==='mix'?(look+1)%(QS.ascii?3:2):0;tmT=look===1?1:0;amT=look===2?1:0; // 기본은 모든 장면을 같은 3D 화면으로. '문자 섞기'면 장면마다 그래픽 → 문자 → ASCII 화면 순환
   palA=palB;palM=0;palB=rnd()<.5?0:1+(rnd()*5|0);
 }
