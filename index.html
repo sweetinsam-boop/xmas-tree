@@ -1030,7 +1030,7 @@ function tapAnimal(x,y){for(const m of ANS)if(m.vis&&Math.abs(x-m.sx)<Math.max(2
   let s;do s=m.a.say[rnd()*m.a.say.length|0];while(s===m.say&&m.a.say.length>1);m.say=s;m.sayT=T;m.jump=T;burst(m.sx,m.sy,14,null,.6);playChime(1,0);return true}return false}
 
 // ---------- 트리에 쌓이는 눈: 내리는 눈이 가지 위에 조금씩 쌓이고(약 3분이면 가득), 가득 차면 저절로 털려 떨어진다. 쌓였을 때 트리를 누르면 바로 털린다 ----------
-const SNA_N=LITE||coarse?70:150,SNA_FULL=/[?&]debug=1/.test(location.search)&&/[?&]snowfast=1/.test(location.search)?20:180; // 시험용 ?debug=1&snowfast=1 이면 20초에 가득let snAcc=0,snPts=null;
+const SNA_N=LITE||coarse?70:150,SNA_FULL=/[?&]debug=1/.test(location.search)&&/[?&]snowfast=1/.test(location.search)?20:180;let snAcc=0,snPts=null; // 시험용 ?debug=1&snowfast=1 이면 20초에 가득
 const snPuff=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),r=g.createRadialGradient(16,14,1,16,16,16);r.addColorStop(0,'rgba(255,255,255,.98)');r.addColorStop(.5,'rgba(236,244,255,.85)');r.addColorStop(1,'rgba(215,230,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return c})();
 function snInit(){ // 트리 잎·전구 자리에서 높이마다 바깥 반지름을 재서, 그 겉면에 눈 자리를 고른다
   const NB=24,mr=new Float32Array(NB);const add=(r,y)=>{const b=Math.max(0,Math.min(NB-1,y/1.1*NB|0));if(r>mr[b])mr[b]=r};
@@ -3072,7 +3072,7 @@ function tapAnimal(x,y){for(const m of ANS)if(m.vis&&Math.abs(x-m.sx)<Math.max(2
   let s;do s=m.a.say[rnd()*m.a.say.length|0];while(s===m.say&&m.a.say.length>1);m.say=s;m.sayT=T;m.jump=T;burst(m.sx,m.sy,14,null,.6);playChime(1,0);return true}return false}
 
 // ---------- 트리에 쌓이는 눈: 내리는 눈이 가지 위에 조금씩 쌓이고(약 3분이면 가득), 가득 차면 저절로 털려 떨어진다. 쌓였을 때 트리를 누르면 바로 털린다 ----------
-const SNA_N=LITE||coarse?70:150,SNA_FULL=/[?&]debug=1/.test(location.search)&&/[?&]snowfast=1/.test(location.search)?20:180; // 시험용 ?debug=1&snowfast=1 이면 20초에 가득let snAcc=0,snPts=null;
+const SNA_N=LITE||coarse?70:150,SNA_FULL=/[?&]debug=1/.test(location.search)&&/[?&]snowfast=1/.test(location.search)?20:180;let snAcc=0,snPts=null; // 시험용 ?debug=1&snowfast=1 이면 20초에 가득
 const snPuff=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),r=g.createRadialGradient(16,14,1,16,16,16);r.addColorStop(0,'rgba(255,255,255,.98)');r.addColorStop(.5,'rgba(236,244,255,.85)');r.addColorStop(1,'rgba(215,230,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return c})();
 function snInit(){ // 트리 잎·전구 자리에서 높이마다 바깥 반지름을 재서, 그 겉면에 눈 자리를 고른다
   const NB=24,mr=new Float32Array(NB);const add=(r,y)=>{const b=Math.max(0,Math.min(NB-1,y/1.1*NB|0));if(r>mr[b])mr[b]=r};
