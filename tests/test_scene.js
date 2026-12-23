@@ -76,5 +76,15 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     await auto(1,1920,1080);const mid=(await auto(4)).split(',').map(Number);assert(mid[0]*mid[1]<=2.2e6&&mid[0]*mid[1]>2.1e6,'중간 기기 '+mid);assert((await p.evaluate(()=>(W3.time=()=>500,setQMode('auto'),QL)))===0,'느린 기기');
     await p.goto(URL_+'?gl=0&style=3d');assert.equal(await p.evaluate(()=>(setQMode('auto'),QS.name)),'보통','GPU 없음');
     assert.deepEqual(errs,[]);console.log('통과 4K');await c.close()};
-  await Promise.all([uhd(),run(1),run(0),style(),move(1),move(0)]);await b.close();
+  // 곡: 3D·2D 스타일의 곡 목록이 같고, 선율·반주·화음의 길이가 맞으며, 예전에 저장한 재생목록에는 새 곡이 끝에 붙는다
+  const songs=async()=>{const c=await b.newContext(),p=await c.newPage(),errs=[],all=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>/불일치/.test(m.text())&&errs.push(m.text()));
+    for(const st of['3d','2d']){await p.goto(URL_+'?gl=0&style='+st);await p.waitForFunction(d=>typeof SONG_EV!=='undefined'&&(typeof W3==='undefined')===d&&document.readyState==='complete',st==='2d');
+      all.push(await p.evaluate(()=>{const len=x=>x.split(' ').reduce((a,z)=>a+ +z.split(':')[1],0);
+        return{n:SHOWN.length,songs:JSON.stringify(SONGS),bad:SONGS.filter((s,i)=>[s.mel,...(s.low?s.low.split('|'):[])].some(v=>Math.abs(len(v)-len(s.ch))>1e-3)||SONG_EV[i].ev.some(e=>e.k&&!(e.m>=21&&e.m<=108&&e.d>0))).map(s=>s.title)}}))}
+    assert.equal(all[0].n,19);assert.deepEqual(all[0].bad,[]);assert.equal(all[0].songs,all[1].songs,'3D·2D 곡 목록');
+    await p.goto(URL_+'?gl=0&style=3d');const key=await p.evaluate(()=>STORE_KEY);await c.addInitScript(k=>localStorage.setItem(k,JSON.stringify({playlist:[33,32],known:34})),key);
+    await p.goto(URL_+'?gl=0&style=3d');assert.deepEqual(await p.evaluate(()=>playlist),[33,32,34,35,36,37],'저장된 재생목록');
+    assert.deepEqual(errs,[]);console.log('통과 곡');await c.close()};
+  if(process.argv[2]==='songs'){await songs();await b.close();return}
+  await Promise.all([songs(),uhd(),run(1),run(0),style(),move(1),move(0)]);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
