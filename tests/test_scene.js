@@ -80,10 +80,17 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
   const songs=async()=>{const c=await b.newContext(),p=await c.newPage(),errs=[],all=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>/불일치/.test(m.text())&&errs.push(m.text()));
     for(const st of['3d','2d']){await p.goto(URL_+'?gl=0&style='+st);await p.waitForFunction(d=>typeof SONG_EV!=='undefined'&&(typeof W3==='undefined')===d&&document.readyState==='complete',st==='2d');
       all.push(await p.evaluate(()=>{const len=x=>x.split(' ').reduce((a,z)=>a+ +z.split(':')[1],0);
-        return{fast:SHOWN.filter(i=>new Set(SONG_EV[i].ev.filter(e=>e.k).map(e=>e.t.toFixed(2))).size/(SONG_EV[i].dur-2.4)>3).map(i=>SONGS[i].title),n:SHOWN.length,songs:JSON.stringify(SONGS),bad:SONGS.filter((s,i)=>[s.mel,...(s.low?s.low.split('|'):[])].some(v=>Math.abs(len(v)-len(s.ch))>1e-3)||SONG_EV[i].ev.some(e=>e.k&&!(e.m>=21&&e.m<=108&&e.d>0))).map(s=>s.title)}}))}
-    assert.equal(all[0].n,19);assert(JSON.parse(all[0].songs).every(s=>s.g>.5&&s.g<2),'곡별 음량 보정');assert.deepEqual(all[0].fast,[],'1초에 소리가 평균 3번을 넘는 곡');assert.deepEqual(all[0].bad,[]);assert.equal(all[0].songs,all[1].songs,'3D·2D 곡 목록');
+        return{merry:SHOWN.filter(i=>SONGS[i].merry).length,fast:SHOWN.filter(i=>!SONGS[i].merry&&new Set(SONG_EV[i].ev.filter(e=>e.k).map(e=>e.t.toFixed(2))).size/(SONG_EV[i].dur-2.4)>3).map(i=>SONGS[i].title),n:SHOWN.length,songs:JSON.stringify(SONGS),bad:SONGS.filter((s,i)=>[s.mel,...(s.low?s.low.split('|'):[])].some(v=>Math.abs(len(v)-len(s.ch))>1e-3)||SONG_EV[i].ev.some(e=>e.k&&e.k!=='s'&&!(e.m>=21&&e.m<=108&&e.d>0))).map(s=>s.title)}}))}
+    assert.equal(all[0].n,30);assert.equal(all[0].merry,11);assert(JSON.parse(all[0].songs).every(s=>s.g>.5&&s.g<2),'곡별 음량 보정');assert.deepEqual(all[0].fast,[],'1초에 소리가 평균 3번을 넘는 곡');assert.deepEqual(all[0].bad,[]);assert.equal(all[0].songs,all[1].songs,'3D·2D 곡 목록');
     await p.goto(URL_+'?gl=0&style=3d');const key=await p.evaluate(()=>STORE_KEY);await c.addInitScript(k=>localStorage.setItem(k,JSON.stringify({playlist:[33,32],known:34})),key);
-    await p.goto(URL_+'?gl=0&style=3d');assert.deepEqual(await p.evaluate(()=>playlist),[33,32,34,35,36,37],'저장된 재생목록');
+    await p.goto(URL_+'?gl=0&style=3d');assert.deepEqual(await p.evaluate(()=>playlist),[33,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48],'저장된 재생목록');
+    // 테마: 고른 테마의 곡만 보이고, 랜덤이 그 안을 겹치지 않게 한 바퀴 돈다. 편집은 다른 테마의 곡을 건드리지 않고, 고른 테마는 저장된다
+    for(const st of['3d','2d']){const c2=await b.newContext(),q=await c2.newPage();q.on('pageerror',e=>errs.push(e.message));const go=async()=>{await q.goto(URL_+'?gl=0&style='+st);await q.waitForFunction(d=>typeof setTheme==='function'&&(typeof W3==='undefined')===d&&document.readyState==='complete',st==='2d')};await go();
+      const o=await q.evaluate(()=>{const o={first:theme,ok:[]};for(const[v,n]of[['merry',11],['calm',19],['all',30]]){$('themeChips').querySelector(`[data-v="${v}"]`).click();playMode='rnd';rndBag=[];
+          const bag=Array.from({length:n},()=>curSong=pickNextSong());o.ok.push(plist().length===n&&$('songList').children.length===n&&new Set(bag).size===n&&bag.every(inTheme))}
+        setTheme('merry');const calm=playlist.filter(i=>!SONGS[i].merry).join();playMode='seq';curSong=plist()[10];o.wrap=pickNextSong()===plist()[0];
+        const[a,z]=plist();moveSong(z,-1);o.move=plist()[0]===z&&plist()[1]===a;for(const i of plist())toggleSong(i);o.last=plist().length;$('listTools').children[1].click();o.reset=plist().length;o.calm=playlist.filter(i=>!SONGS[i].merry).join()===calm;return o});
+      assert.deepEqual(o,{first:'calm',ok:[true,true,true],wrap:true,move:true,last:1,reset:11,calm:true},'테마 '+st);await go();assert.equal(await q.evaluate(()=>theme),'merry','저장된 테마');await c2.close()}
     assert.deepEqual(errs,[]);console.log('통과 곡');await c.close()};
   if(process.argv[2]==='songs'){await songs();await b.close();return}
   await Promise.all([songs(),uhd(),run(1),run(0),style(),move(1),move(0)]);await b.close();
