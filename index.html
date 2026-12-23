@@ -1112,16 +1112,17 @@ function drawXmas(dt){
     const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],sub=XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`;
       cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
       let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
-      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};while(fs>18&&wid(fs)>W*.86)fs--; // 가장 긴 문구도 화면 폭에 들어가게
-      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
-      {const bw=wid(fs)+fs*1.2,bx=W/2-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
+      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};const LS=W>H*1.15,MX=LS?W*.79:W/2; // 가로 화면이면 트리·선물을 피해 오른쪽 하늘에
+      while(fs>18&&wid(fs)>(LS?W*.38:W*.86))fs--; // 가장 긴 문구도 화면 폭에 들어가게
+      const bh=fs*2.35,ty=LS?H*.3:starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
+      {const bw=wid(fs)+fs*1.2,bx=MX-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
       cx.font=EN(fs);
-      const w=cx.measureText(en).width,x0=W/2-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
+      const w=cx.measureText(en).width,x0=MX-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
       cx.save();cx.beginPath();cx.rect(0,ty-fs,ex+fs*.15,fs*2);cx.clip();cx.globalAlpha=ta*(1-K);cx.shadowColor='rgba(255,190,90,.5)';cx.shadowBlur=fs*.45;
-      const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,W/2,ty);cx.restore();cx.shadowBlur=0;
+      const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,MX,ty);cx.restore();cx.shadowBlur=0;
       if(r<1)for(let q=0;q<3;q++)addStardust(ex,ty+(rnd()-.5)*fs*.8,(rnd()-.5)*18*SC_,(rnd()-.8)*16*SC_,1,1); // 쓰는 자리에서 별가루가 흩날린다
-      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,W/2,ty+fs*.92);
-        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,W/2,ty+fs*1.45)}}
+      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,MX,ty+fs*.92);
+        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,MX,ty+fs*1.45)}}
     // 4. 금빛 별 조각이 천천히 내려온다(깜빡이지 않는다)
     if(t<XMAS_DUR-5&&rnd()<dt*9)XS.push({x:W*rnd(),y:-10,v:(14+rnd()*16)*SC_,s:(2+rnd()*3)*SC_,p:rnd()*TAU,l:1})}
   if(XS.length){cx.globalCompositeOperation='lighter';for(let i=XS.length-1;i>=0;i--){const q=XS[i];q.y+=q.v*dt;q.x+=Math.sin(T*.8+q.p)*8*SC_*dt;if(T-xm.t>XMAS_DUR-3)q.l-=dt*.5;if(q.y>H||q.l<=0){XS.splice(i,1);continue}
@@ -3230,16 +3231,17 @@ function drawXmas(dt){
     const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],sub=XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`;
       cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
       let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
-      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};while(fs>18&&wid(fs)>W*.86)fs--; // 가장 긴 문구도 화면 폭에 들어가게
-      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
-      {const bw=wid(fs)+fs*1.2,bx=W/2-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
+      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};const LS=W>H*1.15,MX=LS?W*.79:W/2; // 가로 화면이면 트리·선물을 피해 오른쪽 하늘에
+      while(fs>18&&wid(fs)>(LS?W*.38:W*.86))fs--; // 가장 긴 문구도 화면 폭에 들어가게
+      const bh=fs*2.35,ty=LS?H*.3:starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
+      {const bw=wid(fs)+fs*1.2,bx=MX-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
       cx.font=EN(fs);
-      const w=cx.measureText(en).width,x0=W/2-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
+      const w=cx.measureText(en).width,x0=MX-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
       cx.save();cx.beginPath();cx.rect(0,ty-fs,ex+fs*.15,fs*2);cx.clip();cx.globalAlpha=ta*(1-K);cx.shadowColor='rgba(255,190,90,.5)';cx.shadowBlur=fs*.45;
-      const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,W/2,ty);cx.restore();cx.shadowBlur=0;
+      const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,MX,ty);cx.restore();cx.shadowBlur=0;
       if(r<1)for(let q=0;q<3;q++)addStardust(ex,ty+(rnd()-.5)*fs*.8,(rnd()-.5)*18*SC_,(rnd()-.8)*16*SC_,1,1); // 쓰는 자리에서 별가루가 흩날린다
-      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,W/2,ty+fs*.92);
-        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,W/2,ty+fs*1.45)}}
+      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,MX,ty+fs*.92);
+        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,MX,ty+fs*1.45)}}
     // 4. 금빛 별 조각이 천천히 내려온다(깜빡이지 않는다)
     if(t<XMAS_DUR-5&&rnd()<dt*9)XS.push({x:W*rnd(),y:-10,v:(14+rnd()*16)*SC_,s:(2+rnd()*3)*SC_,p:rnd()*TAU,l:1})}
   if(XS.length){cx.globalCompositeOperation='lighter';for(let i=XS.length-1;i>=0;i--){const q=XS[i];q.y+=q.v*dt;q.x+=Math.sin(T*.8+q.p)*8*SC_*dt;if(T-xm.t>XMAS_DUR-3)q.l-=dt*.5;if(q.y>H||q.l<=0){XS.splice(i,1);continue}
