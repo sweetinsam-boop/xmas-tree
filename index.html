@@ -1108,14 +1108,19 @@ function drawXmas(dt){
     if(santa.on&&!santa.hide&&t<XMAS_DUR-4&&rnd()<dt*3)XG.push({x:santa.x,y:santa.y+10*santa.sc,vx:(rnd()-.5)*30*SC_,vy:10*SC_,r:(rnd()-.5)*.6,s:(13+rnd()*8)*SC_*santa.sc,l:6})
     else if((!santa.on||santa.hide)&&t>2&&t<XMAS_DUR-4&&rnd()<dt*1.6)XG.push({x:W*(.08+.84*rnd()),y:-20,vx:(rnd()-.5)*20*SC_,vy:20*SC_,r:(rnd()-.5)*.6,s:(14+rnd()*8)*SC_,l:9}) // 하늘이 좁아 썰매가 못 나는 장면에서는 선물이 하늘 위에서 내려온다
     // 3. 인사말
-    const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],fs=Math.round(Math.min(W*.085,H*.065,60*SC_)),ty=starPos.vis&&starPos.y<H*.4?H*.8:H*.2; // 별이 위쪽에 있으면 글자는 아래 눈밭 위에
-      cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';cx.font=`600 ${fs}px 'Diphylleia','IM Fell English SC',serif`;
+    const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],sub=XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`;
+      cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
+      let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
+      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};while(fs>18&&wid(fs)>W*.86)fs--; // 가장 긴 문구도 화면 폭에 들어가게
+      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-Math.max(14,H*.045)+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
+      {const bw=wid(fs)+fs*1.2,bx=W/2-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
+      cx.font=EN(fs);
       const w=cx.measureText(en).width,x0=W/2-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
       cx.save();cx.beginPath();cx.rect(0,ty-fs,ex+fs*.15,fs*2);cx.clip();cx.globalAlpha=ta*(1-K);cx.shadowColor='rgba(255,190,90,.5)';cx.shadowBlur=fs*.45;
       const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,W/2,ty);cx.restore();cx.shadowBlur=0;
       if(r<1)for(let q=0;q<3;q++)addStardust(ex,ty+(rnd()-.5)*fs*.8,(rnd()-.5)*18*SC_,(rnd()-.8)*16*SC_,1,1); // 쓰는 자리에서 별가루가 흩날린다
-      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#ffe9bd';cx.font=`500 ${Math.round(fs*.42)}px ${KFONT}`;cx.fillText(ko,W/2,ty+fs*.95);
-        cx.globalAlpha=kb*.7*(1-K);cx.font=`400 ${Math.round(fs*.3)}px ${KFONT}`;cx.fillText(XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`,W/2,ty+fs*1.6)}}
+      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,W/2,ty+fs*.92);
+        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,W/2,ty+fs*1.45)}}
     // 4. 금빛 별 조각이 천천히 내려온다(깜빡이지 않는다)
     if(t<XMAS_DUR-5&&rnd()<dt*9)XS.push({x:W*rnd(),y:-10,v:(14+rnd()*16)*SC_,s:(2+rnd()*3)*SC_,p:rnd()*TAU,l:1})}
   if(XS.length){cx.globalCompositeOperation='lighter';for(let i=XS.length-1;i>=0;i--){const q=XS[i];q.y+=q.v*dt;q.x+=Math.sin(T*.8+q.p)*8*SC_*dt;if(T-xm.t>XMAS_DUR-3)q.l-=dt*.5;if(q.y>H||q.l<=0){XS.splice(i,1);continue}
@@ -3220,14 +3225,19 @@ function drawXmas(dt){
     if(santa.on&&!santa.hide&&t<XMAS_DUR-4&&rnd()<dt*3)XG.push({x:santa.x,y:santa.y+10*santa.sc,vx:(rnd()-.5)*30*SC_,vy:10*SC_,r:(rnd()-.5)*.6,s:(13+rnd()*8)*SC_*santa.sc,l:6})
     else if((!santa.on||santa.hide)&&t>2&&t<XMAS_DUR-4&&rnd()<dt*1.6)XG.push({x:W*(.08+.84*rnd()),y:-20,vx:(rnd()-.5)*20*SC_,vy:20*SC_,r:(rnd()-.5)*.6,s:(14+rnd()*8)*SC_,l:9}) // 하늘이 좁아 썰매가 못 나는 장면에서는 선물이 하늘 위에서 내려온다
     // 3. 인사말
-    const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],fs=Math.round(Math.min(W*.085,H*.065,60*SC_)),ty=starPos.vis&&starPos.y<H*.4?H*.8:H*.2; // 별이 위쪽에 있으면 글자는 아래 눈밭 위에
-      cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';cx.font=`600 ${fs}px 'Diphylleia','IM Fell English SC',serif`;
+    const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],sub=XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`;
+      cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
+      let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
+      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};while(fs>18&&wid(fs)>W*.86)fs--; // 가장 긴 문구도 화면 폭에 들어가게
+      const bh=fs*2.35,ty=starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-Math.max(14,H*.045)+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
+      {const bw=wid(fs)+fs*1.2,bx=W/2-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
+      cx.font=EN(fs);
       const w=cx.measureText(en).width,x0=W/2-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
       cx.save();cx.beginPath();cx.rect(0,ty-fs,ex+fs*.15,fs*2);cx.clip();cx.globalAlpha=ta*(1-K);cx.shadowColor='rgba(255,190,90,.5)';cx.shadowBlur=fs*.45;
       const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,W/2,ty);cx.restore();cx.shadowBlur=0;
       if(r<1)for(let q=0;q<3;q++)addStardust(ex,ty+(rnd()-.5)*fs*.8,(rnd()-.5)*18*SC_,(rnd()-.8)*16*SC_,1,1); // 쓰는 자리에서 별가루가 흩날린다
-      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#ffe9bd';cx.font=`500 ${Math.round(fs*.42)}px ${KFONT}`;cx.fillText(ko,W/2,ty+fs*.95);
-        cx.globalAlpha=kb*.7*(1-K);cx.font=`400 ${Math.round(fs*.3)}px ${KFONT}`;cx.fillText(XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`,W/2,ty+fs*1.6)}}
+      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,W/2,ty+fs*.92);
+        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,W/2,ty+fs*1.45)}}
     // 4. 금빛 별 조각이 천천히 내려온다(깜빡이지 않는다)
     if(t<XMAS_DUR-5&&rnd()<dt*9)XS.push({x:W*rnd(),y:-10,v:(14+rnd()*16)*SC_,s:(2+rnd()*3)*SC_,p:rnd()*TAU,l:1})}
   if(XS.length){cx.globalCompositeOperation='lighter';for(let i=XS.length-1;i>=0;i--){const q=XS[i];q.y+=q.v*dt;q.x+=Math.sin(T*.8+q.p)*8*SC_*dt;if(T-xm.t>XMAS_DUR-3)q.l-=dt*.5;if(q.y>H||q.l<=0){XS.splice(i,1);continue}
@@ -3799,8 +3809,11 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
       const P=tf(p,1),N=tf(nn),i=n*8,j=n*16;I[i]=P[0]*700;I[i+1]=P[1]*700;I[i+2]=P[2]*700;I[i+3]=k.bone;B8[j+8]=N[0]*127;B8[j+9]=N[1]*127;B8[j+10]=N[2]*127;B8[j+11]=m;U[j+12]=c8(c[0]);U[j+13]=c8(c[1]);U[j+14]=c8(c[2]);n++};
     const C=(c,p,nn)=>typeof c==='function'?c(p,nn):c;
     // 굴뚝에 다녀온 산타: 옷·수염에 군데군데 검댕 얼룩(얼굴 전체가 아니라 1단위 크기 얼룩만), 빨간 코끝은 조금 그을린다
-    const sootC=(P,c,m)=>{const f=q=>{const v=Math.sin(q[0]*12.9898+q[1]*78.233+q[2]*37.719)*43758.5453;return v-Math.floor(v)},h=f(P.map(v=>Math.floor(v*.85))),g=f(P.map(v=>Math.floor(v*2.3)+7));
-      let d=h>.74?.62:0;if(g>.86)d=Math.max(d,.45);if(m===4&&c[0]>.8&&c[1]<.3)d=Math.max(d,.35);return d?c.map(v=>v*(1-d)+.035*d):c};
+    const sootC=(P,c,m)=>{const h=(a,b,q)=>{const v=Math.sin(a*12.9898+b*78.233+q*37.719)*43758.5453;return v-Math.floor(v)},vn=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z,s_=t=>t*t*(3-2*t),a=s_(u),b=s_(v),e=s_(w);let r=0;
+        for(let i=0;i<8;i++){const dx=i&1,dy=i>>1&1,dz=i>>2&1;r+=h(X+dx,Y+dy,Z+dz)*(dx?a:1-a)*(dy?b:1-b)*(dz?e:1-e)}return r}; // 부드러운 값 잡음: 네모 무늬가 아니라 둥근 얼룩
+      const st=(a,b,x)=>Math.max(0,Math.min(1,(x-a)/(b-a)));let d=st(.6,.74,vn(P[0]*.7,P[1]*.7,P[2]*.7))*.6+st(.78,.9,vn(P[0]*2.1+7,P[1]*2.1,P[2]*2.1))*.35;
+      if(m===4)d=c[0]>.8&&c[1]<.3?.3:0; // 얼굴 살갗은 그대로, 빨간 코끝만 조금 그을린다
+      return d?c.map(v=>v*(1-Math.min(.7,d))+.035*Math.min(.7,d)):c};
     // 곡면 f(u,v)=[자리, 안쪽 중심]을 격자로 찍고 이웃 점으로 법선을 구한다
     const grid=(f,nu,nv)=>{const G=[],W=nv+1;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)G.push(f(i/nu,j/nv));
       const m=(nu>>1)*W,cl=Math.hypot(...v3(G[m][0],G[m+nv][0],-1))<1e-3; // v 방향으로 이어진 면인지
