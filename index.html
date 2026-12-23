@@ -1108,21 +1108,7 @@ function drawXmas(dt){
     // 2. 썰매에서 선물이 떨어진다
     if(santa.on&&!santa.hide&&t<XMAS_DUR-4&&rnd()<dt*5)XG.push({x:santa.x,y:santa.y+6*santa.sc,vx:(rnd()-.5)*16*SC_,vy:6*SC_,r:(rnd()-.5)*.6,s:(10+rnd()*4)*SC_*santa.sc,l:9})
     else if((!santa.on||santa.hide)&&t>2&&t<XMAS_DUR-4&&rnd()<dt*1.6)XG.push({x:W*(.08+.84*rnd()),y:-10,vx:(rnd()-.5)*12*SC_,vy:12*SC_,r:(rnd()-.5)*.6,s:(10+rnd()*4)*SC_,l:14}) // 하늘이 좁아 썰매가 못 나는 장면에서는 선물이 하늘 위에서 내려온다
-    // 3. 인사말
-    const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],sub=XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`;
-      cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
-      let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
-      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};const LS=W>H*1.15,MX=LS?W*.79:W/2; // 가로 화면이면 트리·선물을 피해 오른쪽 하늘에
-      while(fs>18&&wid(fs)>(LS?W*.38:W*.86))fs--; // 가장 긴 문구도 화면 폭에 들어가게
-      const bh=fs*2.35,ty=LS?H*.3:starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
-      {const bw=wid(fs)+fs*1.2,bx=MX-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
-      cx.font=EN(fs);
-      const w=cx.measureText(en).width,x0=MX-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
-      cx.save();cx.beginPath();cx.rect(0,ty-fs,ex+fs*.15,fs*2);cx.clip();cx.globalAlpha=ta*(1-K);cx.shadowColor='rgba(255,190,90,.5)';cx.shadowBlur=fs*.45;
-      const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,MX,ty);cx.restore();cx.shadowBlur=0;
-      if(r<1)for(let q=0;q<3;q++)addStardust(ex,ty+(rnd()-.5)*fs*.8,(rnd()-.5)*18*SC_,(rnd()-.8)*16*SC_,1,1); // 쓰는 자리에서 별가루가 흩날린다
-      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,MX,ty+fs*.92);
-        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,MX,ty+fs*1.45)}}
+    // 글자 판은 뺐다(12월 23일 영한님)
     // 4. 금빛 별 조각이 천천히 내려온다(깜빡이지 않는다)
     if(t<XMAS_DUR-5&&rnd()<dt*9)XS.push({x:W*rnd(),y:-10,v:(14+rnd()*16)*SC_,s:(2+rnd()*3)*SC_,p:rnd()*TAU,l:1})}
   if(XS.length){cx.globalCompositeOperation='lighter';for(let i=XS.length-1;i>=0;i--){const q=XS[i];q.y+=q.v*dt;q.x+=Math.sin(T*.8+q.p)*8*SC_*dt;if(T-xm.t>XMAS_DUR-3)q.l-=dt*.5;if(q.y>H||q.l<=0){XS.splice(i,1);continue}
@@ -3090,6 +3076,19 @@ let plT0=-1,plB=0,plNext=0,plSM=null;
 const dollBusy=()=>!!(cur&&cur.play&&CHR>.05);
 function stepSnowmen(dt){for(let i=SNOWMEN.length-1;i>=0;i--){const s=SNOWMEN[i];s.kk=s.g*(s.melt?Math.max(0,1-(T-s.melt)/8):1);if(s.melt&&s.kk<=0){SNOWMEN.splice(i,1);const j=items.indexOf(s);if(j>=0)items.splice(j,1)}}}
 const throwPose=(c,J)=>{const s=T-(c.thrT||-9);J[2]=J[3]=0;J[4]=s<.55?-1.7*Math.sin(s/.55*PI):0;J[5]=0},rollPose=(c,J,t)=>{J[2]=J[3]=0;J[4]=J[5]=-.55+.25*Math.sin(t*4)};
+let gaT=-1,gaS=[];
+function stepGather(dt){ // 크리스마스: 아홉 인형이 트리 뒤 숲에서 트리를 돌아 걸어와 앞쪽에 둘러선다(산타가 내려앉은 자리는 비운다)
+  const u=T-sceneT0,ca=Math.atan2(CZ,CX),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),R=.92;
+  if(gaT!==sceneT0||u<10){gaT=sceneT0; // 카메라가 멈출 때까지는 자리를 다시 잡는다
+    const ts=VIS.on&&u>7?wr(Math.atan2(VIS.O[2],VIS.O[0])-ca):.35,C=[];for(let q=-8;q<=8;q++){const th=q*.3;if(Math.abs(th-ts)>.5)C.push(th)}
+    gaS=C.sort((a,b)=>Math.abs(a)-Math.abs(b)).slice(0,CHARS.length).sort((a,b)=>a-b)}
+  CHARS.forEach((c,i)=>{const th=gaS[i]||0,s0=ca+PI+Math.sign(th||1)*.35,t0=ca+th,w=Math.max(0,Math.min(1,(u-i*.55)/9)),e=w*w*(3-2*w);
+    c.off=0;const a=s0+wr(t0-s0)*e,r=3.6+(R-3.6)*e,x=Math.cos(a)*r,z=Math.sin(a)*r; // 각도와 거리를 따로 이어 트리를 비켜 돈다
+    c.hd=w<1?Math.atan2(z-Math.sin(c.a)*c.r,x-Math.cos(c.a)*c.r)||c.hd:Math.atan2(CZ-z,CX-x);c.a=Math.atan2(z,x);c.r=Math.hypot(x,z);c.still=w>=1;c.pose=null;
+    if(w>=1&&u>XB&&u<cur.dur-6)c.p=Math.max(c.p*Math.exp(-dt*2.4),.25*Math.max(0,Math.sin((u-XB)*3.2+i*.8))); // 종이 울리면 번갈아 깡충 뛴다
+    else c.p*=Math.exp(-dt*2.4);stepChar(c)});
+  if(u>XB&&xm.bell<3&&u>XB+xm.bell*.7){xm.bell++;playChime(1,xm.bell===1?1:0)} // 종소리 세 번
+}
 function stepPlay(dt){
   const u=T-sceneT0;
   if(plT0!==sceneT0){plT0=sceneT0;plB=Math.atan2(CZ,CX)+PI;plBalls.length=0;plNext=0;let a,r,L,D,n=0;do{D=1.8+rnd()*.6;L=(.17+rnd()*.02)*(cur.dist+D);a=plB+Math.atan2(L,D);r=Math.hypot(L,D)}while(++n<12&&SNOWMEN.some(o=>!o.melt&&Math.hypot(Math.cos(o.a)*o.r-Math.cos(a)*r,Math.sin(o.a)*o.r-Math.sin(a)*r)<.35)); // 세로 화면에서도 보이는 트리 오른쪽 뒤, 먼저 만든 눈사람과 겹치지 않게
@@ -3137,7 +3136,7 @@ function moonScr(){ // 달이 화면 어디에 있는지(없으면 false)
   if(typeof W3==='undefined'||!W3||!W3.on()||FX.gl>.5||MOOND[1]<.01)return false;
   proj(CX+MOOND[0]*60,CY+MOOND[1]*60,CZ+MOOND[2]*60);if(PZ<=0||PX<-40||PX>W+40||PY<-40||PY>H+40)return false;
   bunX=PX;bunY=PY;bunR=FOC/PZ*60*.021;return true}
-function tapMoon(x,y){if(T-bunT<3.4||T<moonOff||!moonScr())return false; // 토끼가 나와 있는 동안은 다시 부르지 않는다
+function tapMoon(x,y){if(T-bunT<3.4||T<moonOff||!moonScr()||bunX<W*.2||bunX>W*.8)return false; // 12월 23일 영한님: 달 중심이 화면 가로 가운데 60% 안에 있을 때만 토끼가 나온다(옆 가장자리에서는 토끼가 잘린다). 달은 대개 화면 위쪽에 떠서 위아래에도 걸면 토끼가 거의 안 나오므로, 위아래는 토끼 자리를 아래로 당겨 말풍선까지 화면 안에 들게 한다 // 토끼가 나와 있는 동안은 다시 부르지 않는다
   if(Math.hypot(x-bunX,y-bunY)>Math.max(44*SC_,bunR*2.2))return false;
   bunLv=T-bunT<18?Math.min(BUN.length-1,bunLv+1):0;bunS=BUN[bunLv]; // 18초 안에 또 누르면 점점 더 화낸다
   bunT=T;if(bunLv===BUN.length-1)moonOff=T+3.2+30;addRing(bunX,bunY,70*SC_,1);playChime(0,0);return true}
@@ -3147,7 +3146,7 @@ function drawMoonBun(){
   const t=T-bunT;if(t>3.4||!moonScr())return;
   const out=sm(Math.min(1,t/.45)),back=sm(Math.max(0,(t-2.8)/.6)),k=out*(1-back),sz=Math.max(34*SC_,bunR*4.5)*(.3+.7*k);
   const shake=t>.45&&t<2.8?Math.sin(t*(30+bunLv*8))*(1.5+bunLv*1.6)*SC_:0;
-  const sf=Math.max(34*SC_,bunR*4.5),tx=lim(bunX+bunR*1.3,sf*.75,W-sf*.75),ty_=lim(bunY+bunR*2.6,sf*1.1,H-sf*.7); // 달이 화면 끝에 걸려도 토끼는 화면 안쪽으로 뛰어나온다
+  const sf=Math.max(34*SC_,bunR*4.5),tx=lim(bunX+bunR*1.3,sf*.75,W-sf*.75),ty_=lim(bunY+bunR*2.6,sf*1.2+40*SC_,H-sf*.7); // 달이 화면 끝에 걸려도 토끼는 화면 안쪽으로 뛰어나온다
   const x=bunX+(tx-bunX)*k+shake,y=bunY+(ty_-bunY)*k-Math.abs(Math.sin(t*9))*sz*.12*(t>.45&&t<2.8?1:0); // 달에서 뛰어나와 바로 아래에서 발을 구른다
   cx.globalCompositeOperation='source-over';cx.globalAlpha=Math.min(1,k*1.4);
   cx.save();cx.translate(x,y);
@@ -3175,7 +3174,7 @@ function aniImg(a,flip){const key=a.e+(flip?1:0);let c=ANIMG.get(key);if(c)retur
   if(flip){g.translate(72,0);g.scale(-1,1)}g.fillText(ch,36,62);ANIMG.set(key,c);return c}
 // 배경 요소는 한 번에 하나씩: 하늘 산타, 배경 동물, 크리스마스 장면, 인형 놀이가 서로 겹쳐 나오지 않게 한다(별똥별은 이것들이 없을 때만)
 function extraBusy(me){const xmasOn=T-xm.t<XMAS_DUR,ani=ANS.some(m=>m.vis),doll=typeof dollBusy==='function'&&dollBusy();
-  return xmasOn&&me!=='santa'||santa.on&&me!=='santa'&&me!=='met'||ani&&me!=='ani'||doll&&me!=='doll'}
+  return xmasOn&&me!=='santa'&&me!=='ani'||santa.on&&me!=='santa'&&me!=='met'||ani&&me!=='ani'||doll&&me!=='doll'}
 const ANI_FAST=/[?&]debug=1/.test(location.search)&&/[?&]anifast=1/.test(location.search); // 시험용: 동물이 2초마다 나온다
 const ANS=[];let aniNext=14,aniAllow=0,aniSay=null;
 function spawnAnimals(){
@@ -3184,7 +3183,7 @@ function spawnAnimals(){
   grp.forEach((b,k)=>ANS.push({a:b,cx:f0*(D+k*.25),cz:f1*(D+k*.25),rx:rx,rz:rz,s:-dir*(L+k*(.3+rnd()*.25)),L,dir,t:rnd()*9,sp:b.sp*(k?1.08:1),spin:-9,jump:-9,slide:-9,stop:-9,say:'',sayT:-9,sx:0,sy:0,ss:0,vis:false}))}
 function drawAnimals(dt){
   const ok=cur!==INTRO&&(ANI_FAST||!cur.fx&&!cur.text&&!cur.burst&&TM<.3&&!calm&&!extraBusy('ani'));aniAllow+=((ok?1:0)-aniAllow)*Math.min(1,dt*1.5);
-  if(ok&&T>aniNext&&ANS.length<4&&!(T>santa.next-8&&T<santa.next+30)){ // 하늘 산타가 곧 나올 때는 새로 부르지 않는다
+  if(ok&&T>aniNext&&ANS.length<4&&(cur.xmas?T-sceneT0<cur.dur-14:!(T>santa.next-8&&T<santa.next+30))){ // 하늘 산타가 곧 나올 때는 새로 부르지 않는다
     spawnAnimals();aniNext=T+(ANI_FAST?2:14+rnd()*16)}else if(!ok&&T>aniNext)aniNext=T+6;
   if(!ANS.length)return;cx.globalCompositeOperation='source-over';
   for(let i=ANS.length-1;i>=0;i--){const m=ANS[i],k=m.a.k;m.t+=dt;
@@ -3247,7 +3246,7 @@ function drawOuch(){const a=Math.min(1,(T-ouchT)*6,(2.2-(T-ouchT))*3);if(a>0&&sa
 
 // ---------- 크리스마스 당일(12월 25일) 특별 장면: 매시 정각마다 30초. 별이 은은하게 커지고, 산타 썰매가 하늘을 건너며 선물을 뿌리고, 인사말이 뜬다 ----------
 // 미리 보기: 주소 뒤에 ?xmas=1 을 붙이면 날짜와 상관없이 시작 직후와 그 뒤 3분마다 나온다. 번쩍임 없이 천천히 밝아지고 사라진다
-var XMAS_PV=/[?&]xmas=1/.test(location.search),XMAS_DUR=34; // var: 장면 고르기가 먼저 불려도 오류가 나지 않게
+var XMAS_PV=/[?&]xmas=1/.test(location.search),XMAS_DUR=46; // var: 장면 고르기가 먼저 불려도 오류가 나지 않게
 const isXmasDay=()=>{if(XMAS_PV)return true;const d=new Date();return d.getMonth()===11&&d.getDate()===25};
 const XGREET=['Merry Christmas!','메리 크리스마스!','오늘은 크리스마스예요!','산타가 다녀갔어요!','Warm wishes!','모두에게 기쁨이 가득하길','행복한 성탄절 보내세요','Peace on Earth','선물 같은 하루 되세요','사랑하는 사람과 따뜻한 성탄을'];
 var xm={t:-99,lastH:-1,nextPv:0,k:((+(/[?&]xk=(\d+)/.exec(location.search)||[0,0])[1])||0)-1},XG=[],XS=[]; // XS: 내려오는 금빛 별 조각 // XG: 썰매에서 떨어지는 선물
@@ -3260,9 +3259,12 @@ function xmasCheck(){
 const XMSG=[['Merry Christmas','크리스마스가 왔어요, 모두에게 기쁨이 가득하길'],['Ho Ho Ho!','산타가 방금 이 하늘을 지나갔어요'],['Season of Joy','따뜻한 사람들과 함께하는 하루 되세요'],['Let It Snow','하얀 눈처럼 포근한 크리스마스예요'],
   ['Peace & Love','오늘만큼은 모두 다정하게'],['Make a Wish','트리 꼭대기 별에 소원 하나 빌어 볼까요?'],['Warm Wishes','멀리 있는 사람에게도 안부를 전해 보세요'],['Jingle Bells','썰매 방울 소리가 들리나요?'],
   ['Gifts of Love','가장 큰 선물은 함께 있는 시간이에요'],['Starry Night','별빛 아래, 메리 크리스마스'],['Cheers to You','올 한 해도 정말 수고 많았어요'],['See You Next Year','내년 크리스마스에 또 만나요']]; // 시각마다 다른 인사말
-function xmasStart(){const h=new Date().getHours();xm.t=T;xm.k=XMAS_PV?(xm.k+1)%XMSG.length:h%XMSG.length;xm.h=h;santa.next=T;
-  if(cur===INTRO)return;if(cur.fx||cur.text||cur.burst||cur.chars){order.unshift(SCENES[0]);nextScene(T)} // 글자·특별 장면 위에 겹치지 않게 트리만 있는 정면 장면으로
-  playChime(1,1)}
+// 크리스마스 당일 장면(12월 24일 영한님이 고름: 모두 모이는 장면): 정각에 산타가 트리 앞에 내려오고, 숲에서 인형들이 걸어와 트리를 둘러싸고,
+// 숲의 동물들이 지나가며, 종이 울리면 강 건너에서 불꽃이 오른다. 글자 판은 없다. 카메라는 돌지 않는다(어지럽지 않게)
+const XSC={g:0,gs:0,lp:0,yaw:0,pitch:.07,dist:3.3,ty:.5,chars:1,xmas:1,dur:46},XB=16; // XB: 종이 울리고 불꽃이 오르는 때(초)
+function xmasStart(){const h=new Date().getHours();xm.t=T;xm.k=XMAS_PV?(xm.k+1)%XMSG.length:h%XMSG.length;xm.h=h;xm.bell=0;
+  if(cur===INTRO)return;XSC.dist=lim(.4+.95/(W*.43/FOC),3.3,5.6);const P=W<H*.8;XSC.ty=P?.8:.5;XSC.pitch=P?0:.07; // 세로 화면은 무리가 화면 가운데보다 조금 아래에 오게(앞쪽 빈 눈밭을 줄인다) // 둘러선 인형(옆으로 약 0.9)이 화면 폭 안에 들게 물러난다: 가로 화면은 3.3, 좁은 세로 화면은 더 멀리
+  XSC.dur=XMAS_DUR;cur=XSC;sceneT0=T;aniNext=T+7;playChime(1,1)}
 const xmHint=()=>{const e=document.getElementById('hint'),cs=e&&getComputedStyle(e),r=cs&&cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>.05?e.getBoundingClientRect():null;return r&&r.height?6+(innerHeight-r.top)*H/innerHeight:Math.max(14,H*.045)}; // '화면을 누르면' 안내가 떠 있으면 그 위로
 function drawXmas(dt){
   xmasCheck();const t=T-xm.t;
@@ -3272,24 +3274,7 @@ function drawXmas(dt){
     // 1. 트리 꼭대기 별: 깜빡이지 않고 은은하게 커지는 빛
     if(starPos.vis){const r=Math.min(W,H)*(.10+.05*env);cx.globalCompositeOperation='lighter';cx.globalAlpha=.55*env*(1-K);
       const g=cx.createRadialGradient(starPos.x,starPos.y,0,starPos.x,starPos.y,r);g.addColorStop(0,'rgba(255,226,150,.9)');g.addColorStop(.35,'rgba(255,200,110,.35)');g.addColorStop(1,'rgba(255,190,90,0)');cx.fillStyle=g;cx.fillRect(starPos.x-r,starPos.y-r,r*2,r*2)}
-    // 2. 썰매에서 선물이 떨어진다
-    if(santa.on&&!santa.hide&&t<XMAS_DUR-4&&rnd()<dt*5)XG.push({x:santa.x,y:santa.y+6*santa.sc,vx:(rnd()-.5)*16*SC_,vy:6*SC_,r:(rnd()-.5)*.6,s:(10+rnd()*4)*SC_*santa.sc,l:9})
-    else if((!santa.on||santa.hide)&&t>2&&t<XMAS_DUR-4&&rnd()<dt*1.6)XG.push({x:W*(.08+.84*rnd()),y:-10,vx:(rnd()-.5)*12*SC_,vy:12*SC_,r:(rnd()-.5)*.6,s:(10+rnd()*4)*SC_,l:14}) // 하늘이 좁아 썰매가 못 나는 장면에서는 선물이 하늘 위에서 내려온다
-    // 3. 인사말
-    const ta=Math.min(1,(XMAS_DUR-3-t)/1.5);if(ta>0&&t>1.2){const[en,ko]=XMSG[xm.k],sub=XMAS_PV?'미리 보기 · 크리스마스 당일 매시 정각':`12월 25일 ${xm.h}시 정각`;
-      cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='middle';
-      let fs=Math.round(Math.min(W*.085,H*.07,60*SC_));const EN=q=>`600 ${q}px 'Diphylleia','IM Fell English SC',serif`,KO=q=>`600 ${Math.max(13,Math.round(q*.44))}px ${KFONT}`,SU=q=>`500 ${Math.max(12,Math.round(q*.32))}px ${KFONT}`;
-      const wid=q=>{cx.font=EN(q);const a=cx.measureText(en).width;cx.font=KO(q);return Math.max(a,cx.measureText(ko).width)};const LS=W>H*1.15,MX=LS?W*.79:W/2; // 가로 화면이면 트리·선물을 피해 오른쪽 하늘에
-      while(fs>18&&wid(fs)>(LS?W*.38:W*.86))fs--; // 가장 긴 문구도 화면 폭에 들어가게
-      const bh=fs*2.35,ty=LS?H*.3:starPos.vis&&starPos.y>H*.34?H*.08+fs*.55:H-bh-xmHint()+fs*.55; // 별이 아래쪽이면 하늘 위, 아니면 선물 상자 아래 화면 맨 아래
-      {const bw=wid(fs)+fs*1.2,bx=MX-bw/2,by=ty-fs*.75;cx.globalAlpha=ta*.62*(1-K);cx.fillStyle='rgba(10,12,32,.82)';cx.shadowColor='rgba(10,12,32,.9)';cx.shadowBlur=fs*.9;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.5):cx.rect(bx,by,bw,bh);cx.fill();cx.shadowBlur=0} // 어떤 배경에서도 읽히게 글자 뒤에 어두운 판
-      cx.font=EN(fs);
-      const w=cx.measureText(en).width,x0=MX-w/2,r=sm(Math.min(1,(t-1.2)/3.2)),ex=x0+w*r; // 3.2초에 걸쳐 왼쪽부터 별가루로 써진다
-      cx.save();cx.beginPath();cx.rect(0,ty-fs,ex+fs*.15,fs*2);cx.clip();cx.globalAlpha=ta*(1-K);cx.shadowColor='rgba(255,190,90,.5)';cx.shadowBlur=fs*.45;
-      const gr=cx.createLinearGradient(0,ty-fs*.5,0,ty+fs*.5);gr.addColorStop(0,'#fff3cf');gr.addColorStop(1,'#ffc76a');cx.fillStyle=gr;cx.fillText(en,MX,ty);cx.restore();cx.shadowBlur=0;
-      if(r<1)for(let q=0;q<3;q++)addStardust(ex,ty+(rnd()-.5)*fs*.8,(rnd()-.5)*18*SC_,(rnd()-.8)*16*SC_,1,1); // 쓰는 자리에서 별가루가 흩날린다
-      const kb=Math.min(1,Math.max(0,(t-4.4)/1.2))*ta;if(kb>0){cx.globalAlpha=kb*(1-K);cx.fillStyle='#fff6e2';cx.font=KO(fs);cx.fillText(ko,MX,ty+fs*.92);
-        cx.globalAlpha=kb*.9*(1-K);cx.fillStyle='#e9dcc0';cx.font=SU(fs);cx.fillText(sub,MX,ty+fs*1.45)}}
+    // 산타는 트리 앞에 내려오고(산타 방문), 글자 판은 없다(12월 23일 영한님이 고른 '모두 모이는 장면')
     // 4. 금빛 별 조각이 천천히 내려온다(깜빡이지 않는다)
     if(t<XMAS_DUR-5&&rnd()<dt*9)XS.push({x:W*rnd(),y:-10,v:(14+rnd()*16)*SC_,s:(2+rnd()*3)*SC_,p:rnd()*TAU,l:1})}
   if(XS.length){cx.globalCompositeOperation='lighter';for(let i=XS.length-1;i>=0;i--){const q=XS[i];q.y+=q.v*dt;q.x+=Math.sin(T*.8+q.p)*8*SC_*dt;if(T-xm.t>XMAS_DUR-3)q.l-=dt*.5;if(q.y>H||q.l<=0){XS.splice(i,1);continue}
@@ -3396,7 +3381,7 @@ function mkPix(c,n){
 CHARS.forEach(mkPix);
 let parade=0,chR=0,CHR=0; // CHR: 동화 인물이 보이는 정도(행진 장면에서만 1)
 function stepParade(dt){
-  stepSnowmen(dt);if(cur.play){stepPlay(dt);return}
+  stepSnowmen(dt);if(cur.play){stepPlay(dt);return}if(cur.xmas){stepGather(dt);return}
   for(const c of CHARS){c.off=0;c.hd=null;c.pose=null;c.still=false}
   parade+=dt*(RM?.04:.085);
   for(const c of CHARS){c.a=parade+c.n/CHARS.length*TAU;c.r=.74-.28*FX.gl;c.p*=Math.exp(-dt*2.4);stepChar(c)}
@@ -3467,10 +3452,10 @@ function drawSanta(dt){
     if(i%10<TM*10)sprW(glyphC(i%3?'·':'✦',stC[i]?'#fff4d2':'#ffd27a'),stX[i],stY[i],(5+6*l)*SC_*stS[i],a);
     else sprW(DOT[stC[i]?8:6],stX[i],stY[i],(4+6*l)*SC_*stS[i],a);
   }
-  if(!santa.on){if(T>=santa.next&&cur!==INTRO&&cur.fx!=='sv'&&cur.fx!=='gl'&&!(W3&&W3.on()&&!W3.has('sv'))&&skyRoom(band)===1&&(T-xm.t<XMAS_DUR||!calm&&!extraBusy('santa')))startSanta(T);return}
+  if(!santa.on){if(T>=santa.next&&cur!==INTRO&&cur.fx!=='sv'&&cur.fx!=='gl'&&!cur.xmas&&!(W3&&W3.on()&&!W3.has('sv'))&&skyRoom(band)===1&&!calm&&!extraBusy('santa'))startSanta(T);return}
   santa.t+=dt;
   const u=santa.t/santa.dur;
-  santa.hide=cur.fx==='sv'?santa.hide+dt*1.5:0; // 산타 방문이 시작되면 하늘의 산타는 곧 사라진다
+  santa.hide=cur.fx==='sv'||cur.xmas?santa.hide+dt*1.5:0; // 산타 방문이 시작되면 하늘의 산타는 곧 사라진다
   const[top,bot]=band,room=skyRoom(band); // 카메라가 움직여 하늘이 좁아지면 사라진다
   if(u>=1||santa.hide>=1||room===0){santa.on=0;santa.dir=-santa.dir;santa.next=T+(RM?24:11+rnd()*8);return}
   const sc=Math.max(.58,Math.min(1.12,Math.min(W,H)/760))*(1+(RM?0:.18*Math.sin(u*TAU*1.3+santa.ph))); // 다가왔다 멀어진다
@@ -3546,7 +3531,7 @@ const svAt=(c,col,row,p)=>[p[0]-p[3]/2+(col+1.5)/(c.px[0].length+2)*p[3],p[1]+(r
 let svCap=-1,svLine='';
 // 산타가 외치는 말: 장면마다 하나를 고른다(웃음, 루돌프에게 하는 말, 세계 어린이들에게 하는 말과 덕담)
 const SANTA=['Ho Ho Ho! Merry Christmas!','호호호! 메리 크리스마스!','루돌프, 조금만 더 힘내렴!','루돌프, 네 코 덕분에 길이 환하구나!','루돌프, 다음 집은 어디지?','전 세계 어린이들아, 착하게 지냈지? 호호호!','세상 모든 아이들아, 좋은 꿈 꾸렴!','올해도 행복한 일만 가득하길!','새해에는 소원 하나씩 꼭 이루렴!','감기 조심하고 따뜻하게 지내렴!','선물 받을 준비 됐니? 호호호!','사랑하는 사람에게 오늘 꼭 안부를 전하렴','눈 오는 밤, 모두 꿈나라에서 만나자!','모두 모두 메리 크리스마스!','Ho Ho Ho!'];
-let saLine=SANTA[0];
+let saLine=SANTA[0];const XSANTA=['메리 크리스마스! 다들 모였구나, 호호호!','올해도 착한 아이들이 많았단다, 호호호!','종이 울리면 강 건너 하늘을 보렴!','루돌프, 오늘은 모두의 날이란다!','다 함께 메리 크리스마스!'];
 const RUDY=['산타할아버지 작년 보다 좀 찌셨나봐..','오늘 되게 추워서 코가 더 빨개졌네.','아직 5893299475 집이나 남았네..','오늘은 야근이다!','빨리 끝내고 퇴근하자~','썰매가 왜 이렇게 무거워요..','배달 끝나면 당근 주시는 거죠?'];
 function svBubble(x,y,t,a,fs,font,col){ // 말풍선: 꼬리가 말하는 이의 머리를 가리킨다
   if(a<=0||x<0||x>W||y<0||y>H)return;cx.globalCompositeOperation='source-over';cx.globalAlpha=a;cx.font=`700 ${fs}px ${font}`;
@@ -3560,9 +3545,10 @@ const FIGS=[]; // 이번 장에 그릴 3D 인물 {id, O 자리, X 앞, Y 위, Z 
 // 3D 산타 일행의 자리·방향·관절. stepVisit이 장면 진행도로 정하고 3D(W3)와 대체 그림이 함께 읽는다
 const VIS={id:'sv',al:1,on:false,O:[0,0,0],X:[1,0,0],Y:[0,1,0],Z:[0,0,1],J:new Float32Array(7),sh:0};
 const SOOT_P=1/3,SOOTL=['호호호! 굴뚝이 좀 좁더구나.','에취! 굴뚝 검댕이 코에 묻었네, 호호호.','루돌프, 내 수염 좀 털어 주겠니?','굴뚝 청소부가 된 기분이구나, 호호호!','이 집 굴뚝은 검댕이 한가득이었단다.'];let svPick=-1; // 산타 방문 세 번에 한 번꼴로 굴뚝 검댕이 묻어 있다(3D)
+const visU=u=>{if(!cur.xmas)return u;const t=T-sceneT0,D=cur.dur;return t<14.4?t/24:t<D-6?.6:.6+(t-(D-6))/6*.4}; // 크리스마스: 내려앉아(약 9초) 끝나기 6초 전까지 머물다 떠난다
 function stepVisit(u){
-  if(svPick!==sceneT0&&cur.fx==='sv'){svPick=sceneT0;VIS.id=W3&&W3.on()&&W3.has('svs')&&rnd()<SOOT_P?'svs':'sv'}
-  const land=sm((u-.04)/.32),off=sm((u-.86)/.12);VIS.on=cur.fx==='sv'&&u>.04&&off<1&&TM<.5;if(!VIS.on)return;
+  if(svPick!==sceneT0&&(cur.fx==='sv'||cur.xmas)){svPick=sceneT0;VIS.id=!cur.xmas&&W3&&W3.on()&&W3.has('svs')&&rnd()<SOOT_P?'svs':'sv'}
+  const land=sm((u-.04)/.32),off=sm((u-.86)/.12);VIS.on=(cur.fx==='sv'||cur.xmas)&&u>.04&&off<1&&TM<.5;if(!VIS.on)return;
   const fly=land<1||off>0,side=(1-land)*2.1-off*2.5,up=(1-land)*1.35+off*1.7,vs=Math.sin(ay),vc=Math.cos(ay); // vs,vc: 시점을 돌려도 산타는 내려앉은 자리에 있게 자동 회전만 따른다. 오른쪽 하늘에서 비스듬히 내려앉고, 왼쪽 위로 날아간다
   const p=land<1?-.30*sm((1-land)*3):.42*sm(off*3),a=.30,k=.92; // p: 앞뒤 기울기, a: 보는 이 쪽으로 돌아선 정도, k: 크기
   const F_=[-vc*Math.cos(a)+vs*Math.sin(a),0,vs*Math.cos(a)+vc*Math.sin(a)],Sd=[-F_[2],0,F_[0]]; // 앞 방향, 옆 방향(F×위)
@@ -3585,9 +3571,10 @@ function drawVisit(u){ // u: 장면 진행도 0~1
   cx.globalCompositeOperation='lighter';
   if(nose&&px)spr(glowC('#ff4d5e'),nose[0],nose[1],px*.34*(.8+.2*Math.sin(T*5)),A*.6); // 빨간 코의 빛
   if(tail&&fly&&rnd()<.8)addStardust(tail[0],tail[1],(rnd()+.2)*30*SC_,(rnd()-.5)*14*SC_,rnd()<.5?1:0); // 썰매 뒤 별가루
-  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];saLine=VIS.id==='svs'?SOOTL[rnd()*SOOTL.length|0]:SANTA[rnd()*SANTA.length|0];showCap('산타: '+saLine);if(mouth){const by=mouth[1]-px*.35;burst(mouth[0],by,40,null,1);addRing(mouth[0],by,120*SC_,1)}playChime(1,1)}
-  if(mouth&&u>.4&&u<.64)svBubble(...mouth,saLine,Math.min(1,(u-.4)*20,(.64-u)*20)*A,Math.max(15,Math.min(40,px*.15)),/[가-힣]/.test(saLine)?"'IBM Plex Sans KR',sans-serif":"'Diphylleia',Georgia,serif",'#c8203a');
-  if(ears&&u>.6&&u<.85)svBubble(...ears,svLine,Math.min(1,(u-.6)*20,(.85-u)*20)*A,Math.max(14,Math.min(30,px*.10)),"'IBM Plex Sans KR',sans-serif",'#6a3a14'); // 루돌프의 투덜거림
+  if(u>.36&&svCap!==sceneT0){svCap=sceneT0;svLine=RUDY[rnd()*RUDY.length|0];saLine=cur.xmas?XSANTA[rnd()*XSANTA.length|0]:VIS.id==='svs'?SOOTL[rnd()*SOOTL.length|0]:SANTA[rnd()*SANTA.length|0];showCap('산타: '+saLine);if(mouth){const by=mouth[1]-px*.35;burst(mouth[0],by,40,null,1);addRing(mouth[0],by,120*SC_,1)}playChime(1,1)}
+  const xt=T-sceneT0,sb=cur.xmas?Math.min(1,(xt-9.6)*4,(14.5-xt)*4):Math.min(1,(u-.4)*20,(.64-u)*20),rb=cur.xmas?Math.min(1,(xt-cur.dur+5.6)*4,(cur.dur-2.4-xt)*4):Math.min(1,(u-.6)*20,(.85-u)*20); // 크리스마스에는 머무는 동안 말풍선이 계속 떠 있지 않게 시간으로 정한다
+  if(mouth&&sb>0)svBubble(...mouth,saLine,sb*A,Math.max(15,Math.min(40,px*.15)),/[가-힣]/.test(saLine)?"'IBM Plex Sans KR',sans-serif":"'Diphylleia',Georgia,serif",'#c8203a');
+  if(ears&&rb>0)svBubble(...ears,svLine,rb*A,Math.max(14,Math.min(30,px*.10)),"'IBM Plex Sans KR',sans-serif",'#6a3a14'); // 루돌프의 투덜거림
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
 // 시작 장면(초): 0~ 눈 덮인 숲 위 하늘을 올려다보고 별똥별 여러 개가 떨어지다 사라짐 · 2.2~6 그중 한 별만 끝까지 내려오고 카메라가 따라 내려가며 다가감
@@ -4410,7 +4397,7 @@ function frame(now){
   G+=(cur.g-G)*(1-Math.exp(-dt*.7));LP=cur.lp;palM=Math.min(1,palM+dt/6);mixM=Math.min(1,mixM+dt/3.5);
   const ramp=(v,to,sec)=>v+Math.sign(to-v)*Math.min(Math.abs(to-v),dt/sec);
   chR=ramp(chR,cur.chars?1:0,2.5);CHR=sm(chR);nlR=ramp(nlR,nightOn?1:0,3);NL=sm(nlR);tmR=ramp(tmR,tmT,4);TM=sm(tmR);AM=ramp(AM,amT,3.6);
-  for(const n of FXK){const on=cur.fx===n;let busy=false;for(const m of FXK)if(m!==n&&FXR[m]>.3)busy=true; // 앞 장면이 걷힌 뒤 다음 배경이 들어온다
+  for(const n of FXK){const on=cur.fx===n||n==='fw'&&cur.xmas&&u*cur.dur>XB&&u*cur.dur<cur.dur-5;let busy=false;for(const m of FXK)if(m!==n&&FXR[m]>.3)busy=true; // 앞 장면이 걷힌 뒤 다음 배경이 들어온다
     if(!on||!busy)FXR[n]=ramp(FXR[n],on?1:0,on?3.4:2.6);FX[n]=sm(FXR[n])}
   E=cur.burst?env(u,.15,.38,.6,.85):0;K=cur.text?env(u,.18,.34,.68,.84):0;
   starP*=Math.exp(-dt*3);for(const o of B)o.p*=Math.exp(-dt*2.5);
@@ -4426,7 +4413,7 @@ function frame(now){
   setCam(); // 박마다 카메라가 다가섰다 물러나던 효과는 뺐다
 
   const D3=!!W3&&W3.on(),D2=!D3&&FB.on(),fogA=Math.min(1,Math.max(TM,K*1.6,D3?0:E*1.6)); // D3: 3D 장면, D2: 대체 그림, fogA: 빛점 트리가 보이는 정도
-  FIGS.length=0;if(D3)W3.begin();stepVisit(u);stepParade(dt);
+  FIGS.length=0;if(D3)W3.begin();stepVisit(visU(u));stepParade(dt);
   if(W3)W3.step(dt);
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
   // 배경과 트리 사이에 2D로 그릴 것이 없으면 GPU 안에서 한 번에 합쳐 화면 복사를 한 번 줄인다
@@ -4495,7 +4482,7 @@ function frame(now){
   if(cur===INTRO)snowFall(dt);
   cx.globalCompositeOperation='source-over';
   for(const o of items)if(o.z<=cam.dist)drawItem(o);
-  if(cur.fx==='sv')drawVisit(u);
+  if(cur.fx==='sv'||cur.xmas)drawVisit(visU(u));
   if(POPS.length)drawPops(dt);
   drawTreeSnow(dt);
   drawPlayFX();drawMoonBun();drawAniSay();drawOuch();drawXmas(dt);
