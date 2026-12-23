@@ -3147,7 +3147,8 @@ function drawMoonBun(){
   const t=T-bunT;if(t>3.4||!moonScr())return;
   const out=sm(Math.min(1,t/.45)),back=sm(Math.max(0,(t-2.8)/.6)),k=out*(1-back),sz=Math.max(34*SC_,bunR*4.5)*(.3+.7*k);
   const shake=t>.45&&t<2.8?Math.sin(t*(30+bunLv*8))*(1.5+bunLv*1.6)*SC_:0;
-  const x=bunX+bunR*1.3*k+shake,y=bunY+bunR*(2.6*k)-Math.abs(Math.sin(t*9))*sz*.12*(t>.45&&t<2.8?1:0); // 달에서 뛰어나와 바로 아래에서 발을 구른다
+  const sf=Math.max(34*SC_,bunR*4.5),tx=lim(bunX+bunR*1.3,sf*.75,W-sf*.75),ty_=lim(bunY+bunR*2.6,sf*1.1,H-sf*.7); // 달이 화면 끝에 걸려도 토끼는 화면 안쪽으로 뛰어나온다
+  const x=bunX+(tx-bunX)*k+shake,y=bunY+(ty_-bunY)*k-Math.abs(Math.sin(t*9))*sz*.12*(t>.45&&t<2.8?1:0); // 달에서 뛰어나와 바로 아래에서 발을 구른다
   cx.globalCompositeOperation='source-over';cx.globalAlpha=Math.min(1,k*1.4);
   cx.save();cx.translate(x,y);
   const sw=t>.45&&t<2.8?-.6+.9*Math.abs(Math.sin(t*(6+bunLv*2))):-.3; // 절굿공이를 휘두른다
