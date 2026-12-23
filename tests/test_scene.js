@@ -13,22 +13,27 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     assert.equal(await p.evaluate(()=>!!W3&&W3.on()),!!gl,'3D 켜짐 상태');
     assert.equal(await p.evaluate(async()=>{const im=new Image();im.src='data:image/webp;base64,'+$('fbTree').textContent;await im.decode();const x=document.createElement('canvas').getContext('2d');x.drawImage(im,0,0);return x.getImageData(2,2,1,1).data[3]}),0,'대체 트리 그림에 배경이 섞임');
     await p.evaluate(()=>__run(6,1000)); // 시작 장면
-    for(let i=0;i<11;i++){await p.evaluate(i=>{cur=SCENES[i];sceneT0=T;palA=palB;palB=i%6;palM=.5;for(let k=0;k<3;k++){sceneT0-=6;__run(1,50)}},i);assert(await lum()>4,`gl=${gl} 장면 ${i}이 비어 있음`)}
+    for(let i=0;i<await p.evaluate(()=>SCENES.length);i++){await p.evaluate(i=>{cur=SCENES[i];sceneT0=T;palA=palB;palB=i%6;palM=.5;for(let k=0;k<3;k++){sceneT0-=6;__run(1,50)}},i);assert(await lum()>4,`gl=${gl} 장면 ${i}이 비어 있음`)}
     // 인물 화면: 행진 인물 아홉과 산타 썰매가 3D 모델(대체 그림에서는 찍어 둔 그림)로 그리기 목록에 오른다
     const fig=await p.evaluate(()=>{cur=SCENES[6];chR=1;sceneT0=T-5;for(let i=0;i<4;i++){chR=1;__run(1,50)}
-      const n=FIGS.filter(f=>f!==SKY).length,vis=CHARS.filter(c=>c.vis).length;cur=SCENES[10];chR=0;sceneT0=T-12;__run(2,50);return{n,vis,sv:FIGS.some(f=>f.id==='sv'),on:VIS.on,char0:CHARS[0].al,wave:VIS.J[1]}});
+      const n=FIGS.filter(f=>f!==SKY).length,vis=CHARS.filter(c=>c.vis).length;cur=SCENES.find(s=>s.fx==='sv');chR=0;sceneT0=T-12;__run(2,50);return{n,vis,sv:FIGS.some(f=>f.id==='sv'),on:VIS.on,char0:CHARS[0].al,wave:VIS.J[1]}});
     assert.equal(fig.vis,9,'행진 인물 수');assert.equal(fig.n,gl?9:0,'3D 인물 수');assert(fig.on&&fig.sv&&fig.wave<.4&&fig.char0<.02,'산타 방문 '+JSON.stringify(fig));
     // 하늘 썰매: 양쪽 방향 모두 같은 3D 모델이 정한 화면 자리에 놓이고, 산타 방문이 시작되면 사라져 산타가 둘이 되지 않는다
     const sky=await p.evaluate(()=>{const R=[];for(const dir of[1,-1]){cur=SCENES[0];TM=K=0;sceneT0=T;startSanta(T);santa.dir=dir;santa.t=santa.dur*.4;__run(1,50);const q=pt2(skyAt(10,18,0)),n=pt2(skyAt(...VNOSE));R.push(FIGS.includes(SKY),Math.hypot(q[0]-santa.x,q[1]-santa.y)<2,(n[0]-q[0])*dir>0)}
-      cur=SCENES[10];sceneT0=T;__run(20,50);R.push(santa.on);return R});
+      cur=SCENES.find(s=>s.fx==='sv');sceneT0=T;__run(20,50);R.push(santa.on);return R});
     assert.deepEqual(sky,[!!gl,true,true,!!gl,true,true,0],'하늘 썰매');
     // 하늘 썰매는 산과 숲 위 밤하늘에서만 날고, 하늘이 안 보이는 장면(내려다보기)에서는 시작하지 않고 날던 것도 사라진다(대체 그림에는 내려다보는 장면이 없다)
-    const air=await p.evaluate(()=>{let bad=0,n=0;TM=K=0;for(const i of[1,5,8]){cur=SCENES[i];sceneT0=T;for(let k=0;k<60;k++)__run(1,100);if(!santa.on)startSanta(T);for(let k=0;k<60&&santa.on;k++){sceneT0=T-6;__run(1,300);if(!santa.on)break;const[a,b,l]=skyBand();n++;if(skyRoom()>0&&(santa.y<a-1||santa.y+20*santa.sc>l))bad++}}
+    const air=await p.evaluate(()=>{let bad=0,n=0;TM=K=0;for(const i of[1,5,SCENES.findIndex(s=>s.fx==='au')]){cur=SCENES[i];sceneT0=T;for(let k=0;k<60;k++)__run(1,100);if(!santa.on)startSanta(T);for(let k=0;k<60&&santa.on;k++){sceneT0=T-6;__run(1,300);if(!santa.on)break;const[a,b,l]=skyBand();n++;if(skyRoom()>0&&(santa.y<a-1||santa.y+20*santa.sc>l))bad++}}
       cur=SCENES[2];sceneT0=T;for(let k=0;k<60;k++)__run(1,100);const room=skyRoom();santa.next=T;__run(5,50);return{bad,n,room,on:santa.on}});
     assert(air.n>60&&air.bad===0&&(!gl||air.room===0&&air.on===0),'썰매가 밤하늘을 벗어남 '+JSON.stringify(air));
-    // 장면 순서: 인물은 첫 바퀴에 나오지 않고, 기본 설정에서는 문자 그림이 섞이지 않는다
-    const seq=await p.evaluate(()=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<(W3&&W3.on()?21:19);i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a});
-    assert(!seq.slice(0,gl?10:9).some(q=>q[0])&&seq.slice(gl?10:9).filter(q=>q[0]).length===1,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');
+    // 눈 놀이: 인형 넷이 3D 모델로 그리기 목록에 오르고 눈사람이 생긴다(인물 모델 코드가 주석에 묻혔던 버그를 잡는다)
+    const play=await p.evaluate(()=>{const n0=SNOWMEN.length;cur=SCENES.find(s=>s.play);chR=1;sceneT0=T;for(let i=0;i<40;i++){chR=1;__run(10,50)}
+      return{n:FIGS.filter(f=>f!==SKY).length,on:CHARS.filter(c=>!c.off).length,sm:SNOWMEN.length-n0,g:SNOWMEN[SNOWMEN.length-1].g>0}});
+    assert.deepEqual(play,{n:gl?4:0,on:4,sm:1,g:true},'눈 놀이 '+JSON.stringify(play));
+    // 장면 순서: 인물 장면(행진·눈 놀이)은 첫 바퀴에 나오지 않고 둘째 바퀴에 둘 다 나오며, 기본 설정에서는 문자 그림이 섞이지 않는다
+    const NS=await p.evaluate(()=>SCENES.filter(s=>!s.burst||W3&&W3.on()).length),NC=await p.evaluate(()=>SCENES.filter(s=>s.chars).length);
+    const seq=await p.evaluate(n=>{order=[];round=0;lookMode='same';const a=[];for(let i=0;i<n;i++){nextScene(T);a.push([!!cur.chars,tmT+amT])}return a},NS*2-NC);
+    assert(!seq.slice(0,NS-NC).some(q=>q[0])&&seq.slice(NS-NC).filter(q=>q[0]).length===NC,'인물 등장 순서');assert(seq.every(q=>q[1]===0),'문자 그림이 섞임');
     await p.evaluate(()=>{$('lookChips').children[1].click();nextScene(T);if(tmT+amT!==1)throw new Error('문자 그림 섞기가 동작하지 않음');$('lookChips').children[0].click()});
     await p.evaluate(()=>{for(const o of B)if(o.vis)onTap(o.sx,o.sy);onTap(starPos.x,starPos.y);onTap(5,5);__run(2,50);tmT=1;tmR=1;__run(1,50);tmT=tmR=0;for(const q of['0','1','3','4','2']){setQMode(q);__run(1,50)}setQMode('auto');probeGPU();setQMode('2');__run(1,50)});
     if(gl){
