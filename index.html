@@ -3126,6 +3126,7 @@ let moonK=1,moonOff=-99; // 달토끼가 화나서 불을 끄면 moonOff까지 �
 function updMoon(){ // 동쪽 지평선(왼쪽)에서 떠 남쪽 하늘(높이 약 13도)을 지나 서쪽(오른쪽)으로 진다. 12시간에 한 번 건너고, 산 아래로 지면 다시 동쪽에서 뜬다
   const p=(.379+T*MOON_DPH/180/3600)%1,az=-PI/2+p*PI,el=.25*Math.sin(p*PI)-.03,c=Math.cos(el);
   MOOND[0]=c*Math.sin(az);MOOND[1]=Math.sin(el);MOOND[2]=-c*Math.cos(az);
+  // 달토끼가 불을 끄면 하늘의 달 원반·빛무리는 moonK의 세제곱으로 거의 꺼진다. 트리·인물을 비추는 달빛은 그대로 둔다(줄이면 트리가 누렇게 보인다)
   moonK+=((T<moonOff?.12:1)-moonK)*Math.min(1,dt_m()*(T<moonOff?2.5:.6)); // 탁 꺼지고, 다시 켤 때는 천천히
   if(T>=moonOff&&moonOff>0&&moonK>.98){moonOff=-99;bunLv=0}
   for(let i=0;i<3;i++)MOONV[i]=MOOND[i]*moonK}
@@ -3692,7 +3693,7 @@ if(d.y>0.){col=dome(d);
  col+=stars(d);
  float ma=acos(clamp(dot(d,L),-1.,1.));vec2 mp=vec2(dot(d,normalize(cross(vec3(0,1,0),L))),d.y-L.y)/.021;float mr=length(mp);
  vec3 mc=vec3(1.3,1.22,1.08)*(.72+.45*texture(uN,mp*.10+.3).r)*(1.-.25*mr*mr);
- col=mix(col,mc*(.1+.9*mk),smoothstep(1.05,.95,mr));col+=(vec3(.16,.19,.30)*exp(-ma*11.)*.5+vec3(.9,.85,.75)*exp(-ma*70.)*.35)*mk;
+ float mk3=mk*mk*mk;col=mix(col,mc*(.06+.94*mk3),smoothstep(1.05,.95,mr));col+=(vec3(.16,.19,.30)*exp(-ma*11.)*.5+vec3(.9,.85,.75)*exp(-ma*70.)*.35)*mk3;
  if(uAu>.01)col+=aur(d)*uAu*.42;
  float cl=texture(uN,vec2(az*3.+uT*.0009,d.y*2.4)).r*.6+texture(uN,vec2(az*7.-uT*.0006,d.y*6.)).g*.4;col=mix(col,hz*1.05+vec3(.012,.013,.022),smoothstep(.50,.78,cl)*.42*smoothstep(.30,.05,d.y));
  // 설산 두 겹: 능선 높이와 비탈의 밝고 어두운 면
@@ -4245,7 +4246,7 @@ HD+`in vec2 v;uniform sampler2D uI;uniform vec2 uS;uniform float uTh;out vec4 o;
     for(let i=0;i<lv;i++){w=Math.max(2,w>>1);h=Math.max(2,h>>1);const t=tex(w,h,1);o.bl.push({t,f:fb(t),w,h})}return o}
   function free(o){if(!o)return;g.deleteTexture(o.t);g.deleteFramebuffer(o.f);if(o.m)g.deleteFramebuffer(o.m);o.del.forEach(r=>g.deleteRenderbuffer(r));o.bl.forEach(b=>{g.deleteTexture(b.t);g.deleteFramebuffer(b.f)})}
   let CM=null; // 지금 쓰는 카메라 값
-  function use(k){const p=P[k];g.useProgram(p.p);const u=p.u;if(u.uC&&CM){g.uniform3fv(u.uC,CM.C);u.uR&&g.uniform3fv(u.uR,CM.R);u.uU&&g.uniform3fv(u.uU,CM.U);u.uF&&g.uniform3fv(u.uF,CM.F);u.uP&&g.uniform2fv(u.uP,CM.P)}u.uT&&g.uniform1f(u.uT,T%3600);u.uE&&g.uniform1f(u.uE,E);u.uB&&g.uniform1f(u.uB,TB);u.uWm&&g.uniform3fv(u.uWm,warm);u.uMoon&&g.uniform3fv(u.uMoon,MOONV);return u}
+  function use(k){const p=P[k];g.useProgram(p.p);const u=p.u;if(u.uC&&CM){g.uniform3fv(u.uC,CM.C);u.uR&&g.uniform3fv(u.uR,CM.R);u.uU&&g.uniform3fv(u.uU,CM.U);u.uF&&g.uniform3fv(u.uF,CM.F);u.uP&&g.uniform2fv(u.uP,CM.P)}u.uT&&g.uniform1f(u.uT,T%3600);u.uE&&g.uniform1f(u.uE,E);u.uB&&g.uniform1f(u.uB,TB);u.uWm&&g.uniform3fv(u.uWm,warm);u.uMoon&&g.uniform3fv(u.uMoon,k==='sky'?MOONV:MOOND);return u}
   const warm=[.2,.12,.05];
   // 잎 색: [어두운 쪽, 밝은 쪽] 초록·얼음·장미·보라·황금
   const FC=[[[.007,.040,.017],[.070,.215,.066]],[[.012,.045,.075],[.16,.30,.40]],[[.060,.016,.028],[.42,.17,.23]],[[.026,.016,.070],[.23,.15,.42]],[[.105,.066,.020],[.66,.48,.19]]].map(p=>p.map(q=>new Float32Array(q)));
