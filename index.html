@@ -160,6 +160,12 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="60">1시간</button>
     <button data-v="120">2시간</button>
   </div>
+  <h3>음악 테마 <span class="stat" id="themeStat"></span></h3>
+  <div class="chips" id="themeChips">
+    <button data-v="all">전체</button>
+    <button data-v="calm" class="on">잔잔한</button>
+    <button data-v="merry">경쾌한</button>
+  </div>
   <h3>재생목록 <span class="stat" id="songStat"></span><button class="edit" id="editList" aria-pressed="false">편집</button></h3>
   <div class="songs" id="songList"></div>
   <div class="tools chips" id="listTools" hidden>
@@ -394,6 +400,12 @@ body.night .intro{filter:brightness(.55) sepia(.5)}
     <button data-v="30">30분</button>
     <button data-v="60">1시간</button>
     <button data-v="120">2시간</button>
+  </div>
+  <h3>음악 테마 <span class="stat" id="themeStat"></span></h3>
+  <div class="chips" id="themeChips">
+    <button data-v="all">전체</button>
+    <button data-v="calm" class="on">잔잔한</button>
+    <button data-v="merry">경쾌한</button>
   </div>
   <h3>재생목록 <span class="stat" id="songStat"></span><button class="edit" id="editList" aria-pressed="false">편집</button></h3>
   <div class="songs" id="songList"></div>
@@ -1672,8 +1684,33 @@ SONGS.push(
   mel:'G5:1 G5:1 A5:0.75 B5:0.25 A5:0.4427 G5:0.0547 R:0.0026 F#5:0.4427 E5:0.0547 R:0.0026 D5:2 G4:1 G4:1.5 F#4:0.25 G4:0.25 A4:0.125 G4:0.125 F#4:0.25 G4:0.125 F#4:0.125 E4:0.1354 E4:0.112 R:0.0026 D4:2 D5:1 D5:1 E5:0.75 F5:0.25 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 F#5:0.5 G5:0.125 F#5:0.375 A5:0.125 G5:0.375 F#5:0.125 E5:0.375 D5:0.125 C5:0.2604 C5:0.112 R:0.0026 A5:0.75 C5:0.25 B4:0.125 G4:0.375 F#4:0.3854 F#4:0.112 R:0.0026 G4:2 B4:1 B4:1 C#5:0.75 D5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:2.25 G5:1 G5:1.5 F#5:0.25 G5:0.25 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.5 C#5:1.5 E5:0.5 A5:0.25 G5:0.25 F#5:0.25 E5:0.25 D5:0.5 A4:1.125 B4:0.125 C5:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 E4:0.4427 D5:0.0547 R:0.0026 C#5:1.125 D5:0.125 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:0.25 G5:0.5 B4:1 C#5:0.4427 C#5:0.0547 R:0.0026 D5:0.625 E5:0.125 D5:0.125 C#5:0.0104 C#5:0.112 R:0.0026 D5:2 A4:1 A4:1.25 A4:0.125 B4:0.125 C5:0.125 D5:0.125 E5:0.1927 E5:0.0547 R:0.0026 D5:0.4427 C5:0.0547 R:0.0026 B4:0.3854 A4:0.112 R:0.0026 G4:1.5 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:1.5 A5:0.125 B5:0.125 A5:0.125 G5:0.125 A5:0.75 F#5:0.1354 E5:0.112 R:0.0026 D#5:1.5 B4:0.5 G5:0.75 F#5:0.1354 F#5:0.112 R:0.0026 E5:1.25 B4:0.25 C5:0.125 B4:0.125 A4:0.125 B4:0.125 G5:0.125 E5:0.375 F#5:0.125 D#5:0.2604 D#5:0.112 R:0.0026 E5:1.25 G4:0.25 F#4:0.25 E4:0.25 F#4:0.75 E5:0.1927 E5:0.0547 R:0.0026 D#5:0.5 A5:0.5 G5:0.5 F#5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:2 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 B4:0.25 C5:0.25 D5:0.125 C5:0.125 B4:0.25 C5:0.125 B4:0.125 A4:0.1354 A4:0.112 R:0.0026 G4:1.5 A4:0.25 B4:0.25 C5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 E4:0.25 A4:0.25 C5:1.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 F#4:0.25 A4:0.25 C5:0.25 E5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 G4:0.25 D4:0.25 G4:0.25 B4:0.25 G4:0.25 C5:0.25 D5:0.25 E5:0.25 F5:0.25 E5:0.25 D5:0.25 E5:0.25 C5:0.25 G4:0.25 C5:0.25 E5:0.25 C5:0.25 F#5:0.25 G5:0.25 A5:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 C5:0.25 D5:0.25 G4:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 G4:1.25 D4:0.25 G4:0.25 F#4:0.1354 F#4:0.112 R:0.0026 G4:1',
   low:'R:1 B3:2 R:1 A3:2 R:1 G3:2 R:1 F#3:2 R:1 D3:2 R:1 E3:1.5 D3:0.5 R:0.5 C3:0.5 D3:2 G3:0.5 A3:0.5 B3:2 R:1 B3:2 A3:1 F#3:0.5 E3:0.5 F#3:0.5 B3:0.5 G4:1 E4:1.5 G3:0.5 C#4:0.5 D4:0.5 E4:2 R:1 A3:2 R:1 B3:1 E4:1 F#4:1 E4:0.75 F#4:0.25 G4:2 F#4:2 R:0.5 E4:0.5 F#4:2 R:0.5 C4:0.5 D4:2 R:0.5 E4:0.5 G4:1 A3:1 D#4:0.5 E4:0.5 F#4:2 R:0.5 A3:0.5 G3:0.5 F#3:0.5 D3:1 R:0.5 A3:0.5 G3:0.5 F#3:0.5 B3:1 F#4:1.5 A3:0.5 B3:1 E3:1 E3:0.5 B3:0.5 E3:0.5 D3:0.5 R:1 E3:2 R:0.5 F#3:0.4427 E3:0.0547 R:0.0026 D3:0.5 E3:0.25 F#3:0.25 G3:0.25 F#3:0.25 G3:1 E3:0.5 A3:0.5 G3:0.5 F#3:0.5 E3:0.5 F#4:1 D3:0.5 C3:0.5 B3:0.5 A3:0.5 G4:0.5 D3:0.5 G3:0.5 F3:0.5 E3:0.5 D3:0.5 R:0.5 G3:0.5 C4:0.5 B3:0.5 A3:0.5 G3:0.5 R:0.5 D3:0.5 G3:0.5 B3:0.5 D4:0.5 D3:0.5 R:0.25 C4:0.25 B3:0.25 A3:0.25 B3:2|R:2 D4:1 R:2 D4:1 R:2 C#4:1 R:2 A3:1 R:2 G3:1 R:2 A3:1 R:0.5 C4:1 B3:0.25 A3:0.25 G3:0.25 F#3:0.25 E3:0.25 F#3:0.25 R:1.5 D3:0.5 E3:0.75 F#3:0.25 R:2 E4:1 R:1 D5:2 B4:1 R:0.5 E3:0.5 F#3:0.5 D4:0.5 R:1.5 B3:0.5 A3:0.5 G3:0.5 R:2 D4:1 R:7.5 A3:0.5 D4:1 R:2 C4:1 R:1.5 A3:0.5 B3:1 R:1.5 B3:0.5 F#4:0.5 E4:0.5 R:1.5 A3:0.5 G3:0.5 F#3:0.5 R:2 G3:1 R:2 G3:0.5 B3:0.5 R:0.5 C3:0.5 B3:0.5 C5:0.5 B4:0.5 D#3:0.5 R:0.5 B3:0.5 G4:2 R:2 A3:1.5 R:4 E4:0.75 B4:0.25 A4:0.25 G4:0.25 R:0.5 A3:0.5 R:0.5 F#4:1.5 R:1.5 D4:0.75 G4:1.75 R:0.5 G4:0.75 C5:0.75 R:4.5 D3:0.5 G3:1|R:11.5 C3:0.5 R:18 E5:1 R:37.5 A4:1.5 R:26|R:30.5 B3:0.5 R:65',
   ch:'G3+D4+B4:3 F#3+D4+A4:3 E3+C#4+G4:3 D3+A3+F#4:3 B3+G4+D5:3 C3+A3+E4:3 E3+C4+D4:3 G3+E4+B4:3 G3+E4+B4:3 G3+D4+A4:3 E3+B3+G4:3 A3+E4+C#5:3 F#3+D4+A4:3 G3+E4+B4:3 A3+F#4+G4:3 D3+G3+F#4:3 D4+A4+F#5:3 B3+G4+D5:3 C4+A4+E5:3 B3+F#4+D#5:3 E3+D4+G4:3 C3+B3+E4:3 A3+F#4+B4:3 E3+B3+G4:3 C3+A3+E4:3 B3+F#4+G4:3 A3+E4+C5:3 D3+C4+F#4:3 G3+D4+B4:3 C3+G3+E4:3 F#3+B3+D4:3 G3+D4+B4:3'});
+// 경쾌한 테마(merry). 선율·화음 출처는 README 수록곡 표. bell:1이면 박마다 썰매 방울을 울리고, 짝수 번째 반복은 한 옥타브 위 음을 겹친다
+SONGS.push(
+ {title:'Jingle Bells · 징글벨',beat:0.36,reps:2,tr:0,arp:1,merry:1,bell:1,
+  mel:'C5:1 A5:1 G5:1 F5:1 C5:3 C5:0.5 C5:0.5 C5:1 A5:1 G5:1 F5:1 D5:4 D5:1 A#5:1 A5:1 G5:1 E5:3 R:0.5 E5:0.5 C6:1 C6:1 A#5:1 G5:1 A5:3 R:0.5 C5:0.5 C5:1 A5:1 G5:1 F5:1 C5:3 R:0.5 C5:0.5 C5:1 A5:1 G5:1 F5:1 D5:3 R:0.5 D5:0.5 D5:1 A#5:1 A5:1 G5:1 C6:1 C6:1 C6:1 C6:1 D6:1 C6:1 A#5:1 G5:1 F5:2 C6:2 A5:1 A5:1 A5:2 A5:1 A5:1 A5:2 A5:1 C6:1 F5:1.5 G5:0.5 A5:4 A#5:1 A#5:1 A#5:1.5 A#5:0.5 A#5:1 A5:1 A5:1 A5:0.5 A5:0.5 A5:1 G5:1 G5:1 A5:1 G5:2 C6:2 A5:1 A5:1 A5:2 A5:1 A5:1 A5:2 A5:1 C6:1 F5:1.5 G5:0.5 A5:4 A#5:1 A#5:1 A#5:1.5 A#5:0.5 A#5:1 A5:1 A5:1 A5:0.5 A5:0.5 C6:1 C6:1 A#5:1 G5:1 F5:2 R:2',
+  ch:'F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 G3m:2 G3m:2 C37:2 C37:2 C37:2 C37:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 G3m:2 G3m:2 F3M:2 F3M:2 C37:2 C37:2 F3M:2 C37:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 F3M:2 F3M:2 G37:2 G37:2 C37:2 C37:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 F3M:2 F3M:2 C37:2 C37:2 F3M:2 F3M:2'},
+ {title:'Deck the Halls · 아름답게 장식하세',beat:0.37,reps:3,tr:0,arp:1,merry:1,bell:1,
+  mel:'G5:1.5 F5:0.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:0.5 E5:0.5 F5:0.5 D5:0.5 E5:1.5 D5:0.5 C5:1 B4:1 C5:2 D5:1.5 E5:0.5 F5:1 D5:1 E5:1.5 F5:0.5 G5:1 D5:1 E5:0.5 F5:0.5 G5:1 A5:0.5 B5:0.5 C6:1 B5:1 A5:1 G5:2 G5:1.5 F5:0.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:0.5 A5:0.5 A5:0.5 A5:0.5 G5:1.5 F5:0.5 E5:1 D5:1 C5:2',
+  ch:'C3M:2 C3M:2 C3M:2 C3M:2 G3M:2 C3M:2 G3M:2 C3M:2 G3M:2 G3M:2 C3M:2 G3M:2 C3M:2 A3m:2 D37:2 G3M:2 C3M:2 C3M:2 C3M:2 C3M:2 F3M:2 C3M:2 G3M:2 C3M:2'},
+ {title:'We Wish You a Merry Christmas · 위 위시 유 어 메리 크리스마스',beat:0.36,reps:3,tr:0,arp:1,merry:1,bell:1,
+  mel:'C5:1 F5:1 F5:0.5 G5:0.5 F5:0.5 E5:0.5 D5:1 A#4:1 D5:1 G5:1 G5:0.5 A5:0.5 G5:0.5 F5:0.5 E5:1 C5:1 C5:1 A5:1 A5:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 D5:1 C5:0.5 C5:0.5 D5:1 G5:1 E5:1 F5:2 C5:1 F5:1 F5:1 F5:1 E5:2 E5:1 F5:1 E5:1 D5:1 C5:2 G5:1 A5:1 G5:0.5 G5:0.5 F5:1 C6:1 C5:1 C5:0.5 C5:0.5 D5:1 G5:1 E5:1 F5:2',
+  ch:'R:1 F3M:3 A#3M:3 G3M:3 C3M:3 A37:3 D3m:3 A#3M:2 C3M:1 F3M:3 F3M:3 C3M:3 G3M:3 C37:3 F3M:3 C3M:3 A#3M:2 C3M:1 F3M:2'},
+ {title:'The Twelve Days of Christmas · 크리스마스의 열두 날',beat:0.36,reps:1,tr:0,arp:1,merry:1,bell:1,
+  mel:'C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:2 D6:1 B5:1 C6:3 R:1 C6:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 A#5:1 D5:1 F5:1 G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:2 D6:1 B5:1 C6:3 R:1 C6:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 A#5:1 D5:1 F5:1 G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:2 D6:1 B5:1 C6:3 R:1 C6:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 A#5:1 D5:1 F5:1 G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1',
+  ch:'R:1 F3M:1 F3M:2 F3M:1 C37:1 C37:1 F3M:1 F3M:1 F3M:1 A#3M:1 F3M:1 C37:1 F3M:1 F3M:2 F3M:1 F3M:1 F3M:2 F3M:1 C37:1 C37:1 F3M:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 G3m:1 F3M:1 A#3M:1 F3M:1 C37:1 F3M:1 F3M:2 F3M:1 F3M:1 F3M:2 F3M:1 C37:1 C37:1 F3M:1 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 F3M:1 A#3M:1 A#3M:2 C3M:2 C3M:2 F3M:1 A#3M:1 F3M:1 C37:1 F3M:2 F3M:2 F3M:2 F3M:2 C37:2 F3M:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 F3M:1 A#3M:1 A#3M:2 C3M:2 C3M:2 F3M:1 A#3M:1 F3M:1 C37:1 F3M:2 F3M:2 F3M:2 F3M:2 C37:2 F3M:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 F3M:1 A#3M:1 A#3M:2 C3M:2 C3M:2 F3M:1 A#3M:1 F3M:1 C37:1 F3M:2 F3M:1'},
+ {title:'Jolly Old Saint Nicholas · 유쾌한 산타 할아버지',beat:0.3,reps:3,tr:0,arp:1,merry:1,bell:1,
+  mel:'B5:1 B5:1 B5:1 B5:1 A5:1 A5:1 A5:2 G5:1 G5:1 G5:1 G5:1 B5:4 E5:1 E5:1 E5:1 E5:1 D5:1 D5:1 G5:2 F#5:1 G5:1 A5:1 B5:1 A5:4 B5:1 B5:1 B5:1 B5:1 A5:1 A5:1 A5:2 G5:1 G5:1 G5:1 G5:1 B5:4 E5:1 E5:1 E5:1 E5:1 D5:1 D5:1 G5:2 A5:1 G5:1 A5:1 B5:1 G5:4',
+  ch:'G3M:4 D3M:4 E3m:4 B3m:4 C3M:4 G3M:4 A37:4 D3M:4 G3M:4 D3M:4 E3m:4 B3m:4 C3M:4 G3M:4 D37:4 G3M:4'},
+ {title:'Here We Come A-Wassailing · 집집마다 캐럴을',beat:0.36,reps:2,tr:0,arp:1,merry:1,bell:1,
+  mel:'R:0.6667 C5:0.6666 C5:1.3334 D5:0.6666 E5:1.3334 D5:0.6666 C5:1.3334 D5:0.6666 E5:1.3334 D5:0.6666 C5:1.3334 G5:0.6666 G5:1.3334 G5:0.6666 G5:4 A5:1.3334 A5:0.6666 G5:1.3334 E5:0.6666 G5:2 F5:1.3334 E5:0.6666 D5:1.3334 C5:0.6666 D5:1.3334 E5:0.6666 F5:2.6667 E5:1 F5:1 G5:2 C6:1 A5:1 G5:2 E5:1 F5:1 G5:1 G5:1 C6:1 A5:1 G5:2 E5:1 F5:1 G5:2 A5:1 E5:1 F5:1 D5:1 C5:1 B4:1 C5:1.5 D5:0.5 E5:1 C5:1 F5:2 E5:1 F5:1 G5:2 A5:1 E5:1 F5:1 D5:1 C5:1 B4:1 C5:2.6667',
+  ch:'C3M:1.3333 C3M:2 C3M:2 C3M:2 C3M:2 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 C3M:2 G37:2 G37:2 D3m:2 D3m:2 G37:2 G37:2 G37:0.6667 C3M:2 F3M:2 C3M:2 G37:2 C3M:2 F3M:2 C3M:2 G37:2 C3M:2 A37:2 D3m:2 G37:2 C3M:2 C3M:2 D3m:2 G37:2 C3M:2 A37:2 D3m:2 G37:2 C3M:2 C3M:0.6667'},
+ {title:'Good King Wenceslas · 착한 왕 웬세슬라스',beat:0.33,reps:2,tr:0,arp:0,merry:1,bell:1,
+  mel:'E5:1 E5:1 E5:1 F#5:1 E5:1 E5:1 B4:2 C#5:1 B4:1 C#5:1 D#5:1 E5:2 E5:2 E5:1 E5:1 E5:1 F#5:1 E5:1 E5:1 B4:2 C#5:1 B4:1 C#5:1 D#5:1 E5:2 E5:2 B5:1 A5:1 G#5:1 F#5:1 G#5:1 F#5:1 E5:2 C#5:1 B4:1 C#5:1 D#5:1 E5:2 E5:2 B4:1 B4:1 C#5:1 D#5:1 E5:1 E5:1 F#5:2 B5:1 A5:1 G#5:1 F#5:1 E5:2 A5:2 E5:4',
+  low:'G#4:1 E4:1 G#4:1 D#4:1 G#4:1 A3:1 D#4:2 E4:1 G#3:1 E4:1 F#4:1 G#4:2 G#4:2 G#4:1 E4:1 G#4:1 D#4:1 G#4:1 A3:1 D#4:2 E4:1 G#3:1 E4:1 F#4:1 G#4:2 G#4:2 B4:1 A3:1 B4:1 B3:1 B4:1 B3:1 G#4:2 E4:1 G#3:1 E4:1 F#4:1 G#4:2 G#4:2 E4:1 G#3:1 E4:1 F#4:1 E4:1 C#4:1 D#4:2 E4:1 A3:1 B4:1 B3:1 G#4:2 A4:2 G#4:4|B4:1 G#4:1 C#5:1 F#4:1 B4:1 A4:1 F#4:2 A4:1 E4:1 A4:1 A4:1 B4:2 B4:2 B4:1 G#4:1 C#5:1 F#4:1 B4:1 A4:1 F#4:2 A4:1 E4:1 A4:1 A4:1 B4:2 B4:2 E5:1 C#5:1 E5:1 B4:1 E5:1 B4:1 C#5:2 A4:1 E4:1 A4:1 A4:1 B4:2 B4:2 R:1 E4:1 A4:1 A4:1 G#4:1 E4:1 B4:2 B4:1 C#5:1 E5:1 B4:1 R:2 C#5:2 B4:4|R:1 B4:1 R:1 B4:1 R:1 C#5:1 R:11 B4:1 R:1 B4:1 R:1 C#5:1 R:11 E5:1 R:1 D#5:1 R:1 D#5:1 R:15 G#4:1 R:3 E5:1 R:1 D#5:1 R:8',
+  ch:'E4+B4+G#5:2 C#4+F#4+B4:2 E4+B4+C#5:2 B3+F#4+D#5:2 A3+E4+G#4:2 A3+E4+F#4:2 E4+B4+G#5:2 E4+B4+G#5:2 E4+B4+G#5:2 C#4+F#4+B4:2 E4+B4+C#5:2 B3+F#4+D#5:2 A3+E4+G#4:2 A3+E4+F#4:2 E4+B4+G#5:2 E4+B4+G#5:2 G#3+E4+B4:2 B3+E4+D#5:2 E4+B4+D#5:2 C#4+G#4+E5:2 A3+E4+G#4:2 A3+E4+F#4:2 E4+B4+G#5:2 E4+B4+G#5:2 G#3+E4+B4:2 A3+E4+F#4:2 C#4+G#4+E5:2 B3+F#4+D#5:2 G#3+E4+B4:2 B3+E4+D#5:2 C#4+G#4+E5:2 A3+C#5:2 E4+B4+G#5:2 E4+B4+G#5:2'});
+for(const[i,reps,title,beat,bell]of[[10,3,'Carol of the Bells · 종소리 캐럴',.34,1],[1,3,'Sugar Plum Fairy · 별사탕 요정의 춤 (차이콥스키)',.3,0],[22,2,'Trepak · 트레팍 (차이콥스키)',.48,1],[15,1,'Waltz of the Flowers · 꽃의 왈츠 (차이콥스키)',.3,0]])SONGS.push({...SONGS[i],hide:0,reps,title,beat,merry:1,bell});
 // 곡별 음량 보정(dB, SONGS 번호순): 이어 들을 때 체감 음량이 고르도록 곡 전체 LUFS를 재서 맞춘 값
-const SONG_DB={2:2.2,14:1,16:0.2,17:0.3,19:0.9,23:0.9,25:-2.4,26:-0.6,27:1.7,28:3.8,29:0.7,30:0.2,31:-0.7,32:0.7,33:0.3,34:-2.3,35:-1,36:-1,37:-1.8};SONGS.forEach((s,i)=>s.g=10**((SONG_DB[i]||0)/20));
+const SONG_DB={2:2.2,14:1,16:0.2,17:0.3,19:0.9,23:0.9,25:-2.4,26:-0.6,27:1.7,28:3.8,29:0.7,30:0.2,31:-0.7,32:0.7,33:0.3,34:-2.3,35:-1,36:-1,37:-1.8,38:-1,39:-2.2,40:-2.4,41:-1.7,42:-2.5,43:-1.6,44:-3.5,45:-2.7,46:-3.5,47:-4.2,48:-2.7};SONGS.forEach((s,i)=>s.g=10**((SONG_DB[i]||0)/20));
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // 오르골 화성 보이싱 (장조/단조/세븐스 분산 화음)
 const VOICING={
@@ -1690,6 +1727,7 @@ const SONG_EV=SONGS.map(s=>{
     for(const tok of s.mel.split(' ')){
       const[n,d]=tok.split(':'),dd=d*s.beat;
       if(n!=='R')ev.push({t:tt,k:'n',m:midi(n)+s.tr,d:dd,vel:.92+((ni++%4===0)?.12:0)+(rnd()-.5)*.08});
+      if(s.merry&&r%2&&n!=='R'&&midi(n)+s.tr<85)ev.push({t:tt,k:'a',m:midi(n)+s.tr+12,d:dd});
       tt+=dd;
     }
     for(const v of s.low?s.low.split('|'):[]){let tl=T0;for(const tok of v.split(' ')){const[n,d]=tok.split(':');if(n!=='R')ev.push({t:tl,k:'a',m:midi(n),d:d*s.beat});tl+=d*s.beat}}
@@ -1703,8 +1741,9 @@ const SONG_EV=SONGS.map(s=>{
         ev.push({t:tc,k:'b',m:base,d:dd,v:v.slice(0,4)});
         const steps=s.arp===2?Math.min(6,Math.round(beats)):Math.min(4,Math.round(beats));
         const stepD=dd/steps;
-        for(let k=1;k<steps;k++){const iv=v[k%v.length];ev.push({t:tc+k*stepD,k:'a',m:base+iv,d:stepD*2.2})}
+        for(let k=1;k<steps;k++){const iv=v[k%v.length];ev.push({t:tc+k*stepD,k:'a',m:base+iv,d:stepD*2.2});if(s.merry)ev.push({t:tc+k*stepD,k:'a',m:base+v[(k+1)%v.length],d:stepD*2.2})}
       }
+      if(s.bell&&n!=='R')for(let k=0;k<beats-.1;k++)ev.push({t:tc+k*s.beat,k:'s',vel:k?.6:1});
       tc+=dd;
     }
     console.assert(Math.abs(tt-tc)<1e-6,'멜로디·화음 길이 불일치: '+s.title);
@@ -1720,7 +1759,7 @@ const SONG_EV=SONGS.map(s=>{
 // 재생·타이머 설정 상태 (localStorage 저장)
 const STORE_KEY='xmas_tree_cfg_v1';
 let musicMin=0,musicEndAt=0; // 음악 재생 시간 제한(분), 끝나는 시각
-let playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
+let theme='calm',playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
 let nightMode='off';
 const VOL=.76,NVOL=.36;let vol=.8; // vol: 사용자가 고른 음량(0~1)
 const mv=(n=nightOn)=>(n?NVOL:VOL)*vol*vol; // 귀에 고르게 들리도록 제곱으로 줄인다
@@ -1729,6 +1768,7 @@ try{
   const sv=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
   // pm:2가 없는 예전 저장값의 'seq'는 직접 고른 것이 아니라 당시 기본값이므로 새 기본값(랜덤)을 따른다
   if(['seq','rnd','one'].includes(sv.playMode)&&(sv.pm===2||sv.playMode!=='seq'))playMode=sv.playMode;
+  if(['all','calm','merry'].includes(sv.theme))theme=sv.theme;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
   if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
   if(['auto','0','1','2','3','4'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
@@ -1746,8 +1786,19 @@ try{
   if(Array.isArray(pl)){const ok=[...new Set(pl)].filter(i=>Number.isInteger(i)&&i>=0&&i<SONGS.length&&!SONGS[i].hide);
     ok.push(...SHOWN.filter(i=>i>=known&&!ok.includes(i)));if(ok.length)playlist=ok}
 }catch(e){}
-if(!playlist.includes(curSong))curSong=playlist[0];
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(STORE_KEY)||'{}'),{playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode:qSaved,vol,pm:2,known:SONGS.length})))}catch(e){}}
+// 음악 테마: 재생목록 가운데 고른 테마의 곡만 보여 주고 재생한다. 테마의 곡을 모두 빼 두었으면 그 테마를 다시 채운다
+const inTheme=i=>theme==='all'||(theme==='merry')===!!SONGS[i].merry,plist=()=>playlist.filter(inTheme);
+const fillTheme=()=>{if(!playlist.some(inTheme))playlist.push(...SHOWN.filter(inTheme))};
+fillTheme();if(!plist().includes(curSong))curSong=plist()[0];
+function setTheme(v){
+  theme=v;rndBag=[];fillTheme();setEditing(false);
+  if(!plist().includes(curSong)){const l=plist(),n=l[playMode==='rnd'?rnd()*l.length|0:0];
+    if(audioOn)playSongNow(n);
+    else{curSong=n;if(AC){evI=0;playedCount=0;songDone=false;noteQ.length=0;fwQ.length=0;resetSongBus();songStart=AC.currentTime+.15;warmSong(n,1)}}}
+  else if(AC)plist().forEach(i=>warmSong(i));
+  saveCfg();syncPanel();
+}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify(Object.assign(JSON.parse(localStorage.getItem(STORE_KEY)||'{}'),{playMode,maxPlays,curSong,nightMode,playlist,musicMin,qMode:qSaved,vol,pm:2,theme,known:SONGS.length})))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -1793,16 +1844,17 @@ function handoffBus(at,fade=.07){
   if(old)setTimeout(()=>{try{old.disconnect()}catch(e){}},(at-now+(fade>.07?fade:7))*1000+200);
 }
 function pickNextSong(){
-  if(playMode==='one'&&playlist.includes(curSong))return curSong;
+  const list=plist();
+  if(playMode==='one'&&list.includes(curSong))return curSong;
   if(playMode==='rnd'){
     if(!rndBag.length){
-      rndBag=playlist.slice().sort(()=>rnd()-.5);
+      rndBag=list.slice().sort(()=>rnd()-.5);
       if(rndBag.length>1&&rndBag[0]===curSong)rndBag.push(rndBag.shift());
     }
     return rndBag.shift();
   }
-  const at=playlist.indexOf(curSong); // 재생 중인 곡을 뺐다면 빠진 자리부터 잇는다
-  return playlist[(at<0?holdPos:at+1)%playlist.length];
+  const at=list.indexOf(curSong); // 재생 중인 곡을 뺐다면 빠진 자리부터 잇는다
+  return list[(at<0?holdPos:at+1)%list.length];
 }
 function buildGraph(){
   const comp=AC.createDynamicsCompressor();
@@ -1847,9 +1899,9 @@ function initAudio(keep){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iOS 무음 스위치에서도 재생
   AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
   buildGraph();
-  if(!keep&&playMode==='rnd'&&!rndBag.length){curSong=playlist[rnd()*playlist.length|0]}
+  if(!keep&&playMode==='rnd'&&!rndBag.length){const l=plist();curSong=l[rnd()*l.length|0]}
   songStart=AC.currentTime+(LITE?.6:.25);evI=0;playedCount=0;songDone=false; // TV급은 첫 음들을 합성할 틈을 조금 더 준다
-  warmSong(curSong,1);playlist.forEach(i=>warmSong(i));
+  warmSong(curSong,1);plist().forEach(i=>warmSong(i));
   syncPanel();
   setInterval(sched,120);sched(); // 조금씩 자주 예약해 한 번에 만드는 오디오 노드 수를 줄인다
 }
@@ -1916,10 +1968,18 @@ function playPad(m,v,at,dur,vol=1){
   while(padTaps.length&&padTaps[0][1]<AC.currentTime)padTaps.shift();
   for(const iv of LITE?v.slice(0,2):v)for(const dt of QL<2?PAD1:PAD2)osc('sawtooth',hz(m+iv),t,end,g,dt); // TV급은 근음·5도 두 소리만
 }
+// 썰매 방울: 서로 어긋난 높은 금속음 14개를 한 번만 합성해 두고 박마다 짧게 울린다
+let bellBuf=null;
+function playBell(at,vol){
+  if(!bellBuf){const sr=AC.sampleRate,d=(bellBuf=AC.createBuffer(1,sr*.26|0,sr)).getChannelData(0);
+    for(let j=0;j<14;j++){const w=TAU*(3900+j*j*17+j*233)/sr,on=(j*5%14)*.0022*sr|0;for(let i=on;i<d.length;i++){const u=(i-on)/sr;d[i]+=Math.sin(w*(i-on))*Math.exp(-u*(16+j))*Math.min(1,u/.002)*.16}}}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=bellBuf;g.gain.value=vol;s.connect(g);g.connect(songBus||master);g.connect(revSend);s.start(Math.max(AC.currentTime,at));
+}
 const padTaps=[],PAD1=[0],PAD2=[-5,5];
 function play(e,at){
   if(e.title){noteQ.push({t:at,title:e.title});return}
   const G=SONGS[curSong].g;
+  if(e.k==='s'){playBell(at,.08*G*e.vel);return}
   if(e.k==='n'){playTine(e.m,at,.21*G*(e.vel||1),e.d+.4);const S=SONG_EV[curSong];noteQ.push({t:at,m:e.m,v:e.vel||1,lo:S.lo,hi:S.hi});return}
   if(e.k==='a'){playTine(e.m,at,.095*G,e.d+.3);return}
   if(e.k==='b'){playTine(e.m,at,.14*G,e.d+.5);playPad(e.m,e.v,at,e.d,G);noteQ.push({t:at,beat:1,bp:SONGS[curSong].beat});if(FX.fw>.3)fwQ.push(at-1.1);return}
@@ -2107,12 +2167,13 @@ function renderList(){
   const list=$('songList'),top=list.scrollTop;list.textContent='';
   const mk=(text,label,fn,cls,icon)=>{const b=document.createElement('button');if(icon)b.innerHTML=ICO[icon];if(text){const t=document.createElement('span');t.textContent=text;b.appendChild(t)}
     if(label)b.setAttribute('aria-label',label);if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();fn()};return b};
-  if(!editing)playlist.forEach((i,n)=>{const b=mk(`${n+1}. ${songName(i)}`,'',()=>playSongNow(i));b.dataset.i=i;list.appendChild(b)});
-  else [...playlist,...SHOWN.filter(i=>!playlist.includes(i))].forEach((i,n)=>{
-    const inc=n<playlist.length,row=document.createElement('div'),nm=songName(i);row.className='row'+(inc?'':' ex');
-    const t=mk(nm,`${nm} ${inc?'빼기':'넣기'}`,()=>toggleSong(i),'name',inc?'check':'plus');t.dataset.i=i;t.setAttribute('aria-pressed',inc);t.disabled=inc&&playlist.length===1; // 한 곡은 남긴다
+  const on=plist();
+  if(!editing)on.forEach((i,n)=>{const b=mk(`${n+1}. ${songName(i)}`,'',()=>playSongNow(i));b.dataset.i=i;list.appendChild(b)});
+  else [...on,...SHOWN.filter(i=>inTheme(i)&&!on.includes(i))].forEach((i,n)=>{
+    const inc=n<on.length,row=document.createElement('div'),nm=songName(i);row.className='row'+(inc?'':' ex');
+    const t=mk(nm,`${nm} ${inc?'빼기':'넣기'}`,()=>toggleSong(i),'name',inc?'check':'plus');t.dataset.i=i;t.setAttribute('aria-pressed',inc);t.disabled=inc&&on.length===1; // 한 곡은 남긴다
     row.append(t);
-    if(inc){const up=mk('',`${nm} 위로`,()=>moveSong(i,-1),'','up'),dn=mk('',`${nm} 아래로`,()=>moveSong(i,1),'','down');up.dataset.m=i+'u';dn.dataset.m=i+'d';up.disabled=n===0;dn.disabled=n===playlist.length-1;row.append(up,dn)}
+    if(inc){const up=mk('',`${nm} 위로`,()=>moveSong(i,-1),'','up'),dn=mk('',`${nm} 아래로`,()=>moveSong(i,1),'','down');up.dataset.m=i+'u';dn.dataset.m=i+'d';up.disabled=n===0;dn.disabled=n===on.length-1;row.append(up,dn)}
     list.appendChild(row);
   });
   list.scrollTop=top;
@@ -2121,11 +2182,11 @@ function listChanged(focus){rndBag=[];saveCfg();renderList();syncPanel();const f
 function toggleSong(i){
   const at=playlist.indexOf(i);
   if(at<0)playlist.push(i);
-  else if(playlist.length>1){if(i===curSong)holdPos=at;playlist.splice(at,1)}
+  else if(plist().length>1){if(i===curSong)holdPos=plist().indexOf(i);playlist.splice(at,1)}
   listChanged(`[data-i="${i}"]`);
 }
 function moveSong(i,d){
-  const at=playlist.indexOf(i),to=at+d;if(at<0||to<0||to>=playlist.length)return;
+  const l=plist(),k=l.indexOf(i),j=l[k+d];if(k<0||j===undefined)return;const at=playlist.indexOf(i),to=playlist.indexOf(j);
   [playlist[at],playlist[to]]=[playlist[to],playlist[at]];listChanged(`[data-m="${i}${d<0?'u':'d'}"]`);
 }
 function setEditing(on){editing=on;$('editList').textContent=on?'완료':'편집';$('editList').setAttribute('aria-pressed',on);$('listTools').hidden=!on;renderList();syncPanel()}
@@ -2140,7 +2201,9 @@ function syncPanel(){
   const list=$('songList');
   if(!list.children.length)renderList();
   for(const b of list.querySelectorAll('[data-i]'))b.classList.toggle('on',+b.dataset.i===curSong);
-  $('songStat').textContent=`${playlist.length}곡 · ${audioOn?'재생 중':'대기'}`;
+  $('songStat').textContent=`${plist().length}곡 · ${audioOn?'재생 중':'대기'}`;
+  [...$('themeChips').children].forEach(b=>{const on=b.dataset.v===theme;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('themeStat').textContent=(theme==='all'?'모든 곡에서 ':'이 테마 안에서 ')+{rnd:'랜덤',seq:'순서대로',one:'1곡 반복'}[playMode];
   [...$('modeChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===playMode));
   [...$('repChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===maxPlays));
   [...$('mtChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===musicMin));
@@ -2157,13 +2220,14 @@ function syncPanel(){
 
 $('panel').addEventListener('pointerdown',e=>e.stopPropagation());
 $('cfg').onclick=e=>{e.stopPropagation();setPanel(!panelOpen)};
+$('themeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setTheme(b.dataset.v)};
 $('modeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();playMode=b.dataset.v;rndBag=[];saveCfg();syncPanel()};
 $('mtChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();musicMin=+b.dataset.v;musicLeft=0;armMusicTimer();if(!audioOn)musicEndAt=0;saveCfg();syncPanel()};
 $('repChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();maxPlays=+b.dataset.v;playedCount=0;songDone=false;clearTimeout(stopTimer);saveCfg();syncPanel()};
 $('durChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setAnimDur(+b.dataset.v)};
 $('editList').onclick=e=>{e.stopPropagation();setEditing(!editing)};
 $('listTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
-  const all=SHOWN;playlist=b.dataset.v==='reset'?all:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
+  const all=SHOWN.filter(inTheme);playlist=b.dataset.v==='reset'?[...playlist.filter(i=>!inTheme(i)),...all]:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
 function syncQ(){
   [...$('qChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===qMode));
   $('qStat').textContent=qMode==='auto'?'자동 · 지금 '+QS.name:QS.name+(QL>3?` · ${cv.width}×${cv.height}`:'');
@@ -4188,8 +4252,33 @@ SONGS.push(
   mel:'G5:1 G5:1 A5:0.75 B5:0.25 A5:0.4427 G5:0.0547 R:0.0026 F#5:0.4427 E5:0.0547 R:0.0026 D5:2 G4:1 G4:1.5 F#4:0.25 G4:0.25 A4:0.125 G4:0.125 F#4:0.25 G4:0.125 F#4:0.125 E4:0.1354 E4:0.112 R:0.0026 D4:2 D5:1 D5:1 E5:0.75 F5:0.25 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 F#5:0.5 G5:0.125 F#5:0.375 A5:0.125 G5:0.375 F#5:0.125 E5:0.375 D5:0.125 C5:0.2604 C5:0.112 R:0.0026 A5:0.75 C5:0.25 B4:0.125 G4:0.375 F#4:0.3854 F#4:0.112 R:0.0026 G4:2 B4:1 B4:1 C#5:0.75 D5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:2.25 G5:1 G5:1.5 F#5:0.25 G5:0.25 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.5 C#5:1.5 E5:0.5 A5:0.25 G5:0.25 F#5:0.25 E5:0.25 D5:0.5 A4:1.125 B4:0.125 C5:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 E4:0.4427 D5:0.0547 R:0.0026 C#5:1.125 D5:0.125 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:0.25 G5:0.5 B4:1 C#5:0.4427 C#5:0.0547 R:0.0026 D5:0.625 E5:0.125 D5:0.125 C#5:0.0104 C#5:0.112 R:0.0026 D5:2 A4:1 A4:1.25 A4:0.125 B4:0.125 C5:0.125 D5:0.125 E5:0.1927 E5:0.0547 R:0.0026 D5:0.4427 C5:0.0547 R:0.0026 B4:0.3854 A4:0.112 R:0.0026 G4:1.5 G5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:1.5 A5:0.125 B5:0.125 A5:0.125 G5:0.125 A5:0.75 F#5:0.1354 E5:0.112 R:0.0026 D#5:1.5 B4:0.5 G5:0.75 F#5:0.1354 F#5:0.112 R:0.0026 E5:1.25 B4:0.25 C5:0.125 B4:0.125 A4:0.125 B4:0.125 G5:0.125 E5:0.375 F#5:0.125 D#5:0.2604 D#5:0.112 R:0.0026 E5:1.25 G4:0.25 F#4:0.25 E4:0.25 F#4:0.75 E5:0.1927 E5:0.0547 R:0.0026 D#5:0.5 A5:0.5 G5:0.5 F#5:0.4427 F#5:0.0547 R:0.0026 E5:0.75 F#5:0.125 D#5:0.0104 D#5:0.112 R:0.0026 E5:2 E5:0.4427 D5:0.0547 R:0.0026 C5:0.4427 B4:0.0547 R:0.0026 A4:1.5 B4:0.25 C5:0.25 D5:0.125 C5:0.125 B4:0.25 C5:0.125 B4:0.125 A4:0.1354 A4:0.112 R:0.0026 G4:1.5 A4:0.25 B4:0.25 C5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 E4:0.25 A4:0.25 C5:1.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 A4:0.25 F#4:0.25 A4:0.25 C5:0.25 E5:0.25 D5:0.25 C5:0.25 B4:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 G4:0.25 D4:0.25 G4:0.25 B4:0.25 G4:0.25 C5:0.25 D5:0.25 E5:0.25 F5:0.25 E5:0.25 D5:0.25 E5:0.25 C5:0.25 G4:0.25 C5:0.25 E5:0.25 C5:0.25 F#5:0.25 G5:0.25 A5:0.25 C5:0.25 B4:0.25 A4:0.25 B4:0.25 C5:0.25 D5:0.25 G4:0.25 B4:0.25 A4:0.25 G4:0.25 F#4:0.25 G4:1.25 D4:0.25 G4:0.25 F#4:0.1354 F#4:0.112 R:0.0026 G4:1',
   low:'R:1 B3:2 R:1 A3:2 R:1 G3:2 R:1 F#3:2 R:1 D3:2 R:1 E3:1.5 D3:0.5 R:0.5 C3:0.5 D3:2 G3:0.5 A3:0.5 B3:2 R:1 B3:2 A3:1 F#3:0.5 E3:0.5 F#3:0.5 B3:0.5 G4:1 E4:1.5 G3:0.5 C#4:0.5 D4:0.5 E4:2 R:1 A3:2 R:1 B3:1 E4:1 F#4:1 E4:0.75 F#4:0.25 G4:2 F#4:2 R:0.5 E4:0.5 F#4:2 R:0.5 C4:0.5 D4:2 R:0.5 E4:0.5 G4:1 A3:1 D#4:0.5 E4:0.5 F#4:2 R:0.5 A3:0.5 G3:0.5 F#3:0.5 D3:1 R:0.5 A3:0.5 G3:0.5 F#3:0.5 B3:1 F#4:1.5 A3:0.5 B3:1 E3:1 E3:0.5 B3:0.5 E3:0.5 D3:0.5 R:1 E3:2 R:0.5 F#3:0.4427 E3:0.0547 R:0.0026 D3:0.5 E3:0.25 F#3:0.25 G3:0.25 F#3:0.25 G3:1 E3:0.5 A3:0.5 G3:0.5 F#3:0.5 E3:0.5 F#4:1 D3:0.5 C3:0.5 B3:0.5 A3:0.5 G4:0.5 D3:0.5 G3:0.5 F3:0.5 E3:0.5 D3:0.5 R:0.5 G3:0.5 C4:0.5 B3:0.5 A3:0.5 G3:0.5 R:0.5 D3:0.5 G3:0.5 B3:0.5 D4:0.5 D3:0.5 R:0.25 C4:0.25 B3:0.25 A3:0.25 B3:2|R:2 D4:1 R:2 D4:1 R:2 C#4:1 R:2 A3:1 R:2 G3:1 R:2 A3:1 R:0.5 C4:1 B3:0.25 A3:0.25 G3:0.25 F#3:0.25 E3:0.25 F#3:0.25 R:1.5 D3:0.5 E3:0.75 F#3:0.25 R:2 E4:1 R:1 D5:2 B4:1 R:0.5 E3:0.5 F#3:0.5 D4:0.5 R:1.5 B3:0.5 A3:0.5 G3:0.5 R:2 D4:1 R:7.5 A3:0.5 D4:1 R:2 C4:1 R:1.5 A3:0.5 B3:1 R:1.5 B3:0.5 F#4:0.5 E4:0.5 R:1.5 A3:0.5 G3:0.5 F#3:0.5 R:2 G3:1 R:2 G3:0.5 B3:0.5 R:0.5 C3:0.5 B3:0.5 C5:0.5 B4:0.5 D#3:0.5 R:0.5 B3:0.5 G4:2 R:2 A3:1.5 R:4 E4:0.75 B4:0.25 A4:0.25 G4:0.25 R:0.5 A3:0.5 R:0.5 F#4:1.5 R:1.5 D4:0.75 G4:1.75 R:0.5 G4:0.75 C5:0.75 R:4.5 D3:0.5 G3:1|R:11.5 C3:0.5 R:18 E5:1 R:37.5 A4:1.5 R:26|R:30.5 B3:0.5 R:65',
   ch:'G3+D4+B4:3 F#3+D4+A4:3 E3+C#4+G4:3 D3+A3+F#4:3 B3+G4+D5:3 C3+A3+E4:3 E3+C4+D4:3 G3+E4+B4:3 G3+E4+B4:3 G3+D4+A4:3 E3+B3+G4:3 A3+E4+C#5:3 F#3+D4+A4:3 G3+E4+B4:3 A3+F#4+G4:3 D3+G3+F#4:3 D4+A4+F#5:3 B3+G4+D5:3 C4+A4+E5:3 B3+F#4+D#5:3 E3+D4+G4:3 C3+B3+E4:3 A3+F#4+B4:3 E3+B3+G4:3 C3+A3+E4:3 B3+F#4+G4:3 A3+E4+C5:3 D3+C4+F#4:3 G3+D4+B4:3 C3+G3+E4:3 F#3+B3+D4:3 G3+D4+B4:3'});
+// 경쾌한 테마(merry). 선율·화음 출처는 README 수록곡 표. bell:1이면 박마다 썰매 방울을 울리고, 짝수 번째 반복은 한 옥타브 위 음을 겹친다
+SONGS.push(
+ {title:'Jingle Bells · 징글벨',beat:0.36,reps:2,tr:0,arp:1,merry:1,bell:1,
+  mel:'C5:1 A5:1 G5:1 F5:1 C5:3 C5:0.5 C5:0.5 C5:1 A5:1 G5:1 F5:1 D5:4 D5:1 A#5:1 A5:1 G5:1 E5:3 R:0.5 E5:0.5 C6:1 C6:1 A#5:1 G5:1 A5:3 R:0.5 C5:0.5 C5:1 A5:1 G5:1 F5:1 C5:3 R:0.5 C5:0.5 C5:1 A5:1 G5:1 F5:1 D5:3 R:0.5 D5:0.5 D5:1 A#5:1 A5:1 G5:1 C6:1 C6:1 C6:1 C6:1 D6:1 C6:1 A#5:1 G5:1 F5:2 C6:2 A5:1 A5:1 A5:2 A5:1 A5:1 A5:2 A5:1 C6:1 F5:1.5 G5:0.5 A5:4 A#5:1 A#5:1 A#5:1.5 A#5:0.5 A#5:1 A5:1 A5:1 A5:0.5 A5:0.5 A5:1 G5:1 G5:1 A5:1 G5:2 C6:2 A5:1 A5:1 A5:2 A5:1 A5:1 A5:2 A5:1 C6:1 F5:1.5 G5:0.5 A5:4 A#5:1 A#5:1 A#5:1.5 A#5:0.5 A#5:1 A5:1 A5:1 A5:0.5 A5:0.5 C6:1 C6:1 A#5:1 G5:1 F5:2 R:2',
+  ch:'F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 G3m:2 G3m:2 C37:2 C37:2 C37:2 C37:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 G3m:2 G3m:2 F3M:2 F3M:2 C37:2 C37:2 F3M:2 C37:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 F3M:2 F3M:2 G37:2 G37:2 C37:2 C37:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 F3M:2 A#3M:2 A#3M:2 F3M:2 F3M:2 C37:2 C37:2 F3M:2 F3M:2'},
+ {title:'Deck the Halls · 아름답게 장식하세',beat:0.37,reps:3,tr:0,arp:1,merry:1,bell:1,
+  mel:'G5:1.5 F5:0.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:0.5 E5:0.5 F5:0.5 D5:0.5 E5:1.5 D5:0.5 C5:1 B4:1 C5:2 D5:1.5 E5:0.5 F5:1 D5:1 E5:1.5 F5:0.5 G5:1 D5:1 E5:0.5 F5:0.5 G5:1 A5:0.5 B5:0.5 C6:1 B5:1 A5:1 G5:2 G5:1.5 F5:0.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:0.5 A5:0.5 A5:0.5 A5:0.5 G5:1.5 F5:0.5 E5:1 D5:1 C5:2',
+  ch:'C3M:2 C3M:2 C3M:2 C3M:2 G3M:2 C3M:2 G3M:2 C3M:2 G3M:2 G3M:2 C3M:2 G3M:2 C3M:2 A3m:2 D37:2 G3M:2 C3M:2 C3M:2 C3M:2 C3M:2 F3M:2 C3M:2 G3M:2 C3M:2'},
+ {title:'We Wish You a Merry Christmas · 위 위시 유 어 메리 크리스마스',beat:0.36,reps:3,tr:0,arp:1,merry:1,bell:1,
+  mel:'C5:1 F5:1 F5:0.5 G5:0.5 F5:0.5 E5:0.5 D5:1 A#4:1 D5:1 G5:1 G5:0.5 A5:0.5 G5:0.5 F5:0.5 E5:1 C5:1 C5:1 A5:1 A5:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 D5:1 C5:0.5 C5:0.5 D5:1 G5:1 E5:1 F5:2 C5:1 F5:1 F5:1 F5:1 E5:2 E5:1 F5:1 E5:1 D5:1 C5:2 G5:1 A5:1 G5:0.5 G5:0.5 F5:1 C6:1 C5:1 C5:0.5 C5:0.5 D5:1 G5:1 E5:1 F5:2',
+  ch:'R:1 F3M:3 A#3M:3 G3M:3 C3M:3 A37:3 D3m:3 A#3M:2 C3M:1 F3M:3 F3M:3 C3M:3 G3M:3 C37:3 F3M:3 C3M:3 A#3M:2 C3M:1 F3M:2'},
+ {title:'The Twelve Days of Christmas · 크리스마스의 열두 날',beat:0.36,reps:1,tr:0,arp:1,merry:1,bell:1,
+  mel:'C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:2 D6:1 B5:1 C6:3 R:1 C6:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 A#5:1 D5:1 F5:1 G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:2 D6:1 B5:1 C6:3 R:1 C6:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 A#5:1 D5:1 F5:1 G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1 C5:0.5 C5:0.5 C5:1 F5:0.5 F5:0.5 F5:1 F5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 A5:1 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:1 G5:0.5 A5:0.5 A#5:0.5 G5:0.5 C6:2 D6:1 B5:1 C6:3 R:1 C6:0.5 A#5:0.5 A5:0.5 G5:0.5 F5:1 A#5:1 D5:1 F5:1 G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 A5:0.5 A#5:0.5 C6:1 D6:0.5 A#5:0.5 A5:0.5 F5:0.5 G5:1 F5:2 R:1',
+  ch:'R:1 F3M:1 F3M:2 F3M:1 C37:1 C37:1 F3M:1 F3M:1 F3M:1 A#3M:1 F3M:1 C37:1 F3M:1 F3M:2 F3M:1 F3M:1 F3M:2 F3M:1 C37:1 C37:1 F3M:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 G3m:1 F3M:1 A#3M:1 F3M:1 C37:1 F3M:1 F3M:2 F3M:1 F3M:1 F3M:2 F3M:1 C37:1 C37:1 F3M:1 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 F3M:1 A#3M:1 A#3M:2 C3M:2 C3M:2 F3M:1 A#3M:1 F3M:1 C37:1 F3M:2 F3M:2 F3M:2 F3M:2 C37:2 F3M:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 F3M:1 A#3M:1 A#3M:2 C3M:2 C3M:2 F3M:1 A#3M:1 F3M:1 C37:1 F3M:2 F3M:2 F3M:2 F3M:2 C37:2 F3M:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C37:2 G3m:1 C37:1 C37:1 G3m:1 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 F3M:1 A#3M:1 A#3M:2 C3M:2 C3M:2 F3M:1 A#3M:1 F3M:1 C37:1 F3M:2 F3M:1'},
+ {title:'Jolly Old Saint Nicholas · 유쾌한 산타 할아버지',beat:0.3,reps:3,tr:0,arp:1,merry:1,bell:1,
+  mel:'B5:1 B5:1 B5:1 B5:1 A5:1 A5:1 A5:2 G5:1 G5:1 G5:1 G5:1 B5:4 E5:1 E5:1 E5:1 E5:1 D5:1 D5:1 G5:2 F#5:1 G5:1 A5:1 B5:1 A5:4 B5:1 B5:1 B5:1 B5:1 A5:1 A5:1 A5:2 G5:1 G5:1 G5:1 G5:1 B5:4 E5:1 E5:1 E5:1 E5:1 D5:1 D5:1 G5:2 A5:1 G5:1 A5:1 B5:1 G5:4',
+  ch:'G3M:4 D3M:4 E3m:4 B3m:4 C3M:4 G3M:4 A37:4 D3M:4 G3M:4 D3M:4 E3m:4 B3m:4 C3M:4 G3M:4 D37:4 G3M:4'},
+ {title:'Here We Come A-Wassailing · 집집마다 캐럴을',beat:0.36,reps:2,tr:0,arp:1,merry:1,bell:1,
+  mel:'R:0.6667 C5:0.6666 C5:1.3334 D5:0.6666 E5:1.3334 D5:0.6666 C5:1.3334 D5:0.6666 E5:1.3334 D5:0.6666 C5:1.3334 G5:0.6666 G5:1.3334 G5:0.6666 G5:4 A5:1.3334 A5:0.6666 G5:1.3334 E5:0.6666 G5:2 F5:1.3334 E5:0.6666 D5:1.3334 C5:0.6666 D5:1.3334 E5:0.6666 F5:2.6667 E5:1 F5:1 G5:2 C6:1 A5:1 G5:2 E5:1 F5:1 G5:1 G5:1 C6:1 A5:1 G5:2 E5:1 F5:1 G5:2 A5:1 E5:1 F5:1 D5:1 C5:1 B4:1 C5:1.5 D5:0.5 E5:1 C5:1 F5:2 E5:1 F5:1 G5:2 A5:1 E5:1 F5:1 D5:1 C5:1 B4:1 C5:2.6667',
+  ch:'C3M:1.3333 C3M:2 C3M:2 C3M:2 C3M:2 C3M:2 G37:2 C3M:2 C3M:2 F3M:2 C3M:2 G37:2 G37:2 D3m:2 D3m:2 G37:2 G37:2 G37:0.6667 C3M:2 F3M:2 C3M:2 G37:2 C3M:2 F3M:2 C3M:2 G37:2 C3M:2 A37:2 D3m:2 G37:2 C3M:2 C3M:2 D3m:2 G37:2 C3M:2 A37:2 D3m:2 G37:2 C3M:2 C3M:0.6667'},
+ {title:'Good King Wenceslas · 착한 왕 웬세슬라스',beat:0.33,reps:2,tr:0,arp:0,merry:1,bell:1,
+  mel:'E5:1 E5:1 E5:1 F#5:1 E5:1 E5:1 B4:2 C#5:1 B4:1 C#5:1 D#5:1 E5:2 E5:2 E5:1 E5:1 E5:1 F#5:1 E5:1 E5:1 B4:2 C#5:1 B4:1 C#5:1 D#5:1 E5:2 E5:2 B5:1 A5:1 G#5:1 F#5:1 G#5:1 F#5:1 E5:2 C#5:1 B4:1 C#5:1 D#5:1 E5:2 E5:2 B4:1 B4:1 C#5:1 D#5:1 E5:1 E5:1 F#5:2 B5:1 A5:1 G#5:1 F#5:1 E5:2 A5:2 E5:4',
+  low:'G#4:1 E4:1 G#4:1 D#4:1 G#4:1 A3:1 D#4:2 E4:1 G#3:1 E4:1 F#4:1 G#4:2 G#4:2 G#4:1 E4:1 G#4:1 D#4:1 G#4:1 A3:1 D#4:2 E4:1 G#3:1 E4:1 F#4:1 G#4:2 G#4:2 B4:1 A3:1 B4:1 B3:1 B4:1 B3:1 G#4:2 E4:1 G#3:1 E4:1 F#4:1 G#4:2 G#4:2 E4:1 G#3:1 E4:1 F#4:1 E4:1 C#4:1 D#4:2 E4:1 A3:1 B4:1 B3:1 G#4:2 A4:2 G#4:4|B4:1 G#4:1 C#5:1 F#4:1 B4:1 A4:1 F#4:2 A4:1 E4:1 A4:1 A4:1 B4:2 B4:2 B4:1 G#4:1 C#5:1 F#4:1 B4:1 A4:1 F#4:2 A4:1 E4:1 A4:1 A4:1 B4:2 B4:2 E5:1 C#5:1 E5:1 B4:1 E5:1 B4:1 C#5:2 A4:1 E4:1 A4:1 A4:1 B4:2 B4:2 R:1 E4:1 A4:1 A4:1 G#4:1 E4:1 B4:2 B4:1 C#5:1 E5:1 B4:1 R:2 C#5:2 B4:4|R:1 B4:1 R:1 B4:1 R:1 C#5:1 R:11 B4:1 R:1 B4:1 R:1 C#5:1 R:11 E5:1 R:1 D#5:1 R:1 D#5:1 R:15 G#4:1 R:3 E5:1 R:1 D#5:1 R:8',
+  ch:'E4+B4+G#5:2 C#4+F#4+B4:2 E4+B4+C#5:2 B3+F#4+D#5:2 A3+E4+G#4:2 A3+E4+F#4:2 E4+B4+G#5:2 E4+B4+G#5:2 E4+B4+G#5:2 C#4+F#4+B4:2 E4+B4+C#5:2 B3+F#4+D#5:2 A3+E4+G#4:2 A3+E4+F#4:2 E4+B4+G#5:2 E4+B4+G#5:2 G#3+E4+B4:2 B3+E4+D#5:2 E4+B4+D#5:2 C#4+G#4+E5:2 A3+E4+G#4:2 A3+E4+F#4:2 E4+B4+G#5:2 E4+B4+G#5:2 G#3+E4+B4:2 A3+E4+F#4:2 C#4+G#4+E5:2 B3+F#4+D#5:2 G#3+E4+B4:2 B3+E4+D#5:2 C#4+G#4+E5:2 A3+C#5:2 E4+B4+G#5:2 E4+B4+G#5:2'});
+for(const[i,reps,title,beat,bell]of[[10,3,'Carol of the Bells · 종소리 캐럴',.34,1],[1,3,'Sugar Plum Fairy · 별사탕 요정의 춤 (차이콥스키)',.3,0],[22,2,'Trepak · 트레팍 (차이콥스키)',.48,1],[15,1,'Waltz of the Flowers · 꽃의 왈츠 (차이콥스키)',.3,0]])SONGS.push({...SONGS[i],hide:0,reps,title,beat,merry:1,bell});
 // 곡별 음량 보정(dB, SONGS 번호순): 이어 들을 때 체감 음량이 고르도록 곡 전체 LUFS를 재서 맞춘 값
-const SONG_DB={2:2.2,14:1,16:0.2,17:0.3,19:0.9,23:0.9,25:-2.4,26:-0.6,27:1.7,28:3.8,29:0.7,30:0.2,31:-0.7,32:0.7,33:0.3,34:-2.3,35:-1,36:-1,37:-1.8};SONGS.forEach((s,i)=>s.g=10**((SONG_DB[i]||0)/20));
+const SONG_DB={2:2.2,14:1,16:0.2,17:0.3,19:0.9,23:0.9,25:-2.4,26:-0.6,27:1.7,28:3.8,29:0.7,30:0.2,31:-0.7,32:0.7,33:0.3,34:-2.3,35:-1,36:-1,37:-1.8,38:-1,39:-2.2,40:-2.4,41:-1.7,42:-2.5,43:-1.6,44:-3.5,45:-2.7,46:-3.5,47:-4.2,48:-2.7};SONGS.forEach((s,i)=>s.g=10**((SONG_DB[i]||0)/20));
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // 오르골 화성 보이싱 (장조/단조/세븐스 분산 화음)
 const VOICING={
@@ -4206,6 +4295,7 @@ const SONG_EV=SONGS.map(s=>{
     for(const tok of s.mel.split(' ')){
       const[n,d]=tok.split(':'),dd=d*s.beat;
       if(n!=='R')ev.push({t:tt,k:'n',m:midi(n)+s.tr,d:dd,vel:.92+((ni++%4===0)?.12:0)+(rnd()-.5)*.08});
+      if(s.merry&&r%2&&n!=='R'&&midi(n)+s.tr<85)ev.push({t:tt,k:'a',m:midi(n)+s.tr+12,d:dd});
       tt+=dd;
     }
     for(const v of s.low?s.low.split('|'):[]){let tl=T0;for(const tok of v.split(' ')){const[n,d]=tok.split(':');if(n!=='R')ev.push({t:tl,k:'a',m:midi(n),d:d*s.beat});tl+=d*s.beat}}
@@ -4219,8 +4309,9 @@ const SONG_EV=SONGS.map(s=>{
         ev.push({t:tc,k:'b',m:base,d:dd,v:v.slice(0,4)});
         const steps=s.arp===2?Math.min(6,Math.round(beats)):Math.min(4,Math.round(beats));
         const stepD=dd/steps;
-        for(let k=1;k<steps;k++){const iv=v[k%v.length];ev.push({t:tc+k*stepD,k:'a',m:base+iv,d:stepD*2.2})}
+        for(let k=1;k<steps;k++){const iv=v[k%v.length];ev.push({t:tc+k*stepD,k:'a',m:base+iv,d:stepD*2.2});if(s.merry)ev.push({t:tc+k*stepD,k:'a',m:base+v[(k+1)%v.length],d:stepD*2.2})}
       }
+      if(s.bell&&n!=='R')for(let k=0;k<beats-.1;k++)ev.push({t:tc+k*s.beat,k:'s',vel:k?.6:1});
       tc+=dd;
     }
     console.assert(Math.abs(tt-tc)<1e-6,'멜로디·화음 길이 불일치: '+s.title);
@@ -4236,7 +4327,7 @@ const SONG_EV=SONGS.map(s=>{
 // 재생·타이머 설정 상태 (localStorage 저장)
 const STORE_KEY='xmas_tree_cfg_v1';
 let musicMin=0,musicEndAt=0; // 음악 재생 시간 제한(분), 끝나는 시각
-let playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
+let theme='calm',playMode='rnd',maxPlays=0,curSong=0,playedCount=0,rndBag=[],songDone=false,stopTimer=0;
 let nightMode='off';
 function setLook(v){lookMode=v;saveCfg();syncLook();if(v!=='mix'){look=tmT=amT=0}}
 function syncLook(){[...$('lookChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===lookMode))}
@@ -4249,6 +4340,7 @@ try{
   // pm:2가 없는 예전 저장값의 'seq'는 직접 고른 것이 아니라 당시 기본값이므로 새 기본값(랜덤)을 따른다
   if(['seq','rnd','one'].includes(sv.playMode)&&(sv.pm===2||sv.playMode!=='seq'))playMode=sv.playMode;
   if(['same','mix'].includes(sv.lookMode))lookMode=sv.lookMode;
+  if(['all','calm','merry'].includes(sv.theme))theme=sv.theme;
   if(['off','on','auto'].includes(sv.nightMode))nightMode=sv.nightMode;
   if(typeof sv.vol==='number'&&sv.vol>=0&&sv.vol<=1)vol=sv.vol;
   if(['auto','0','1','2','3','4'].includes(sv.qMode)){qSaved=sv.qMode;if(!/[?&]q=/.test(location.search))qMode=sv.qMode}
@@ -4266,8 +4358,19 @@ try{
   if(Array.isArray(pl)){const ok=[...new Set(pl)].filter(i=>Number.isInteger(i)&&i>=0&&i<SONGS.length&&!SONGS[i].hide);
     ok.push(...SHOWN.filter(i=>i>=known&&!ok.includes(i)));if(ok.length)playlist=ok}
 }catch(e){}
-if(!playlist.includes(curSong))curSong=playlist[0];
-function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,lookMode,playlist,musicMin,qMode:qSaved,vol,pm:2,known:SONGS.length}))}catch(e){}}
+// 음악 테마: 재생목록 가운데 고른 테마의 곡만 보여 주고 재생한다. 테마의 곡을 모두 빼 두었으면 그 테마를 다시 채운다
+const inTheme=i=>theme==='all'||(theme==='merry')===!!SONGS[i].merry,plist=()=>playlist.filter(inTheme);
+const fillTheme=()=>{if(!playlist.some(inTheme))playlist.push(...SHOWN.filter(inTheme))};
+fillTheme();if(!plist().includes(curSong))curSong=plist()[0];
+function setTheme(v){
+  theme=v;rndBag=[];fillTheme();setEditing(false);
+  if(!plist().includes(curSong)){const l=plist(),n=l[playMode==='rnd'?rnd()*l.length|0:0];
+    if(audioOn)playSongNow(n);
+    else{curSong=n;if(AC){evI=0;playedCount=0;songDone=false;noteQ.length=0;fwQ.length=0;resetSongBus();songStart=AC.currentTime+.15;warmSong(n,1)}}}
+  else if(AC)plist().forEach(i=>warmSong(i));
+  saveCfg();syncPanel();
+}
+function saveCfg(){try{localStorage.setItem(STORE_KEY,JSON.stringify({playMode,maxPlays,curSong,nightMode,lookMode,playlist,musicMin,qMode:qSaved,vol,pm:2,theme,known:SONGS.length}))}catch(e){}}
 
 let AC=null,master,songBus,send,revSend,revSend0,padBus,noise,evI=0,songStart=0,audioOn=false;const noteQ=[];
 // 좌우가 서로 다른 잔향: 고음이 먼저 사라지고 저음이 오래 남는 나무 방
@@ -4313,16 +4416,17 @@ function handoffBus(at,fade=.07){
   if(old)setTimeout(()=>{try{old.disconnect()}catch(e){}},(at-now+(fade>.07?fade:7))*1000+200);
 }
 function pickNextSong(){
-  if(playMode==='one'&&playlist.includes(curSong))return curSong;
+  const list=plist();
+  if(playMode==='one'&&list.includes(curSong))return curSong;
   if(playMode==='rnd'){
     if(!rndBag.length){
-      rndBag=playlist.slice().sort(()=>rnd()-.5);
+      rndBag=list.slice().sort(()=>rnd()-.5);
       if(rndBag.length>1&&rndBag[0]===curSong)rndBag.push(rndBag.shift());
     }
     return rndBag.shift();
   }
-  const at=playlist.indexOf(curSong); // 재생 중인 곡을 뺐다면 빠진 자리부터 잇는다
-  return playlist[(at<0?holdPos:at+1)%playlist.length];
+  const at=list.indexOf(curSong); // 재생 중인 곡을 뺐다면 빠진 자리부터 잇는다
+  return list[(at<0?holdPos:at+1)%list.length];
 }
 function buildGraph(){
   const comp=AC.createDynamicsCompressor();
@@ -4367,9 +4471,9 @@ function initAudio(keep){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iOS 무음 스위치에서도 재생
   AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
   buildGraph();
-  if(!keep&&playMode==='rnd'&&!rndBag.length){curSong=playlist[rnd()*playlist.length|0]}
+  if(!keep&&playMode==='rnd'&&!rndBag.length){const l=plist();curSong=l[rnd()*l.length|0]}
   songStart=AC.currentTime+(LITE?.6:.25);evI=0;playedCount=0;songDone=false; // TV급은 첫 음들을 합성할 틈을 조금 더 준다
-  warmSong(curSong,1);playlist.forEach(i=>warmSong(i));
+  warmSong(curSong,1);plist().forEach(i=>warmSong(i));
   syncPanel();
   setInterval(sched,120);sched(); // 조금씩 자주 예약해 한 번에 만드는 오디오 노드 수를 줄인다
 }
@@ -4436,10 +4540,18 @@ function playPad(m,v,at,dur,vol=1){
   while(padTaps.length&&padTaps[0][1]<AC.currentTime)padTaps.shift();
   for(const iv of LITE?v.slice(0,2):v)for(const dt of QL<2?PAD1:PAD2)osc('sawtooth',hz(m+iv),t,end,g,dt); // TV급은 근음·5도 두 소리만
 }
+// 썰매 방울: 서로 어긋난 높은 금속음 14개를 한 번만 합성해 두고 박마다 짧게 울린다
+let bellBuf=null;
+function playBell(at,vol){
+  if(!bellBuf){const sr=AC.sampleRate,d=(bellBuf=AC.createBuffer(1,sr*.26|0,sr)).getChannelData(0);
+    for(let j=0;j<14;j++){const w=TAU*(3900+j*j*17+j*233)/sr,on=(j*5%14)*.0022*sr|0;for(let i=on;i<d.length;i++){const u=(i-on)/sr;d[i]+=Math.sin(w*(i-on))*Math.exp(-u*(16+j))*Math.min(1,u/.002)*.16}}}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=bellBuf;g.gain.value=vol;s.connect(g);g.connect(songBus||master);g.connect(revSend);s.start(Math.max(AC.currentTime,at));
+}
 const padTaps=[],PAD1=[0],PAD2=[-5,5];
 function play(e,at){
   if(e.title){noteQ.push({t:at,title:e.title});return}
   const G=SONGS[curSong].g;
+  if(e.k==='s'){playBell(at,.08*G*e.vel);return}
   if(e.k==='n'){playTine(e.m,at,.21*G*(e.vel||1),e.d+.4);const S=SONG_EV[curSong];noteQ.push({t:at,m:e.m,v:e.vel||1,lo:S.lo,hi:S.hi});return}
   if(e.k==='a'){playTine(e.m,at,.095*G,e.d+.3);return}
   if(e.k==='b'){playTine(e.m,at,.14*G,e.d+.5);playPad(e.m,e.v,at,e.d,G);noteQ.push({t:at,beat:1,bp:SONGS[curSong].beat});if(FX.fw>.3)fwQ.push(at-1.1);return}
@@ -4627,12 +4739,13 @@ function renderList(){
   const list=$('songList'),top=list.scrollTop;list.textContent='';
   const mk=(text,label,fn,cls,icon)=>{const b=document.createElement('button');if(icon)b.innerHTML=ICO[icon];if(text){const t=document.createElement('span');t.textContent=text;b.appendChild(t)}
     if(label)b.setAttribute('aria-label',label);if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();fn()};return b};
-  if(!editing)playlist.forEach((i,n)=>{const b=mk(`${n+1}. ${songName(i)}`,'',()=>playSongNow(i));b.dataset.i=i;list.appendChild(b)});
-  else [...playlist,...SHOWN.filter(i=>!playlist.includes(i))].forEach((i,n)=>{
-    const inc=n<playlist.length,row=document.createElement('div'),nm=songName(i);row.className='row'+(inc?'':' ex');
-    const t=mk(nm,`${nm} ${inc?'빼기':'넣기'}`,()=>toggleSong(i),'name',inc?'check':'plus');t.dataset.i=i;t.setAttribute('aria-pressed',inc);t.disabled=inc&&playlist.length===1; // 한 곡은 남긴다
+  const on=plist();
+  if(!editing)on.forEach((i,n)=>{const b=mk(`${n+1}. ${songName(i)}`,'',()=>playSongNow(i));b.dataset.i=i;list.appendChild(b)});
+  else [...on,...SHOWN.filter(i=>inTheme(i)&&!on.includes(i))].forEach((i,n)=>{
+    const inc=n<on.length,row=document.createElement('div'),nm=songName(i);row.className='row'+(inc?'':' ex');
+    const t=mk(nm,`${nm} ${inc?'빼기':'넣기'}`,()=>toggleSong(i),'name',inc?'check':'plus');t.dataset.i=i;t.setAttribute('aria-pressed',inc);t.disabled=inc&&on.length===1; // 한 곡은 남긴다
     row.append(t);
-    if(inc){const up=mk('',`${nm} 위로`,()=>moveSong(i,-1),'','up'),dn=mk('',`${nm} 아래로`,()=>moveSong(i,1),'','down');up.dataset.m=i+'u';dn.dataset.m=i+'d';up.disabled=n===0;dn.disabled=n===playlist.length-1;row.append(up,dn)}
+    if(inc){const up=mk('',`${nm} 위로`,()=>moveSong(i,-1),'','up'),dn=mk('',`${nm} 아래로`,()=>moveSong(i,1),'','down');up.dataset.m=i+'u';dn.dataset.m=i+'d';up.disabled=n===0;dn.disabled=n===on.length-1;row.append(up,dn)}
     list.appendChild(row);
   });
   list.scrollTop=top;
@@ -4641,11 +4754,11 @@ function listChanged(focus){rndBag=[];saveCfg();renderList();syncPanel();const f
 function toggleSong(i){
   const at=playlist.indexOf(i);
   if(at<0)playlist.push(i);
-  else if(playlist.length>1){if(i===curSong)holdPos=at;playlist.splice(at,1)}
+  else if(plist().length>1){if(i===curSong)holdPos=plist().indexOf(i);playlist.splice(at,1)}
   listChanged(`[data-i="${i}"]`);
 }
 function moveSong(i,d){
-  const at=playlist.indexOf(i),to=at+d;if(at<0||to<0||to>=playlist.length)return;
+  const l=plist(),k=l.indexOf(i),j=l[k+d];if(k<0||j===undefined)return;const at=playlist.indexOf(i),to=playlist.indexOf(j);
   [playlist[at],playlist[to]]=[playlist[to],playlist[at]];listChanged(`[data-m="${i}${d<0?'u':'d'}"]`);
 }
 function setEditing(on){editing=on;$('editList').textContent=on?'완료':'편집';$('editList').setAttribute('aria-pressed',on);$('listTools').hidden=!on;renderList();syncPanel()}
@@ -4660,7 +4773,9 @@ function syncPanel(){syncLook();
   const list=$('songList');
   if(!list.children.length)renderList();
   for(const b of list.querySelectorAll('[data-i]'))b.classList.toggle('on',+b.dataset.i===curSong);
-  $('songStat').textContent=`${playlist.length}곡 · ${audioOn?'재생 중':'대기'}`;
+  $('songStat').textContent=`${plist().length}곡 · ${audioOn?'재생 중':'대기'}`;
+  [...$('themeChips').children].forEach(b=>{const on=b.dataset.v===theme;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('themeStat').textContent=(theme==='all'?'모든 곡에서 ':'이 테마 안에서 ')+{rnd:'랜덤',seq:'순서대로',one:'1곡 반복'}[playMode];
   [...$('modeChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===playMode));
   [...$('repChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===maxPlays));
   [...$('mtChips').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===musicMin));
@@ -4677,13 +4792,14 @@ function syncPanel(){syncLook();
 
 $('panel').addEventListener('pointerdown',e=>e.stopPropagation());
 $('cfg').onclick=e=>{e.stopPropagation();setPanel(!panelOpen)};
+$('themeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setTheme(b.dataset.v)};
 $('modeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();playMode=b.dataset.v;rndBag=[];saveCfg();syncPanel()};
 $('mtChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();musicMin=+b.dataset.v;musicLeft=0;armMusicTimer();if(!audioOn)musicEndAt=0;saveCfg();syncPanel()};
 $('repChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();maxPlays=+b.dataset.v;playedCount=0;songDone=false;clearTimeout(stopTimer);saveCfg();syncPanel()};
 $('durChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();setAnimDur(+b.dataset.v)};
 $('editList').onclick=e=>{e.stopPropagation();setEditing(!editing)};
 $('listTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
-  const all=SHOWN;playlist=b.dataset.v==='reset'?all:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
+  const all=SHOWN.filter(inTheme);playlist=b.dataset.v==='reset'?[...playlist.filter(i=>!inTheme(i)),...all]:[...playlist,...all.filter(i=>!playlist.includes(i))];listChanged()};
 function syncQ(){
   [...$('qChips').children].forEach(b=>b.classList.toggle('on',b.dataset.v===qMode));
   $('qStat').textContent=(qMode==='auto'?'자동'+(QL>3?'':' · 지금 '+QS.name):QS.name)+(QL>3?` · ${cv.width}×${cv.height}`:'');
