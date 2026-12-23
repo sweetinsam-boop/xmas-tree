@@ -3104,6 +3104,7 @@ function stepPlay(dt){
   for(let i=plBalls.length-1;i>=0;i--){const b=plBalls[i];b.t+=dt/.75;if(b.t>=1){b.hit.p=1;plBalls.splice(i,1);continue}
     b.x=b.x0+(b.x1-b.x0)*b.t;b.z=b.z0+(b.z1-b.z0)*b.t;b.y=.16+.14*Math.sin(b.t*PI);if(W3&&W3.on()&&TM<.5)W3.point(b.x,b.y,b.z,.016,1.1,1.15,1.25,0)}
   if(u>11.5)plSM.g=Math.min(1,(u-11.5)/14); // 둘이 14초 동안 아래부터 굴려 쌓는다
+  if(window.__dbgPl){const f=(x,z)=>{proj(x,.1,z);return(PX|0)+','+(PY|0)};window.__pl='놀이 '+PLAY.map(n=>{const c=CHARS.find(o=>o.n===n);return c?n+':'+f(Math.cos(c.a)*c.r,Math.sin(c.a)*c.r)+(c.off?'꺼짐':''):n+':없음'}).join(' ')+' 눈사람 '+f(Math.cos(plSM.a)*plSM.r,Math.sin(plSM.a)*plSM.r)+' g'+plSM.g.toFixed(2)+' 수'+SNOWMEN.length}
   if(plSM.g>=1&&!plSM.done){plSM.done=1;const live=SNOWMEN.filter(s=>!s.melt);if(live.length>SM_MAX)live[0].melt=T}
 }
 function drawPlayFX(){if(!plBalls.length||W3&&W3.on()&&TM<.5)return;cx.globalCompositeOperation='source-over';cx.fillStyle='#f4f8ff'; // 3D를 못 쓰는 기기의 눈뭉치
@@ -5343,7 +5344,7 @@ if(/[?&]debug=1/.test(location.search)){
     if(last){const g=now-last;gaps.push(g);if(g>50)P.long++;if(g>P.worst)P.worst=g}last=now;works.push(w);P.work+=w;P.frames++;P.draws+=di-d0;wdi+=di-d0;wn++};
   const pc=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,b.length*p|0)]:0},f1=v=>v.toFixed(1);
   setInterval(()=>{const sec=(performance.now()-P.t0)/1000,n=gaps.length,avg=n?gaps.reduce((x,y)=>x+y,0)/n:0,wa=works.length?works.reduce((x,y)=>x+y,0)/works.length:0;
-    hud.textContent=(window.__err?'오류 '+window.__err+'\n':'')+(typeof ANS!=='undefined'?'동물 '+ANS.map(m=>m.a.e+(m.vis?Math.round(m.sx)+','+Math.round(m.sy):'숨음')).join(' ')+' 눈 '+(snAcc*100|0)+'%\n':'')+`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
+    window.__dbgPl=1;hud.textContent=(window.__pl?window.__pl+'\n':'')+(window.__err?'오류 '+window.__err+'\n':'')+(typeof ANS!=='undefined'?'동물 '+ANS.map(m=>m.a.e+(m.vis?Math.round(m.sx)+','+Math.round(m.sy):'숨음')).join(' ')+' 눈 '+(snAcc*100|0)+'%\n':'')+`지금  FPS ${f1(n?1000/avg:0)}  간격 p95 ${f1(pc(gaps,.95))}ms  최대 ${f1(n?Math.max(...gaps):0)}ms  작업 ${f1(wa)}ms  그리기 ${wn?wdi/wn|0:0}/장  GPU ${GLB&&GLB.ok?'켬 '+(wn?wgl/wn|0:0)+'점/장':'끔'+(GLB&&GLB.err?'('+GLB.err+')':'')}\n`+
       `누적 ${sec|0}초  평균 FPS ${f1(P.frames/sec)}  끊김(>50ms) ${P.long}회  최장 ${P.worst|0}ms  평균 작업 ${f1(P.frames?P.work/P.frames:0)}ms\n`+
       `화질 ${QS.name}(${qMode})  해상도 ${cv.width}×${cv.height}  배율 ${DPR.toFixed(2)}`;
     gaps=[];works=[];wdi=wn=wgl=0},1000);
