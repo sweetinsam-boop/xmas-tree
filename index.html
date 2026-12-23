@@ -1086,8 +1086,8 @@ function drawXmas(dt){
     // 3. 인사말
     const ta=Math.min(1,Math.max(0,(t-1.5)/1.5),(XMAS_DUR-3-t)/1.5);if(ta>0){const fs=Math.round(Math.min(W*.075,H*.06,56*SC_));cx.globalCompositeOperation='source-over';cx.globalAlpha=ta*(1-K);
       cx.textAlign='center';cx.textBaseline='middle';cx.shadowColor='rgba(255,190,90,.55)';cx.shadowBlur=fs*.5;cx.fillStyle='#ffe3a3';
-      cx.font=`600 ${fs}px 'Diphylleia','IM Fell English SC',serif`;cx.fillText('Merry Christmas',W/2,H*.2);
-      cx.font=`500 ${Math.round(fs*.55)}px ${KFONT}`;cx.fillText('메리 크리스마스, 모두에게 기쁨이 가득하길',W/2,H*.2+fs*.95);cx.shadowBlur=0}}
+      cx.font=`600 ${fs}px 'Diphylleia','IM Fell English SC',serif`;const ty=starPos.vis&&starPos.y<H*.4?H*.84:H*.2;cx.fillText('Merry Christmas',W/2,ty); // 별이 위쪽에 있으면 글자는 아래 눈밭 위에
+      cx.font=`500 ${Math.round(fs*.55)}px ${KFONT}`;cx.fillText('메리 크리스마스, 모두에게 기쁨이 가득하길',W/2,ty+fs*.95);cx.shadowBlur=0}}
   if(XG.length){cx.globalCompositeOperation='source-over';
     for(let i=XG.length-1;i>=0;i--){const g=XG[i];g.l-=dt;if(g.l<=0||g.y>H+30){XG.splice(i,1);continue}g.vy=Math.min(70*SC_,g.vy+40*SC_*dt);g.x+=(g.vx+Math.sin(T*2+i)*12*SC_)*dt;g.y+=g.vy*dt;g.r+=dt*.4;
       cx.globalAlpha=Math.min(1,g.l)*(1-K)*.95;cx.save();cx.translate(g.x,g.y);cx.rotate(g.r);cx.drawImage(giftImg,-g.s/2,-g.s/2,g.s,g.s);cx.restore()}}
@@ -3031,20 +3031,25 @@ if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.reque
 // ---------- 배경 동물: 멀리 설원에서 겨울 동물들이 가끔 장난치며 지나간다(작게, 가끔만). 누르면 그때만 한마디 한다 ----------
 // ---------- 달: 밤새 하늘을 천천히 가로지른다(실제 하늘처럼 한 시간에 15도). 누르면 떡방아 찧던 달토끼가 뛰어나와 항의한다 ----------
 const MOON_DPH=15; // 달이 한 시간에 움직이는 각도(도). 더 빠르게 하려면 이 값만 키우면 된다
-const MOONV=new Float32Array([-.364,.201,-.909]); // 처음 자리는 예전 고정 달과 같다
+const MOOND=new Float32Array([-.364,.201,-.909]),MOONV=new Float32Array(MOOND); // MOOND 달 방향(처음 자리는 예전 고정 달과 같다), MOONV 방향×밝기(셰이더로 보낸다)
+let moonK=1,moonOff=-99; // 달토끼가 화나서 불을 끄면 moonOff까지 어두워진다
 function updMoon(){ // 동쪽 지평선(왼쪽)에서 떠 남쪽 하늘(높이 약 13도)을 지나 서쪽(오른쪽)으로 진다. 12시간에 한 번 건너고, 산 아래로 지면 다시 동쪽에서 뜬다
   const p=(.379+T*MOON_DPH/180/3600)%1,az=-PI/2+p*PI,el=.25*Math.sin(p*PI)-.03,c=Math.cos(el);
-  MOONV[0]=c*Math.sin(az);MOONV[1]=Math.sin(el);MOONV[2]=-c*Math.cos(az)}
-const BUN=['떡 찧는 중이니까 건들지 마!','아, 또 누르네? 방아 찧는 중이라고!','진짜 화낸다! 떡 다 쏟을 뻔했잖아!','으아아! 절굿공이로 콩 한다?!','그만! 오늘 떡 안 나눠 줄 거야!'];
+  MOOND[0]=c*Math.sin(az);MOOND[1]=Math.sin(el);MOOND[2]=-c*Math.cos(az);
+  moonK+=((T<moonOff?.12:1)-moonK)*Math.min(1,dt_m()*(T<moonOff?2.5:.6)); // 탁 꺼지고, 다시 켤 때는 천천히
+  if(T>=moonOff&&moonOff>0&&moonK>.98){moonOff=-99;bunLv=0}
+  for(let i=0;i<3;i++)MOONV[i]=MOOND[i]*moonK}
+let mLast=0;const dt_m=()=>{const d=Math.min(.1,Math.max(0,T-mLast));mLast=T;return d};
+const BUN=['떡 찧는 중이니까 건들지 마!','아, 또 누르네? 방아 찧는 중이라고!','진짜 화낸다! 떡 다 쏟을 뻔했잖아!','으아아! 절굿공이로 콩 한다?!','됐어! 달 불 꺼 버릴 거야!!']; // 다섯 번째에는 달 불을 끄고 30초 뒤 슬그머니 다시 켠다
 let bunT=-99,bunLv=0,bunS='',bunX=0,bunY=0,bunR=0;
 function moonScr(){ // 달이 화면 어디에 있는지(없으면 false)
-  if(typeof W3==='undefined'||!W3||!W3.on()||FX.gl>.5||MOONV[1]<.01)return false;
-  proj(CX+MOONV[0]*60,CY+MOONV[1]*60,CZ+MOONV[2]*60);if(PZ<=0||PX<-40||PX>W+40||PY<-40||PY>H+40)return false;
+  if(typeof W3==='undefined'||!W3||!W3.on()||FX.gl>.5||MOOND[1]<.01)return false;
+  proj(CX+MOOND[0]*60,CY+MOOND[1]*60,CZ+MOOND[2]*60);if(PZ<=0||PX<-40||PX>W+40||PY<-40||PY>H+40)return false;
   bunX=PX;bunY=PY;bunR=FOC/PZ*60*.021;return true}
-function tapMoon(x,y){if(T-bunT<3.4||!moonScr())return false; // 토끼가 나와 있는 동안은 다시 부르지 않는다
+function tapMoon(x,y){if(T-bunT<3.4||T<moonOff||!moonScr())return false; // 토끼가 나와 있는 동안은 다시 부르지 않는다
   if(Math.hypot(x-bunX,y-bunY)>Math.max(44*SC_,bunR*2.2))return false;
   bunLv=T-bunT<18?Math.min(BUN.length-1,bunLv+1):0;bunS=BUN[bunLv]; // 18초 안에 또 누르면 점점 더 화낸다
-  bunT=T;addRing(bunX,bunY,70*SC_,1);playChime(0,0);return true}
+  bunT=T;if(bunLv===BUN.length-1)moonOff=T+3.2+30;addRing(bunX,bunY,70*SC_,1);playChime(0,0);return true}
 const bunImg=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.font='72px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🐇',48,52);
   if(g.getImageData(48,52,1,1).data[3]<10&&g.getImageData(40,60,1,1).data[3]<10){g.fillStyle='#f4f0ea';g.beginPath();g.ellipse(48,62,22,18,0,0,TAU);g.ellipse(48,36,13,12,0,0,TAU);g.ellipse(42,16,4,13,-.2,0,TAU);g.ellipse(54,16,4,13,.2,0,TAU);g.fill()}return c})(); // 그림 글자가 없는 기기는 흰 토끼 모양
 function drawMoonBun(){
@@ -3169,8 +3174,8 @@ function drawXmas(dt){
     // 3. 인사말
     const ta=Math.min(1,Math.max(0,(t-1.5)/1.5),(XMAS_DUR-3-t)/1.5);if(ta>0){const fs=Math.round(Math.min(W*.075,H*.06,56*SC_));cx.globalCompositeOperation='source-over';cx.globalAlpha=ta*(1-K);
       cx.textAlign='center';cx.textBaseline='middle';cx.shadowColor='rgba(255,190,90,.55)';cx.shadowBlur=fs*.5;cx.fillStyle='#ffe3a3';
-      cx.font=`600 ${fs}px 'Diphylleia','IM Fell English SC',serif`;cx.fillText('Merry Christmas',W/2,H*.2);
-      cx.font=`500 ${Math.round(fs*.55)}px ${KFONT}`;cx.fillText('메리 크리스마스, 모두에게 기쁨이 가득하길',W/2,H*.2+fs*.95);cx.shadowBlur=0}}
+      cx.font=`600 ${fs}px 'Diphylleia','IM Fell English SC',serif`;const ty=starPos.vis&&starPos.y<H*.4?H*.84:H*.2;cx.fillText('Merry Christmas',W/2,ty); // 별이 위쪽에 있으면 글자는 아래 눈밭 위에
+      cx.font=`500 ${Math.round(fs*.55)}px ${KFONT}`;cx.fillText('메리 크리스마스, 모두에게 기쁨이 가득하길',W/2,ty+fs*.95);cx.shadowBlur=0}}
   if(XG.length){cx.globalCompositeOperation='source-over';
     for(let i=XG.length-1;i>=0;i--){const g=XG[i];g.l-=dt;if(g.l<=0||g.y>H+30){XG.splice(i,1);continue}g.vy=Math.min(70*SC_,g.vy+40*SC_*dt);g.x+=(g.vx+Math.sin(T*2+i)*12*SC_)*dt;g.y+=g.vy*dt;g.r+=dt*.4;
       cx.globalAlpha=Math.min(1,g.l)*(1-K)*.95;cx.save();cx.translate(g.x,g.y);cx.rotate(g.r);cx.drawImage(giftImg,-g.s/2,-g.s/2,g.s,g.s);cx.restore()}}
@@ -3557,14 +3562,14 @@ c+=mix(vec3(1.,.86,.68),vec3(.72,.85,1.),q.x)*mg*exp(-r*r*.8)*(.75+.25*sin(uT*(1
 vec3 aur(vec3 d){if(d.y<.02)return vec3(0.);float az=atan(d.x,-d.z)/6.2832;vec3 c=vec3(0.);for(int k=0;k<3;k++){float fk=float(k);float w=texture(uN,vec2(az*2.+uT*.004*(1.+fk),.13+fk*.31+uT*.003)).r;float w2=texture(uN,vec2(az*5.-uT*.007,.5+fk*.2)).g;
 float y0=.09+.065*fk+(w-.5)*.26,y=(d.y-y0);float ray=.45+.55*texture(uN,vec2(az*26.+w*.6+uT*.004,.2+fk*.37)).g*1.6;float i=smoothstep(0.,.018,y)*exp(-max(y,0.)*(9.-2.*fk))*smoothstep(.3,.62,w2+.12)*ray;
 c+=mix(vec3(.10,.95,.50),vec3(.42,.22,.95),smoothstep(0.,.2,y+.05*fk))*i;}return c*(.75+.45*uMe+.25*uMb);}
-void main(){vec3 d=normalize(uF+uR*v.x/uP.x+uU*(v.y-.06)/uP.y);vec3 col;float az=atan(d.x,-d.z)/6.2832;vec3 L=${MOON};
+void main(){vec3 d=normalize(uF+uR*v.x/uP.x+uU*(v.y-.06)/uP.y);vec3 col;float az=atan(d.x,-d.z)/6.2832;vec3 L=normalize(${MOON});float mk=length(${MOON});
 vec3 hz=dome(normalize(vec3(d.x,.012,d.z)));
 if(d.y>0.){col=dome(d);
  float mw=dot(d,normalize(vec3(.55,.62,.3)));float mn=texture(uN,d.xz*.6/(1.+d.y)).r;col+=vec3(.05,.062,.12)*exp(-mw*mw*26.)*mn*mn*3.*smoothstep(.05,.4,d.y);
  col+=stars(d);
  float ma=acos(clamp(dot(d,L),-1.,1.));vec2 mp=vec2(dot(d,normalize(cross(vec3(0,1,0),L))),d.y-L.y)/.021;float mr=length(mp);
  vec3 mc=vec3(1.3,1.22,1.08)*(.72+.45*texture(uN,mp*.10+.3).r)*(1.-.25*mr*mr);
- col=mix(col,mc,smoothstep(1.05,.95,mr));col+=vec3(.16,.19,.30)*exp(-ma*11.)*.5+vec3(.9,.85,.75)*exp(-ma*70.)*.35;
+ col=mix(col,mc*(.1+.9*mk),smoothstep(1.05,.95,mr));col+=(vec3(.16,.19,.30)*exp(-ma*11.)*.5+vec3(.9,.85,.75)*exp(-ma*70.)*.35)*mk;
  if(uAu>.01)col+=aur(d)*uAu*.42;
  float cl=texture(uN,vec2(az*3.+uT*.0009,d.y*2.4)).r*.6+texture(uN,vec2(az*7.-uT*.0006,d.y*6.)).g*.4;col=mix(col,hz*1.05+vec3(.012,.013,.022),smoothstep(.50,.78,cl)*.42*smoothstep(.30,.05,d.y));
  // 설산 두 겹: 능선 높이와 비탈의 밝고 어두운 면
@@ -3581,7 +3586,7 @@ if(d.y>0.){col=dome(d);
  vec2 u=p.xz;float lod=clamp(t*.12,0.,1.);
  vec2 e=vec2(.004,0.);float a0=texture(uN,u*.16).r*1.+texture(uN,u*.55+.3).g*.28,ax=texture(uN,(u)*.16+e.xy).r+texture(uN,u*.55+.3+e.xy*3.4).g*.28,az_=texture(uN,u*.16+e.yx).r+texture(uN,u*.55+.3+e.yx*3.4).g*.28;
  vec2 gd=vec2(ax-a0,az_-a0)*mix(6.,1.2,lod);vec2 fn=(texture(uN,u*2.7).rg-.5)*.16*(1.-lod)*(1.-lod);vec3 n=normalize(vec3(-gd.x-fn.x,1.,-gd.y-fn.y));
- vec3 amb=vec3(.0085,.023,.066)*(.75+.5*n.y*n.y)*(.75+.5*a0);float ml=max(dot(n,L),0.);
+ vec3 amb=vec3(.0085,.023,.066)*(.75+.5*n.y*n.y)*(.75+.5*a0);float ml=max(dot(n,L),0.)*mk;
  // 달이 만드는 트리 그림자
  vec2 ld=normalize(-L.xz);float al=dot(u,ld),ac=abs(dot(u,vec2(-ld.y,ld.x)));float sh=smoothstep(-.1,.15,al)*smoothstep(3.4,.4,al)*smoothstep(.10,-.08,ac-.42*(1.-al/3.6))*uLit*uSo;
  vec3 c=amb*.95+vec3(.050,.072,.125)*ml*1.25*(1.-.6*sh);
