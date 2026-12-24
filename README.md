@@ -1,4 +1,4 @@
-# 🎄 별빛 캐럴 트리 (Starlight Carol Tree)
+# 별빛 캐럴 트리 (Starlight Carol Tree)
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-ffd27a?style=for-the-badge&logo=github)](https://sweetinsam-boop.github.io/xmas-tree/)
 [![Single HTML](https://img.shields.io/badge/Zero%20Dependency-Single%20HTML-2fae63?style=for-the-badge)]()
@@ -7,13 +7,13 @@
 PC 모니터·태블릿·스마트폰 화면에 켜두기 좋은 **인터랙티브 크리스마스트리 웹 모션 그래픽**입니다.  
 외부 라이브러리나 빌드 없이 **단일 HTML 파일(WebGL2 + Canvas 2D + Web Audio)**만으로 동작합니다.
 
-👉 **바로 열기 (설치 불필요)**: https://sweetinsam-boop.github.io/xmas-tree/
+**바로 열기 (설치 불필요)**: https://sweetinsam-boop.github.io/xmas-tree/
 
 ![별빛 캐럴 트리 미리보기](preview.png)
 
 ---
 
-## ✨ 주요 기능
+## 주요 기능
 
 - **푸른 저녁 설산 앞의 3D 전나무**
   - 가지마다 바늘잎을 하나하나 세운 3D 트리에 유리·무광·글리터 오너먼트, 금빛 구슬 줄, 리본 묶은 선물 상자를 달았습니다. 전구가 켜지면 바로 옆 바늘잎과 눈이 그 색으로 물들고, 음악에 맞춰 켜지는 전구도 똑같이 잎을 비춥니다.
@@ -88,7 +88,7 @@ PC 모니터·태블릿·스마트폰 화면에 켜두기 좋은 **인터랙티�
 
 ---
 
-## 🎵 수록곡 (퍼블릭 도메인 30곡: 잔잔한 테마 19곡, 경쾌한 테마 11곡)
+## 수록곡 (퍼블릭 도메인 30곡: 잔잔한 테마 19곡, 경쾌한 테마 11곡)
 
 곡마다 원래 한 바퀴(악보의 반복 포함)를 2~3분이 되도록 2~5바퀴 이어 연주합니다. 중간 바퀴는 같은 선율에 한 옥타브 위 겹음을 더하거나 선율을 한 옥타브 올린 변주이고, 마지막 바퀴는 원래 선율로 끝납니다. 템포·음량 보정·울림·테마는 그대로입니다. 짐노페디·트로이메라이·달빛·야상곡·G선상의 아리아·비창 2악장은 Mutopia 원본을 LilyPond로 MIDI로 바꿔 음을 뽑고, 이미 들어 있던 앞부분과 같게 나오는지 대조한 뒤 뒷부분을 더 옮겼습니다(표의 출처 칸). 이 곡들과 평균율 전주곡, 빗방울 전주곡, 골드베르크 아리아는 한 바퀴만 연주합니다.
 
@@ -142,7 +142,7 @@ Paul Hardy 악보집의 채보에는 CC BY-NC-SA 표시가 있습니다. 여기�
 
 ---
 
-## 🚀 사용 방법
+## 사용 방법
 
 ### 1. 웹에서 바로 실행 (추천)
 브라우저에서 [https://sweetinsam-boop.github.io/xmas-tree/](https://sweetinsam-boop.github.io/xmas-tree/) 를 열고 화면을 탭하거나 `불 켜고 캐럴 듣기`를 누르면 캐럴이 시작됩니다.  
@@ -159,7 +159,7 @@ open xmas-tree/index.html
 
 ---
 
-## 🛠 기술 스택
+## 기술 스택
 
 - **WebGL2**: 바늘잎·눈·오너먼트 인스턴싱, 잎마다 가까운 전구 4개의 빛 계산, 유리 반사, HDR 빛 번짐(블룸), 셰이더로 그린 하늘·산·눈밭
 - **Canvas 2D**: 썰매 뒤 별가루·불꽃·말풍선·문자 화면을 같은 카메라로 겹쳐 그림
@@ -170,20 +170,21 @@ open xmas-tree/index.html
 
 ---
 
-## 🧪 개발용
+## 개발용
 
 - `node tests/test_scene.js`: 3D와 대체 그림에서 모든 장면·누르기·화질 전환·GPU 화면 복구를 확인합니다(playwright 필요).
+- `node tests/test_chars.js`: 파일에 이모지가 없는지 확인합니다. 이모지가 있으면 회사 내부망으로 옮길 수 없습니다.
 - `node tools/bake_fallback.js`: 트리·배경·인물의 모양이나 색을 바꾼 뒤 대체 그림을 다시 찍어 `index.html`에 넣습니다.
 
 ---
 
-## 🌍 English Summary
+## English Summary
 
 **Starlight Carol Tree** is a zero-dependency, single-file interactive Christmas tree screensaver built with WebGL2, Canvas 2D and Web Audio API.
 
 - **Live Demo**: https://sweetinsam-boop.github.io/xmas-tree/
 - **Highlights**: A 3D fir with individually modelled needles lit by its own bulbs, glass ornaments and a blue-hour alpine backdrop, seamless morphing into ASCII text mode, 6 cinematic camera scenes (`MERRY CHRISTMAS` morphing included), flying Santa & Rudolph sleigh across the distant sky, dynamic snowstorm & accumulation, interactive click/tap starbursts & chimes, and a realistic **Web Audio Music Box (steel tine overtones + wood reverb)** playing 6 public-domain Christmas classics (*Jingle Bells*, *Dance of the Sugar Plum Fairy*, *Silent Night*, *Greensleeves*, *The First Noel*, *We Wish You a Merry Christmas*).
 
-## 📄 License
+## License
 
 MIT License — 자유롭게 사용, 수정, 공유할 수 있습니다.

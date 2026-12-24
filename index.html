@@ -1004,20 +1004,50 @@ if(coarse){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.reque
 // ---------- 배경 동물: 멀리 설원에서 겨울 동물들이 가끔 장난치며 지나간다(작게, 가끔만). 누르면 그때만 한마디 한다 ----------
 const CAM_TURN=.5; // 장면 카메라가 도는 빠르기 배율(12월 23일 영한님: 어지러워서 절반으로). 시작 장면은 그대로
 const KFONT=document.getElementById('v2d')?"'IBM Plex Sans KR',sans-serif":"'Gowun Batang',sans-serif"; // 3D 화면 문서에만 v2d가 있다
-const ANI=[ // e: 그림 글자(그리지 못하면 f), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
-  {e:'🐻‍❄️',f:'🐻',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
-  {e:'🦌',k:'prance',sp:.55,h:.18,say:['루돌프 형 어디 갔어요?','나도 썰매 끌고 싶다!','뿔이 좀 무거워요..']},
-  {e:'🐧',k:'waddle',sp:.28,h:.12,say:['남극에서 왔어요!','미끄럼 타자~','북극곰이랑 친구 됐어요!']},
-  {e:'🦝',k:'scurry',sp:.5,h:.1,say:['킁킁, 쿠키 냄새!','맛있는 거 없나~','쉿, 숨바꼭질 중이야']},
-  {e:'🐿️',f:'🐿',k:'hop',sp:.62,h:.08,say:['도토리 어디 숨겼더라?','나무 꼭대기 별 갖고 싶다!','빨리빨리!']},
-  {e:'🦊',k:'pounce',sp:.45,h:.11,say:['눈 속에 뭐가 있지?','폴짝!','꼬리가 제일 따뜻해']},
-  {e:'🐇',k:'hop',sp:.5,h:.09,say:['깡총깡총!','당근 선물 받고 싶어요','눈이 너무 좋아!']},
-  {e:'🐦',k:'fly',sp:.6,h:.07,say:['짹짹! 메리 크리스마스!','트리에 앉아도 돼요?','노래 좋다~']}];
+// 배경 동물·달토끼·선물을 코드로 직접 그린다(72칸 기준, 왼쪽을 본다). 코드에 이모지를 넣으면 내부망으로 옮길 수 없다: tests/test_chars.js
+function critter(k,S){const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.scale(S/72,S/72);g.lineCap=g.lineJoin='round';
+  const fill=(col,x,y,r)=>{g.fillStyle=col;g.fill();const s=g.createRadialGradient(x-r*.35,y-r*.45,r*.1,x,y,r*1.15);s.addColorStop(0,'rgba(255,255,255,.38)');s.addColorStop(.5,'rgba(255,255,255,0)');s.addColorStop(1,'rgba(20,24,60,.32)');g.fillStyle=s;g.fill()}; // 왼쪽 위에서 빛을 받은 입체 느낌
+  const e=(col,x,y,a,b=a,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);fill(col,x,y,Math.max(a,b))};
+  const f=(col,x,y,a,b=a,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fillStyle=col;g.fill()};
+  const l=(col,w,...p)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+  const tri=(col,...p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();fill(col,p[0][0],p[0][1],14);g.strokeStyle=col;g.lineWidth=2;g.stroke()};
+  const legs=(col,w,y,...xs)=>xs.forEach(x=>l(col,w,[x,y],[x,67-w/2]));
+  const face=(x,y,d,r=2.5)=>{for(const s of[-1,1]){f('#1b1a26',x+s*d,y,r,r*1.2);f('#fff',x+s*d-r*.3,y-r*.45,r*.38);f('rgba(255,120,130,.4)',x+s*(d+2.6),y+r*2,2.4,1.5)}}; // 큰 눈과 볼
+  if(k==='bear'){e('#e9eef6',62,43,4);legs('#d3dbe8',9,50,32,56);legs('#eef2f8',9,50,25,49);e('#f3f6fb',42,45,21,14);
+    e('#e9eef6',11,20,5);e('#e9eef6',31,20,5);f('#f0b9bf',11,20.5,2.4);f('#f0b9bf',31,20.5,2.4);e('#f8fafd',21,31,15,13.5);e('#fff',19,37,6.5,4.8);f('#23222e',19,34.8,2.6,1.8);l('#23222e',1,[19,36.5],[19,39]);face(20,29.5,7)}
+  else if(k==='deer'){for(const s of[-1,1]){const x=22+s*4;l('#8a6a48',2.4,[x,18],[x+s*4,10],[x+s*3,3]);l('#8a6a48',2,[x+s*4,11],[x+s*10,6]);l('#8a6a48',2,[x+s*2.5,14.5],[x+s*8,14])}
+    e('#fff3e2',61,37,4,5,.5);legs('#8f5f38',4.6,46,34,57);legs('#a9713f',4.6,46,29,52);e('#b97c46',43,42,18,10.5);for(const[x,y]of[[40,36],[47,35],[53,38],[45,40]])f('#f6dcb8',x,y,1.5);e('#b97c46',28,36,7,10,.5);
+    e('#a9713f',9.5,22,6,3,.5);e('#a9713f',34.5,22,6,3,-.5);e('#c4874f',22,26,11,11.5);e('#f3dcc0',20.5,32,6,4.6);f('#3a2620',20.5,30,2.6,1.9);face(21.5,24.5,5.6,2.4)}
+  else if(k==='penguin'){e('#f39a2d',28,66,6.5,2.8);e('#f39a2d',42,66,6.5,2.8);e('#27304d',55,45,4.5,13,-.45);e('#2c3657',36,42,18,24);f('#f6f9ff',32,47,13,17.5);e('#27304d',19,46,4.2,12,.4);
+    e('#2c3657',34,21,16,15);f('#f6f9ff',26.5,23.5,8,9);f('#f6f9ff',37,23.5,8,9);tri('#f7a833',[25,26],[37,26],[29,32]);face(31.5,21.5,6)}
+  else if(k==='raccoon'){for(const[x,y,q]of[[52,45,0],[57,40,1],[61,34,0],[63.5,27.5,1],[64,21.5,0]])e(q?'#3a3d4a':'#8c919f',x,y,6.4,5.6,-.8);legs('#33353f',6,54,31,50);legs('#3f424e',6,54,26,45);e('#8c919f',38,49,17,12);
+    e('#5b5f6d',11,19,5.5,6,-.4);e('#5b5f6d',33,19,5.5,6,.4);f('#d9dce4',11.5,20,2.6,3);f('#d9dce4',32.5,20,2.6,3);e('#9a9fad',22,31,16,13);f('#eef0f5',22,27,11,5.5);f('#2b2d38',14.5,31,6.4,4.6,-.35);f('#2b2d38',28.5,31,6.4,4.6,.35);
+    e('#f4f5f9',20.5,37,6,4.4);f('#1f1f29',20.5,35,2.4,1.7);for(const x of[15.5,27.5]){f('#fff',x,30.5,2.9);f('#14131c',x,30.8,2.1,2.4);f('#fff',x-.7,29.8,.8)}}
+  else if(k==='squirrel'){e('#a4562a',56,50,9,14,.35);e('#b7632f',59,31,10,15,-.25);e('#c97840',52,19,9,8);f('rgba(255,214,160,.45)',58,32,4,11,-.2);e('#a9592c',45,64,9,3.6);e('#bf6a35',38,51,13,15);f('#fbe6cc',32,53,7.5,11);
+    tri('#a9592c',[14,20],[16,8],[23,17]);tri('#a9592c',[29,17],[36,8],[37,20]);e('#c97840',25,27,14.5,13);e('#fbe6cc',23,33,7,5);f('#3a2620',23,30.8,2,1.5);face(24.5,26,6.4);
+    e('#c98d4b',24,49,4.6,5.4);e('#7a4a28',24,44.8,5.6,3);l('#7a4a28',1.6,[24,42],[24,40]);e('#bf6a35',30,49,5.5,3,.2)}
+  else if(k==='fox'){e('#e8762c',59,43,12,7.5,-.75);e('#fff6ea',66,34.5,5.4,4.8,-.75);legs('#4a2a22',5.4,54,31,52);legs('#5b3327',5.4,54,26,47);e('#ea7a2e',39,48,17,10.5);e('#fff6ea',26,51,6.5,7);
+    tri('#e8762c',[8,24],[9,7],[21,17]);tri('#e8762c',[25,17],[36,7],[37,24]);tri('#4a2a22',[11,17],[11,11],[15.5,15]);tri('#4a2a22',[30,15],[34,11],[34,17]);e('#f0863a',22,30,15.5,12);
+    f('#fff6ea',13.5,35,7,5.5,.35);f('#fff6ea',29.5,35,7,5.5,-.35);e('#fff6ea',21,37.5,5.6,4.4);f('#2a1c1c',21,35.6,2.5,1.8);face(21.5,29.5,6.6)}
+  else if(k==='rabbit'){e('#fff',61,52,5.5);e('#e4e6ee',51,64,10,3.8);e('#e4e6ee',28,64.5,6,3.2);e('#f4f3f7',44,52,17,13.5);e('#f4f3f7',30,55,8,9);
+    e('#eceaf1',17,14,4.8,13.5,-.16);e('#eceaf1',31,14,4.8,13.5,.2);f('#f5b6c0',17,15,2.3,9.5,-.16);f('#f5b6c0',31,15,2.3,9.5,.2);e('#fbfafd',24,34,14.5,13);e('#fff',22.5,39.5,5.6,4);f('#e8788a',22.5,37.4,2,1.4);face(23.5,32.5,6.4)}
+  else if(k==='bird'){tri('#8f2430',[50,42],[69,38],[67,48]);e('#d5404a',38,42,18,13.5,-.1);f('#ffe9d6',31,47,10,7.5);e('#a92c39',47,27,7,16,.55);e('#c23843',42,30,6,14,.3);
+    tri('#c23843',[20,20],[27,8],[31,20]);e('#dd4a52',24,30,12.5,12);tri('#f7a833',[13,30],[13,36],[4,33]);f('#3a2028',14.2,33,2.4,4.2);f('#1b1a26',21,28,2.7,3.2);f('#fff',20.2,26.8,1);f('rgba(255,150,140,.5)',24,34.5,2.8,1.8)}
+  else{const box=(col,x,y,w,h)=>{g.beginPath();g.rect(x,y,w,h);fill(col,x+w/2,y+h/2,Math.max(w,h)*.75)}; // 선물
+    box('#d83a4a',13,33,46,32);box('#ffd27a',32,33,8,32);e('#ffd27a',27,18,9,5.5,.5);e('#ffd27a',45,18,9,5.5,-.5);f('#c98f2e',27.5,18.5,4.4,2.2,.5);f('#c98f2e',44.5,18.5,4.4,2.2,-.5);box('#e84c5a',9,23,54,12);box('#ffe09a',32,23,8,12);e('#ffe09a',36,21,4.4,4)}
+  return c}
+const ANI=[ // e: 그림 이름(critter), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
+  {e:'bear',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
+  {e:'deer',k:'prance',sp:.55,h:.18,say:['루돌프 형 어디 갔어요?','나도 썰매 끌고 싶다!','뿔이 좀 무거워요..']},
+  {e:'penguin',k:'waddle',sp:.28,h:.12,say:['남극에서 왔어요!','미끄럼 타자~','북극곰이랑 친구 됐어요!']},
+  {e:'raccoon',k:'scurry',sp:.5,h:.1,say:['킁킁, 쿠키 냄새!','맛있는 거 없나~','쉿, 숨바꼭질 중이야']},
+  {e:'squirrel',k:'hop',sp:.62,h:.08,say:['도토리 어디 숨겼더라?','나무 꼭대기 별 갖고 싶다!','빨리빨리!']},
+  {e:'fox',k:'pounce',sp:.45,h:.11,say:['눈 속에 뭐가 있지?','폴짝!','꼬리가 제일 따뜻해']},
+  {e:'rabbit',k:'hop',sp:.5,h:.09,say:['깡총깡총!','당근 선물 받고 싶어요','눈이 너무 좋아!']},
+  {e:'bird',k:'fly',sp:.6,h:.07,say:['짹짹! 메리 크리스마스!','트리에 앉아도 돼요?','노래 좋다~']}];
 const ANIMG=new Map();
 function aniImg(a,flip){const key=a.e+(flip?1:0);let c=ANIMG.get(key);if(c)return c;
-  c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.font='56px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
-  let ch=a.e;if(a.f&&g.measureText(a.e).width>70)ch=a.f; // 합친 그림 글자를 못 그리는 기기는 기본 그림으로
-  if(flip){g.translate(72,0);g.scale(-1,1)}g.fillText(ch,36,62);ANIMG.set(key,c);return c}
+  c=critter(a.e,216);if(flip){const s=c;c=document.createElement('canvas');c.width=c.height=216;const g=c.getContext('2d');g.translate(216,0);g.scale(-1,1);g.drawImage(s,0,0)}ANIMG.set(key,c);return c}
 // 배경 요소는 한 번에 하나씩: 하늘 산타, 배경 동물, 크리스마스 장면, 인형 놀이가 서로 겹쳐 나오지 않게 한다(별똥별은 이것들이 없을 때만)
 function extraBusy(me){const xmasOn=T-xm.t<XMAS_DUR,ani=ANS.some(m=>m.vis),doll=typeof dollBusy==='function'&&dollBusy();
   return xmasOn&&me!=='santa'||santa.on&&me!=='santa'&&me!=='met'||ani&&me!=='ani'||doll&&me!=='doll'}
@@ -1132,8 +1162,7 @@ function drawXmas(dt){
       const q=(g.y-tty)/Math.max(1,tby-tty);if(q>0&&q<1&&Math.abs(g.x-(ttx+(tbx-ttx)*q))<tbw*q+g.s*.4)continue; // 트리에 가려진다
       cx.globalAlpha=Math.min(1,g.l,(hz-g.y)/14)*(1-K)*.95;cx.save();cx.translate(g.x,g.y);cx.rotate(g.r);cx.drawImage(giftImg,-g.s/2,-g.s/2,g.s,g.s);cx.restore()}}
   cx.globalAlpha=1}
-const giftImg=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🎁',32,35);
-  if(g.getImageData(32,34,1,1).data[3]<10){g.fillStyle='#d83a4a';g.fillRect(12,22,40,32);g.fillStyle='#ffd27a';g.fillRect(29,22,6,32);g.fillRect(12,34,40,6);g.fillRect(14,16,36,8)}return c})(); // 그림 글자가 없으면 그린 상자
+const giftImg=critter('gift',128);
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
 const GB_LG=(()=>{const g=cx.createLinearGradient(0,0,100,0);g.addColorStop(0,'#0d1c4a');g.addColorStop(.35,'#3766c9');g.addColorStop(.6,'#24479a');g.addColorStop(1,'#091232');return g})();
 const GG_RG=(()=>{const g=cx.createRadialGradient(0,0,70,0,0,104);g.addColorStop(0,'rgba(120,170,255,0)');g.addColorStop(.8,'rgba(130,180,255,.10)');g.addColorStop(.95,'rgba(190,220,255,.36)');g.addColorStop(1,'rgba(150,200,255,0)');return g})();
@@ -3158,8 +3187,7 @@ function tapMoon(x,y){if(T-bunT<3.4||T<moonOff||!moonScr()||bunX<W*.2||bunX>W*.8
   if(Math.hypot(x-bunX,y-bunY)>Math.max(44*SC_,bunR*2.2))return false;
   bunLv=T-bunT<18?Math.min(BUN.length-1,bunLv+1):0;bunS=BUN[bunLv]; // 18초 안에 또 누르면 점점 더 화낸다
   bunT=T;if(bunLv===BUN.length-1)moonOff=T+3.2+30;addRing(bunX,bunY,70*SC_,1);playChime(0,0);return true}
-const bunImg=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.font='72px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🐇',48,52);
-  if(g.getImageData(48,52,1,1).data[3]<10&&g.getImageData(40,60,1,1).data[3]<10){g.fillStyle='#f4f0ea';g.beginPath();g.ellipse(48,62,22,18,0,0,TAU);g.ellipse(48,36,13,12,0,0,TAU);g.ellipse(42,16,4,13,-.2,0,TAU);g.ellipse(54,16,4,13,.2,0,TAU);g.fill()}return c})(); // 그림 글자가 없는 기기는 흰 토끼 모양
+const bunImg=critter('rabbit',288);
 function drawMoonBun(){
   const t=T-bunT;if(t>3.4||!moonScr())return;
   const out=sm(Math.min(1,t/.45)),back=sm(Math.max(0,(t-2.8)/.6)),k=out*(1-back),sz=Math.max(34*SC_,bunR*4.5)*(.3+.7*k);
@@ -3171,25 +3199,55 @@ function drawMoonBun(){
   const sw=t>.45&&t<2.8?-.6+.9*Math.abs(Math.sin(t*(6+bunLv*2))):-.3; // 절굿공이를 휘두른다
   cx.save();cx.translate(sz*.28,-sz*.05);cx.rotate(sw);cx.fillStyle='#b98250';cx.fillRect(-sz*.035,-sz*.5,sz*.07,sz*.5);cx.fillStyle='#d8a874';cx.beginPath();cx.ellipse(0,-sz*.52,sz*.1,sz*.07,0,0,TAU);cx.fill();cx.restore();
   cx.drawImage(bunImg,-sz/2,-sz/2,sz,sz);
-  if(bunLv>=2){cx.font=`${sz*.32|0}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('💢',-sz*.32,-sz*.38)}
+  if(bunLv>=2){cx.strokeStyle='#e0303a';cx.lineWidth=sz*.045;cx.lineCap='round';for(let i=0;i<4;i++){cx.save();cx.translate(-sz*.34,-sz*.4);cx.rotate(i*PI/2+.2);cx.beginPath();cx.moveTo(sz*.04,sz*.14);cx.quadraticCurveTo(sz*.04,sz*.04,sz*.14,sz*.04);cx.stroke();cx.restore()}} // 화난 표시
   cx.restore();cx.globalAlpha=1;
   const a=Math.min(1,(t-.35)*6,(2.9-t)*3);if(a>0)svBubble(x,y-sz*.62,bunS,a,Math.max(14,Math.min(22,sz*.3)),KFONT,bunLv>=2?'#c8203a':'#24476b')}
 const CAM_TURN=.5; // 장면 카메라가 도는 빠르기 배율(12월 23일 영한님: 어지러워서 절반으로). 시작 장면은 그대로
 const KFONT=document.getElementById('v2d')?"'IBM Plex Sans KR',sans-serif":"'Gowun Batang',sans-serif"; // 3D 화면 문서에만 v2d가 있다
-const ANI=[ // e: 그림 글자(그리지 못하면 f), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
-  {e:'🐻‍❄️',f:'🐻',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
-  {e:'🦌',k:'prance',sp:.55,h:.18,say:['루돌프 형 어디 갔어요?','나도 썰매 끌고 싶다!','뿔이 좀 무거워요..']},
-  {e:'🐧',k:'waddle',sp:.28,h:.12,say:['남극에서 왔어요!','미끄럼 타자~','북극곰이랑 친구 됐어요!']},
-  {e:'🦝',k:'scurry',sp:.5,h:.1,say:['킁킁, 쿠키 냄새!','맛있는 거 없나~','쉿, 숨바꼭질 중이야']},
-  {e:'🐿️',f:'🐿',k:'hop',sp:.62,h:.08,say:['도토리 어디 숨겼더라?','나무 꼭대기 별 갖고 싶다!','빨리빨리!']},
-  {e:'🦊',k:'pounce',sp:.45,h:.11,say:['눈 속에 뭐가 있지?','폴짝!','꼬리가 제일 따뜻해']},
-  {e:'🐇',k:'hop',sp:.5,h:.09,say:['깡총깡총!','당근 선물 받고 싶어요','눈이 너무 좋아!']},
-  {e:'🐦',k:'fly',sp:.6,h:.07,say:['짹짹! 메리 크리스마스!','트리에 앉아도 돼요?','노래 좋다~']}];
+// 배경 동물·달토끼·선물을 코드로 직접 그린다(72칸 기준, 왼쪽을 본다). 코드에 이모지를 넣으면 내부망으로 옮길 수 없다: tests/test_chars.js
+function critter(k,S){const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.scale(S/72,S/72);g.lineCap=g.lineJoin='round';
+  const fill=(col,x,y,r)=>{g.fillStyle=col;g.fill();const s=g.createRadialGradient(x-r*.35,y-r*.45,r*.1,x,y,r*1.15);s.addColorStop(0,'rgba(255,255,255,.38)');s.addColorStop(.5,'rgba(255,255,255,0)');s.addColorStop(1,'rgba(20,24,60,.32)');g.fillStyle=s;g.fill()}; // 왼쪽 위에서 빛을 받은 입체 느낌
+  const e=(col,x,y,a,b=a,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);fill(col,x,y,Math.max(a,b))};
+  const f=(col,x,y,a,b=a,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fillStyle=col;g.fill()};
+  const l=(col,w,...p)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+  const tri=(col,...p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();fill(col,p[0][0],p[0][1],14);g.strokeStyle=col;g.lineWidth=2;g.stroke()};
+  const legs=(col,w,y,...xs)=>xs.forEach(x=>l(col,w,[x,y],[x,67-w/2]));
+  const face=(x,y,d,r=2.5)=>{for(const s of[-1,1]){f('#1b1a26',x+s*d,y,r,r*1.2);f('#fff',x+s*d-r*.3,y-r*.45,r*.38);f('rgba(255,120,130,.4)',x+s*(d+2.6),y+r*2,2.4,1.5)}}; // 큰 눈과 볼
+  if(k==='bear'){e('#e9eef6',62,43,4);legs('#d3dbe8',9,50,32,56);legs('#eef2f8',9,50,25,49);e('#f3f6fb',42,45,21,14);
+    e('#e9eef6',11,20,5);e('#e9eef6',31,20,5);f('#f0b9bf',11,20.5,2.4);f('#f0b9bf',31,20.5,2.4);e('#f8fafd',21,31,15,13.5);e('#fff',19,37,6.5,4.8);f('#23222e',19,34.8,2.6,1.8);l('#23222e',1,[19,36.5],[19,39]);face(20,29.5,7)}
+  else if(k==='deer'){for(const s of[-1,1]){const x=22+s*4;l('#8a6a48',2.4,[x,18],[x+s*4,10],[x+s*3,3]);l('#8a6a48',2,[x+s*4,11],[x+s*10,6]);l('#8a6a48',2,[x+s*2.5,14.5],[x+s*8,14])}
+    e('#fff3e2',61,37,4,5,.5);legs('#8f5f38',4.6,46,34,57);legs('#a9713f',4.6,46,29,52);e('#b97c46',43,42,18,10.5);for(const[x,y]of[[40,36],[47,35],[53,38],[45,40]])f('#f6dcb8',x,y,1.5);e('#b97c46',28,36,7,10,.5);
+    e('#a9713f',9.5,22,6,3,.5);e('#a9713f',34.5,22,6,3,-.5);e('#c4874f',22,26,11,11.5);e('#f3dcc0',20.5,32,6,4.6);f('#3a2620',20.5,30,2.6,1.9);face(21.5,24.5,5.6,2.4)}
+  else if(k==='penguin'){e('#f39a2d',28,66,6.5,2.8);e('#f39a2d',42,66,6.5,2.8);e('#27304d',55,45,4.5,13,-.45);e('#2c3657',36,42,18,24);f('#f6f9ff',32,47,13,17.5);e('#27304d',19,46,4.2,12,.4);
+    e('#2c3657',34,21,16,15);f('#f6f9ff',26.5,23.5,8,9);f('#f6f9ff',37,23.5,8,9);tri('#f7a833',[25,26],[37,26],[29,32]);face(31.5,21.5,6)}
+  else if(k==='raccoon'){for(const[x,y,q]of[[52,45,0],[57,40,1],[61,34,0],[63.5,27.5,1],[64,21.5,0]])e(q?'#3a3d4a':'#8c919f',x,y,6.4,5.6,-.8);legs('#33353f',6,54,31,50);legs('#3f424e',6,54,26,45);e('#8c919f',38,49,17,12);
+    e('#5b5f6d',11,19,5.5,6,-.4);e('#5b5f6d',33,19,5.5,6,.4);f('#d9dce4',11.5,20,2.6,3);f('#d9dce4',32.5,20,2.6,3);e('#9a9fad',22,31,16,13);f('#eef0f5',22,27,11,5.5);f('#2b2d38',14.5,31,6.4,4.6,-.35);f('#2b2d38',28.5,31,6.4,4.6,.35);
+    e('#f4f5f9',20.5,37,6,4.4);f('#1f1f29',20.5,35,2.4,1.7);for(const x of[15.5,27.5]){f('#fff',x,30.5,2.9);f('#14131c',x,30.8,2.1,2.4);f('#fff',x-.7,29.8,.8)}}
+  else if(k==='squirrel'){e('#a4562a',56,50,9,14,.35);e('#b7632f',59,31,10,15,-.25);e('#c97840',52,19,9,8);f('rgba(255,214,160,.45)',58,32,4,11,-.2);e('#a9592c',45,64,9,3.6);e('#bf6a35',38,51,13,15);f('#fbe6cc',32,53,7.5,11);
+    tri('#a9592c',[14,20],[16,8],[23,17]);tri('#a9592c',[29,17],[36,8],[37,20]);e('#c97840',25,27,14.5,13);e('#fbe6cc',23,33,7,5);f('#3a2620',23,30.8,2,1.5);face(24.5,26,6.4);
+    e('#c98d4b',24,49,4.6,5.4);e('#7a4a28',24,44.8,5.6,3);l('#7a4a28',1.6,[24,42],[24,40]);e('#bf6a35',30,49,5.5,3,.2)}
+  else if(k==='fox'){e('#e8762c',59,43,12,7.5,-.75);e('#fff6ea',66,34.5,5.4,4.8,-.75);legs('#4a2a22',5.4,54,31,52);legs('#5b3327',5.4,54,26,47);e('#ea7a2e',39,48,17,10.5);e('#fff6ea',26,51,6.5,7);
+    tri('#e8762c',[8,24],[9,7],[21,17]);tri('#e8762c',[25,17],[36,7],[37,24]);tri('#4a2a22',[11,17],[11,11],[15.5,15]);tri('#4a2a22',[30,15],[34,11],[34,17]);e('#f0863a',22,30,15.5,12);
+    f('#fff6ea',13.5,35,7,5.5,.35);f('#fff6ea',29.5,35,7,5.5,-.35);e('#fff6ea',21,37.5,5.6,4.4);f('#2a1c1c',21,35.6,2.5,1.8);face(21.5,29.5,6.6)}
+  else if(k==='rabbit'){e('#fff',61,52,5.5);e('#e4e6ee',51,64,10,3.8);e('#e4e6ee',28,64.5,6,3.2);e('#f4f3f7',44,52,17,13.5);e('#f4f3f7',30,55,8,9);
+    e('#eceaf1',17,14,4.8,13.5,-.16);e('#eceaf1',31,14,4.8,13.5,.2);f('#f5b6c0',17,15,2.3,9.5,-.16);f('#f5b6c0',31,15,2.3,9.5,.2);e('#fbfafd',24,34,14.5,13);e('#fff',22.5,39.5,5.6,4);f('#e8788a',22.5,37.4,2,1.4);face(23.5,32.5,6.4)}
+  else if(k==='bird'){tri('#8f2430',[50,42],[69,38],[67,48]);e('#d5404a',38,42,18,13.5,-.1);f('#ffe9d6',31,47,10,7.5);e('#a92c39',47,27,7,16,.55);e('#c23843',42,30,6,14,.3);
+    tri('#c23843',[20,20],[27,8],[31,20]);e('#dd4a52',24,30,12.5,12);tri('#f7a833',[13,30],[13,36],[4,33]);f('#3a2028',14.2,33,2.4,4.2);f('#1b1a26',21,28,2.7,3.2);f('#fff',20.2,26.8,1);f('rgba(255,150,140,.5)',24,34.5,2.8,1.8)}
+  else{const box=(col,x,y,w,h)=>{g.beginPath();g.rect(x,y,w,h);fill(col,x+w/2,y+h/2,Math.max(w,h)*.75)}; // 선물
+    box('#d83a4a',13,33,46,32);box('#ffd27a',32,33,8,32);e('#ffd27a',27,18,9,5.5,.5);e('#ffd27a',45,18,9,5.5,-.5);f('#c98f2e',27.5,18.5,4.4,2.2,.5);f('#c98f2e',44.5,18.5,4.4,2.2,-.5);box('#e84c5a',9,23,54,12);box('#ffe09a',32,23,8,12);e('#ffe09a',36,21,4.4,4)}
+  return c}
+const ANI=[ // e: 그림 이름(critter), k: 움직임, sp: 빠르기(초당 월드 거리), h: 키(월드), say: 누르면 하는 말
+  {e:'bear',k:'roll',sp:.3,h:.17,say:['북극에서 놀러 왔어요!','눈밭에서 뒹굴기 최고!','산타 할아버지 아직이에요?']},
+  {e:'deer',k:'prance',sp:.55,h:.18,say:['루돌프 형 어디 갔어요?','나도 썰매 끌고 싶다!','뿔이 좀 무거워요..']},
+  {e:'penguin',k:'waddle',sp:.28,h:.12,say:['남극에서 왔어요!','미끄럼 타자~','북극곰이랑 친구 됐어요!']},
+  {e:'raccoon',k:'scurry',sp:.5,h:.1,say:['킁킁, 쿠키 냄새!','맛있는 거 없나~','쉿, 숨바꼭질 중이야']},
+  {e:'squirrel',k:'hop',sp:.62,h:.08,say:['도토리 어디 숨겼더라?','나무 꼭대기 별 갖고 싶다!','빨리빨리!']},
+  {e:'fox',k:'pounce',sp:.45,h:.11,say:['눈 속에 뭐가 있지?','폴짝!','꼬리가 제일 따뜻해']},
+  {e:'rabbit',k:'hop',sp:.5,h:.09,say:['깡총깡총!','당근 선물 받고 싶어요','눈이 너무 좋아!']},
+  {e:'bird',k:'fly',sp:.6,h:.07,say:['짹짹! 메리 크리스마스!','트리에 앉아도 돼요?','노래 좋다~']}];
 const ANIMG=new Map();
 function aniImg(a,flip){const key=a.e+(flip?1:0);let c=ANIMG.get(key);if(c)return c;
-  c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.font='56px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
-  let ch=a.e;if(a.f&&g.measureText(a.e).width>70)ch=a.f; // 합친 그림 글자를 못 그리는 기기는 기본 그림으로
-  if(flip){g.translate(72,0);g.scale(-1,1)}g.fillText(ch,36,62);ANIMG.set(key,c);return c}
+  c=critter(a.e,216);if(flip){const s=c;c=document.createElement('canvas');c.width=c.height=216;const g=c.getContext('2d');g.translate(216,0);g.scale(-1,1);g.drawImage(s,0,0)}ANIMG.set(key,c);return c}
 // 배경 요소는 한 번에 하나씩: 하늘 산타, 배경 동물, 크리스마스 장면, 인형 놀이가 서로 겹쳐 나오지 않게 한다(별똥별은 이것들이 없을 때만)
 function extraBusy(me){const xmasOn=T-xm.t<XMAS_DUR,ani=ANS.some(m=>m.vis),doll=typeof dollBusy==='function'&&dollBusy();
   return xmasOn&&me!=='santa'&&me!=='ani'||santa.on&&me!=='santa'&&me!=='met'||ani&&me!=='ani'||doll&&me!=='doll'}
@@ -3304,8 +3362,7 @@ function drawXmas(dt){
       const q=(g.y-tty)/Math.max(1,tby-tty);if(q>0&&q<1&&Math.abs(g.x-(ttx+(tbx-ttx)*q))<tbw*q+g.s*.4)continue; // 트리에 가려진다
       cx.globalAlpha=Math.min(1,g.l,(hz-g.y)/14)*(1-K)*.95;cx.save();cx.translate(g.x,g.y);cx.rotate(g.r);cx.drawImage(giftImg,-g.s/2,-g.s/2,g.s,g.s);cx.restore()}}
   cx.globalAlpha=1}
-const giftImg=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🎁',32,35);
-  if(g.getImageData(32,34,1,1).data[3]<10){g.fillStyle='#d83a4a';g.fillRect(12,22,40,32);g.fillStyle='#ffd27a';g.fillRect(29,22,6,32);g.fillRect(12,34,40,6);g.fillRect(14,16,36,8)}return c})(); // 그림 글자가 없으면 그린 상자
+const giftImg=critter('gift',128);
 const RIM=Array.from({length:150},(_,i)=>[i/150*TAU,rnd(),rnd()*TAU]);
 const GB_LG=(()=>{const g=cx.createLinearGradient(0,0,100,0);g.addColorStop(0,'#1a0a05');g.addColorStop(.3,'#7a3f1f');g.addColorStop(.42,'#a8683a');g.addColorStop(.6,'#5a2c15');g.addColorStop(1,'#140804');return g})();
 const GG_RG=(()=>{const g=cx.createRadialGradient(0,0,70,0,0,104);g.addColorStop(0,'rgba(120,170,255,0)');g.addColorStop(.8,'rgba(130,180,255,.10)');g.addColorStop(.95,'rgba(190,220,255,.36)');g.addColorStop(1,'rgba(150,200,255,0)');return g})();
