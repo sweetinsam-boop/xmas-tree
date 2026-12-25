@@ -1,0 +1,15 @@
+{
+  "name": "별빛 캐럴 트리",
+  "short_name": "캐럴 트리",
+  "description": "화면에 켜 두는 크리스마스트리와 오르골 캐럴",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071325",
+  "theme_color": "#071325",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

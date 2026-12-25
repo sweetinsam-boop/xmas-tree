@@ -49,6 +49,17 @@ PC 모니터·태블릿·스마트폰 화면에 켜두기 좋은 **인터랙티�
   - 3D 화면: 정각이 되면 산타와 루돌프가 트리 앞에 내려앉고, 숲에서 동화 인물 아홉이 트리를 돌아 걸어와 둘러섭니다. 숲 앞으로 겨울 동물이 지나가고, 16초에 종이 세 번 울리면 강 건너 마을에서 불꽃이 오릅니다. 글자 판은 없고 카메라는 돌지 않으며, 약 46초 뒤 평소 장면으로 돌아갑니다. 세로 화면에서는 둘러선 인물이 다 보이게 카메라가 조금 물러납니다.
   - 2D 화면: 하늘을 나는 썰매에서 선물이 떨어지고 금빛 별 조각이 내려옵니다.
   - 그날은 선물 상자를 누르면 크리스마스 인사말이 나옵니다. 차분 모드에서는 쉽니다. 미리 보기: 주소 끝에 `?xmas=1`을 붙이면 시작 4초 뒤와 그 뒤 3분마다 나옵니다.
+- **연말·새해 장면 (12월 26일 ~ 1월 7일)**
+  - 밤하늘 글자와 인사말이 새해 인사로 바뀝니다. 12월 31일 자정 10초 전부터 숫자를 세고, 0시에 새해 숫자와 함께 불꽃놀이가 약 40초 이어집니다. 기기 시계를 따릅니다. 미리 보기: 주소 끝에 `?newyear=1`.
+- **매일 켜고 끄기**
+  - 설정의 `타이머`에서 `매일` 또는 `평일만`을 고르고 켜는 시각과 쉬는 시각을 정합니다. 페이지를 열어 둔 동안에만 동작하며, 꺼진 컴퓨터나 모니터를 켜지는 못합니다.
+- **내 인사말과 카드 주소**
+  - 설정의 `화면`에서 20자까지 인사말을 적으면 밤하늘 글자와 선물 상자 인사말에 나옵니다. `카드 주소 복사`로 만든 주소(`#msg=인사말`)를 받은 사람은 같은 인사말을 보게 됩니다. 인사말은 서버로 보내지 않습니다.
+- **성탄절까지 남은 날 (선택)**
+  - 설정의 `화면`에서 켜면 왼쪽 위에 작게 나옵니다. 기본은 꺼짐입니다.
+- **다음 곡·잠금 화면 조작·홈 화면 설치**
+  - `다음 곡` 단추(키보드 `N`)와 지금 곡 이름이 있습니다. 음악이 나오는 동안 휴대폰 잠금 화면이나 이어폰·키보드의 재생 단추로 멈추고 넘길 수 있습니다(기기와 브라우저에 따라 다름).
+  - 웹 주소로 연 뒤 브라우저의 `홈 화면에 추가`로 앱처럼 설치할 수 있습니다.
 - **곡과 곡 사이**
   - 곡의 마지막 음과 화음이 조금 더 길게 울린 뒤, 다음 곡은 작게 시작해 3초에 걸쳐 커집니다. 목록에서 곡을 직접 고를 때도 앞 곡을 0.6초에 걸쳐 줄이고 넘어갑니다.
 - **재생목록 편집**
@@ -145,9 +156,9 @@ Paul Hardy 악보집의 채보에는 CC BY-NC-SA 표시가 있습니다. 여기�
 ## 사용 방법
 
 ### 1. 웹에서 바로 실행 (추천)
-브라우저에서 [https://sweetinsam-boop.github.io/xmas-tree/](https://sweetinsam-boop.github.io/xmas-tree/) 를 열고 화면을 탭하거나 `불 켜고 캐럴 듣기`를 누르면 캐럴이 시작됩니다.  
-오른쪽 위 아이콘 버튼으로 **전체 재생/멈춤**, **소리 켜기/끄기**, **로우라이트**, **재생·타이머·화질 설정**, **전체 화면**을 조작할 수 있습니다.
-- **설정 패널**: 전체 타이머(`15분`~`2시간`), **음악 테마**(`전체` / `잔잔한`(기본) / `경쾌한`): 고른 테마의 곡만 재생하며, 재생 순서를 `랜덤`으로 두면 `전체`는 모든 곡에서, 나머지는 그 테마 안에서 섞는다. 그 밖에 테마의 곡 중 원하는 곡 즉시 선택, 재생 순서(`랜덤`(기본) / `순차` / `1곡 반복`), 접힌 `음악·화면 따로 타이머` 칸 안의 음악 재생 횟수(`무한` / `1·3·6·12곡`)·음악 재생 시간(`무한` / `15분` / `30분` / `1시간` / `2시간`, 끝나면 서서히 줄어들며 멈춤), 트리 애니메이션 지속 시간(`무한` / `10분` / `30분` / `1시간` / `2시간` 슬립 타이머) 지원.
+브라우저에서 [https://sweetinsam-boop.github.io/xmas-tree/](https://sweetinsam-boop.github.io/xmas-tree/) 를 열고 화면을 탭하거나 `캐럴 들으며 보기`를 누르면 캐럴이 시작됩니다.  
+오른쪽 위 아이콘 버튼으로 **전체 재생/멈춤**, **다음 곡**, **소리 켜기/끄기**, **로우라이트**, **재생·타이머·화질 설정**, **전체 화면**을 조작할 수 있습니다.
+- **설정 패널**: `음악` / `화면` / `타이머` 세 칸으로 나뉩니다. 전체 타이머(`15분`~`2시간`), **음악 테마**(`전체` / `잔잔한`(기본) / `경쾌한`): 고른 테마의 곡만 재생하며, 재생 순서를 `랜덤`으로 두면 `전체`는 모든 곡에서, 나머지는 그 테마 안에서 섞는다. 그 밖에 테마의 곡 중 원하는 곡 즉시 선택, 재생 순서(`랜덤`(기본) / `순차` / `1곡 반복`), 접힌 `음악·화면 따로 타이머` 칸 안의 음악 재생 횟수(`무한` / `1·3·6·12곡`)·음악 재생 시간(`무한` / `15분` / `30분` / `1시간` / `2시간`, 끝나면 서서히 줄어들며 멈춤), 트리 애니메이션 지속 시간(`무한` / `10분` / `30분` / `1시간` / `2시간` 슬립 타이머) 지원.
 
 ### 2. 로컬에서 실행
 저장소를 내려받은 뒤 `index.html`을 브라우저로 열면 바로 실행됩니다.
@@ -166,7 +177,7 @@ open xmas-tree/index.html
 - **Web Audio API**: 실시간 오실레이터·노이즈 합성 캐럴 + 클릭 차임벨 (iOS 무음 모드 대응 `audioSession.type = 'playback'`)
 - **하나의 디자인 토큰**: 화면 UI(CSS 변수)와 캔버스 그래픽(전구·오너먼트·불꽃·오로라 색)이 같은 색 팔레트를 씁니다. 버튼은 SVG 아이콘이라 기기마다 글꼴 기호가 다르게 보이지 않습니다.
 - **저사양 최적화**: 화질 단계별 해상도·프레임 제한, 미리 그린 유리 오너먼트 스프라이트, 흐림 효과(backdrop-filter) 미사용, 구형 TV 브라우저 호환 문법
-- **Zero Dependencies**: 외부 JS/CSS 번들러나 프레임워크 없음 (Google Fonts만 선택 로드)
+- **Zero Dependencies**: 외부 JS/CSS 번들러나 프레임워크 없음. 글꼴도 화면에 쓰는 글자만 골라 파일 안에 넣어, 인터넷이 없어도 같은 모양으로 보입니다
 
 ---
 
@@ -174,6 +185,9 @@ open xmas-tree/index.html
 
 - `node tests/test_scene.js`: 3D와 대체 그림에서 모든 장면·누르기·화질 전환·GPU 화면 복구를 확인합니다(playwright 필요).
 - `node tests/test_chars.js`: 파일에 이모지가 없는지 확인합니다. 이모지가 있으면 회사 내부망으로 옮길 수 없습니다.
+- 위 두 시험은 풀 리퀘스트와 main 반영 때 GitHub Actions(`.github/workflows/test.yml`)에서 자동으로 돕니다.
+- 3D와 2D 화면이 함께 쓰는 코드(곡, 소리, 설정, 타이머 등)는 3D 쪽에 한 번만 있습니다. `//<< 이름`과 `//>> 이름` 사이가 공용 코드이고, 2D 문서(`v2d`)를 열 때 `//@@ 이름` 자리에 들어갑니다. `<!--@@ id-->`는 같은 방식으로 화면 요소를 가져옵니다.
+- `python3 tools/bake_fonts.py`: 화면 문구에 새 글자를 더한 뒤 돌리면 필요한 글자만 담은 글꼴을 다시 넣습니다(fonttools, brotli 필요).
 - `node tools/bake_fallback.js`: 트리·배경·인물의 모양이나 색을 바꾼 뒤 대체 그림을 다시 찍어 `index.html`에 넣습니다.
 
 ---
@@ -183,8 +197,8 @@ open xmas-tree/index.html
 **Starlight Carol Tree** is a zero-dependency, single-file interactive Christmas tree screensaver built with WebGL2, Canvas 2D and Web Audio API.
 
 - **Live Demo**: https://sweetinsam-boop.github.io/xmas-tree/
-- **Highlights**: A 3D fir with individually modelled needles lit by its own bulbs, glass ornaments and a blue-hour alpine backdrop, seamless morphing into ASCII text mode, 6 cinematic camera scenes (`MERRY CHRISTMAS` morphing included), flying Santa & Rudolph sleigh across the distant sky, dynamic snowstorm & accumulation, interactive click/tap starbursts & chimes, and a realistic **Web Audio Music Box (steel tine overtones + wood reverb)** playing 6 public-domain Christmas classics (*Jingle Bells*, *Dance of the Sugar Plum Fairy*, *Silent Night*, *Greensleeves*, *The First Noel*, *We Wish You a Merry Christmas*).
+- **Highlights**: A 3D fir with individually modelled needles lit by its own bulbs, glass ornaments and a blue-hour alpine backdrop, seamless morphing into ASCII text mode, 12 scenes (`MERRY CHRISTMAS` morphing included), flying Santa & Rudolph sleigh across the distant sky, dynamic snowstorm & accumulation, interactive click/tap starbursts & chimes, and a realistic **Web Audio Music Box (steel tine overtones + wood reverb)** playing 30 public-domain carols and classics. Daily on/off schedule, New Year countdown, greeting-card links and lock-screen controls are built in.
 
 ## License
 
-MIT License — 자유롭게 사용, 수정, 공유할 수 있습니다.
+MIT License — 자유롭게 사용, 수정, 공유할 수 있습니다. 파일 안에 든 글꼴에는 SIL Open Font License 1.1이 적용됩니다([FONTS-LICENSE.txt](FONTS-LICENSE.txt)).

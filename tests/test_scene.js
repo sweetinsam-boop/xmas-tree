@@ -72,7 +72,8 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
     assert.deepEqual(errs,[]);console.log('통과 시점 gl='+gl);await p.close()};
   // 4K: 4K 화면에서는 3D·2D 스타일 모두 3840×2160으로 그리고, 고른 값이 저장된다. 화면이 지원하는 해상도를 넘지는 않는다
   const uhd=async()=>{const c=await b.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:2}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
-    await p.addInitScript(()=>{window.requestAnimationFrame=()=>1});const size=()=>p.evaluate(()=>[qMode,cv.width,cv.height,$('qStat').textContent].join());
+    // 시작할 때 재는 계산 속도는 빠른 기기로 고정한다(시험 컴퓨터가 바쁘면 느린 기기로 판정된다)
+    await p.addInitScript(()=>{window.requestAnimationFrame=()=>1;const now=performance.now.bind(performance);let n=0;performance.now=()=>n++<4?0:now()});const size=()=>p.evaluate(()=>[qMode,cv.width,cv.height,$('qStat').textContent].join());
     await p.goto(URL_+'?gl=0');await p.evaluate(()=>$('qChips').querySelector('[data-v="4"]').click());assert.equal(await size(),'4,3840,2160,4K · 3840×2160');
     await p.goto(URL_+'?gl=0');assert.equal(await size(),'4,3840,2160,4K · 3840×2160','저장된 4K');await p.goto(URL_+'?gl=0&style=2d');await p.waitForFunction(()=>typeof SCENES!=='undefined'&&typeof W3==='undefined'&&document.readyState==='complete');assert.equal(await size(),'4,3840,2160,4K · 3840×2160','2D 스타일');
     // 자동: 기기 해상도를 알아보고 GPU 시간에 여유가 있으면 그대로, 모자라면 화소 수를 줄이고, GPU를 못 쓰면 '보통'으로 그린다
@@ -97,8 +98,23 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
         const[a,z]=plist();moveSong(z,-1);o.move=plist()[0]===z&&plist()[1]===a;for(const i of plist())toggleSong(i);o.last=plist().length;$('listTools').children[1].click();o.reset=plist().length;o.calm=playlist.filter(i=>!SONGS[i].merry).join()===calm;return o});
       assert.deepEqual(o,{first:'calm',ok:[true,true,true],wrap:true,move:true,last:1,reset:11,calm:true},'테마 '+st);await go();assert.equal(await q.evaluate(()=>theme),'merry','저장된 테마');await c2.close()}
     assert.deepEqual(errs,[]);console.log('통과 곡');await c.close()};
+  // 더한 기능: 다음 곡, 예약, 새해, 남은 날, 카드 주소, 타이머 되살리기, 닫힌 패널 초점 막기를 두 스타일에서 확인한다
+  const feat=()=>Promise.all(['3d','2d'].map(async st=>{const c=await b.newContext({viewport:{width:960,height:600}}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+    const Q=URL_+'?gl=0&q=1&debug=1&scene=0&style='+st,go=async u=>{await p.goto('about:blank');await p.goto(u);await p.waitForFunction(d=>typeof schedCheck!=='undefined'&&(typeof W3==='undefined')===d&&document.readyState==='complete',st==='2d')};
+    await go(Q);const focus=[];for(let i=0;i<9;i++){await p.keyboard.press('Tab');focus.push(await p.evaluate(()=>!!document.activeElement.closest('#panel,#sleep')))}assert(!focus.includes(true),'닫힌 패널에 초점 '+st);
+    const o=await p.evaluate(async()=>{const o={},wait=async f=>{for(let i=0;i<100&&!f();i++)await new Promise(r=>setTimeout(r,100));return f()};
+      const was=curSong;$('next').click();await wait(()=>audioOn&&$('now').textContent);o.next=curSong!==was&&$('now').textContent.length>0;
+      const at=(m,s,f,t,...L)=>{schedMode=m;schedFrom=f;schedTo=t;return L.map(([d,h])=>+inSched(new Date(2026,11,d,h))).join('')}; // 25일은 금요일
+      o.week=at('week',0,22,6,[25,23],[26,3],[26,23],[27,3],[28,23],[28,3]);o.day=at('day',0,8,18,[26,7],[26,8],[26,17],[26,18]);
+      schedWas=null;schedCheck(new Date(2026,11,28,17));schedCheck(new Date(2026,11,28,18));o.slept=await wait(()=>animStopped);schedCheck(new Date(2026,11,29,8));o.woke=await wait(()=>!animStopped&&audioOn);schedMode='off';
+      o.dday=[[11,25],[11,26],[10,30]].map(a=>ddayText(new Date(2026,...a))).join('/');o.ny=[[2026,11,25],[2026,11,26],[2027,0,7],[2027,0,8]].map(a=>+isNewYear(new Date(...a))).join('');
+      o.clean=cleanMsg('a\n\u202e'+'가'.repeat(40)).length<=20;setAllTimer(60);return o});
+    assert.deepEqual(o,{next:true,week:'110010',day:'0110',slept:true,woke:true,dday:'오늘은 크리스마스/성탄절까지 364일/성탄절까지 25일',ny:'0110',clean:true},'기능 '+st);
+    await go(Q);assert(await p.evaluate(()=>allMin===60&&allEndAt-Date.now()>59*6e4),'타이머 되살리기 '+st);
+    await go(Q+'#msg='+encodeURIComponent('<b>우리 가족'));assert.deepEqual(await p.evaluate(()=>[greet,myGreet,document.querySelectorAll('b').length]),['<b>우리 가족','',0],'카드 주소 '+st);
+    assert.deepEqual(errs,[]);await c.close()})).then(()=>console.log('통과 기능'));
   // 이름을 주면 그 시험만: node tests/test_scene.js songs style. 하나가 실패해도 나머지는 끝까지 돌린다
-  const all={songs,uhd,run1:()=>run(1),run0:()=>run(0),style,move1:()=>move(1),move0:()=>move(0)},pick=process.argv.slice(2);
+  const all={feat,songs,uhd,run1:()=>run(1),run0:()=>run(0),style,move1:()=>move(1),move0:()=>move(0)},pick=process.argv.slice(2);
   const names=pick.length?pick:Object.keys(all),res=await Promise.allSettled(names.map(n=>all[n]()));await b.close();
   res.forEach((r,i)=>{if(r.status==='rejected'){console.error('실패 '+names[i]+':',r.reason);process.exitCode=1}});
 })().catch(e=>{console.error(e);process.exit(1)});
