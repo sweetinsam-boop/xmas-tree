@@ -97,6 +97,8 @@ const URL_='file://'+path.resolve(__dirname,'../index.html');
         const[a,z]=plist();moveSong(z,-1);o.move=plist()[0]===z&&plist()[1]===a;for(const i of plist())toggleSong(i);o.last=plist().length;$('listTools').children[1].click();o.reset=plist().length;o.calm=playlist.filter(i=>!SONGS[i].merry).join()===calm;return o});
       assert.deepEqual(o,{first:'calm',ok:[true,true,true],wrap:true,move:true,last:1,reset:11,calm:true},'테마 '+st);await go();assert.equal(await q.evaluate(()=>theme),'merry','저장된 테마');await c2.close()}
     assert.deepEqual(errs,[]);console.log('통과 곡');await c.close()};
-  if(process.argv[2]==='songs'){await songs();await b.close();return}
-  await Promise.all([songs(),uhd(),run(1),run(0),style(),move(1),move(0)]);await b.close();
+  // 이름을 주면 그 시험만: node tests/test_scene.js songs style. 하나가 실패해도 나머지는 끝까지 돌린다
+  const all={songs,uhd,run1:()=>run(1),run0:()=>run(0),style,move1:()=>move(1),move0:()=>move(0)},pick=process.argv.slice(2);
+  const names=pick.length?pick:Object.keys(all),res=await Promise.allSettled(names.map(n=>all[n]()));await b.close();
+  res.forEach((r,i)=>{if(r.status==='rejected'){console.error('실패 '+names[i]+':',r.reason);process.exitCode=1}});
 })().catch(e=>{console.error(e);process.exit(1)});
