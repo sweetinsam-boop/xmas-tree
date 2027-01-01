@@ -21,3 +21,17 @@ jobs:
       - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node tests/test_chars.js
       - run: node tests/test_scene.js ${{ matrix.part }}
+  gostop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.63.0 aedes@2 ws@8 && npx playwright install --with-deps chromium
+      - run: node tests/test_gostop.js
+      - run: node tests/test_gostop_ui.js
+      # 공개 중계 서버가 잠깐 멈춘 것은 코드 문제가 아니므로 결과만 남긴다
+      - run: node tests/test_gostop_ui.js real
+        continue-on-error: true
