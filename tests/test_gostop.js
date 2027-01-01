@@ -1,6 +1,6 @@
 // 맞고 규칙 검사: node tests/test_gostop.js
 const A = require('assert'), E = require('../gostop/engine.js');
-const blank = o => ({ game: 1, turn: 0, phase: 'play', floor: [], deck: [], ppeokBy: {}, carry: 1, sum: [0, 0], pend: null, res: null,
+const blank = o => ({ game: 1, turn: 0, phase: 'play', floor: [], deck: [], ppeokBy: {}, carry: 1, rule: E.RULE, money: [10000, 10000], over: false, pend: null, res: null,
   ready: [false, false], ev: [], evBase: 0, v: 1, ...o, p: [0, 1].map(i => ({ hand: [], cap: [], bomb: 0, go: 0, goAt: 0, shake: 0, ppeok: 0, ...(o.p || [])[i] })) });
 const said = st => st.ev.filter(e => e.e === 'say').map(e => e.t);
 const id = (m, i) => (m - 1) * 4 + i;
@@ -50,9 +50,10 @@ s = blank({ p: [{ cap: pi10 }, { cap: [22, 23, 26, 27, 41, 42] }] }); A.equal(E.
 s.p[1].cap.push(43); A.equal(E.settle(s, 0).points, 1, '8장은 면함');
 
 // 봇끼리 많은 판: 48장이 항상 보존되고, 누구도 못 볼 것을 보지 않으며, 판이 끝난다
-const seen = {}; let st = null, draws = 0; const N = 4000;
+const seen = {}; let st = null, draws = 0, overs = 0; const N = 4000;
 for (let g = 0; g < N; g++) {
-  st = E.deal(st);
+  const was = st; st = E.deal(st);
+  if (st.phase !== 'end') A.deepEqual(st.money, was && !was.over ? was.money : [10000, 10000]); if (was && was.over) A(st.carry === 1 || st.res);
   for (let k = 0; st.phase !== 'end'; k++) {
     A(k < 200);
     const p = st.turn, v = E.view(st, p), a = E.bot(v);
@@ -65,11 +66,12 @@ for (let g = 0; g < N; g++) {
     A.equal(all.length, 48); A.equal(new Set(all).size, 48);
     for (let m = 1; m <= 12; m++) A(st.floor.filter(c => E.mon(c) === m).length < 4);
   }
-  A.equal(st.sum[0] + st.sum[1], 0);
+  A.equal(st.money[0] + st.money[1], 20000); A(st.money.every(x => x >= 0)); A.equal(st.over, st.money.includes(0)); if (st.over) overs++;
+  if (st.res.w >= 0) A(st.res.owed === st.res.points * 100 && (st.over ? st.res.pay <= st.res.owed : st.res.pay === st.res.owed));
   for (const e of st.ev) { const t = e.t || e.e; seen[t] = (seen[t] || 0) + 1; }
   if (st.res.w < 0) draws++; else A(st.res.points > 0);
   // 마지막까지 간 나가리는 더미와 손패가 모두 비어야 한다
   if (st.res.w < 0 && !st.ev.some(e => e.t === '총통')) A(st.p.every(P => !P.hand.length && !P.bomb) && !st.deck.length || st.ev.length === 2);
 }
 for (const t of ['쪽', '뻑', '자뻑', '따닥', '싹쓸이', '흔들기', 'bomb', '총통', 'go', 'stop']) A(seen[t], t + ' 상황이 한 번도 안 나옴');
-console.log('규칙 통과. ' + N + '판, 나가리 ' + draws, seen);
+A(overs > 0); console.log('규칙 통과. ' + N + '판, 나가리 ' + draws + ', 판돈 소진 ' + overs, seen);

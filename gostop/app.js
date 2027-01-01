@@ -8,6 +8,7 @@ const name = c => E.mon(c) + '월 ' + MON[E.mon(c)];
 const RATIO = 815 / 500, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, document.hidden ? 0 : calm ? ms * .6 : ms));
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const won = n => n.toLocaleString('ko-KR') + '원';
 const button = (text, cls, fn) => { const b = el('button', 'btn ' + cls, text); b.onclick = fn; return b; };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('matgo:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('matgo:' + k, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저: 새로 고치면 처음부터 */ } } };
 const code = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789ab'[x & 31]).join('');
@@ -75,7 +76,7 @@ function bars(v) {
     const b = $(id), P = v.p[i], s = E.score(P.cap).total, sc = b.querySelector('.sc'), tg = b.querySelector('.tags');
     b.querySelector('.nm').textContent = T.names[i] || (i === v.me ? '나' : '상대');
     b.classList.toggle('on', v.turn === i && v.phase !== 'end');
-    sc.replaceChildren(s + '점 ', el('small', '', '누적 ' + (v.sum[i] > 0 ? '+' : '') + v.sum[i]));
+    sc.replaceChildren(s + '점 ', el('small', '', won(v.money[i])));
     tg.replaceChildren(...[P.go && P.go + '고', P.shake && '흔듦 ' + P.shake, v.carry > 1 && i === v.me && '이번 판 x' + v.carry].filter(Boolean).map(t => el('span', '', t)));
   }
   const n = v.p[1 - v.me].hand, bk = $('#barOpp .backs');
@@ -215,16 +216,18 @@ function ask() {
 let askedTurn = false, sounded = 0;
 function result(v, opp) {
   const r = v.res, win = r.w === v.me, kids = [];
-  if (sounded !== v.game) { sounded = v.game; S.play(r.w < 0 ? 'bad' : win ? 'win' : 'lose'); if (win) S.buzz([40, 60, 120]); }
-  kids.push(el('h2', win ? 'red' : '', r.w < 0 ? '나가리' : win ? '이겼다!' : '졌다'));
+  if (sounded !== v.game) { sounded = v.game; S.play(r.w < 0 ? 'bad' : win ? 'win' : 'lose'); if (win) S.buzz([40, 60, 120]); if (v.over) S.say(win ? '다 땄다' : '판돈 소진'); }
+  kids.push(el('h2', win ? 'red' : '', r.w < 0 ? '나가리' : v.over ? (win ? '다 땄다!' : '판돈 소진') : win ? '이겼다!' : '졌다'));
   if (r.w < 0) kids.push(el('p', '', `승부가 나지 않았어요. 다음 판 점수는 ${v.carry}배입니다.`));
   else {
     const t = el('table'), tr = (a, b, c) => { const x = el('tr', c); x.append(el('td', '', a), el('td', '', b)); t.append(x); };
     r.lines.forEach(l => tr(l[0], l[1] + '점')); r.mult.forEach(m => tr(m[0], 'x ' + m[1], 'x')); tr(win ? '내가 얻은 점수' : opp + ' 님이 얻은 점수', r.points + '점', 't');
+    tr(`1점에 ${won(v.rule.per)}`, won(r.owed)); if (r.pay < r.owed) tr('남은 돈만큼만', won(r.pay), 'x');
     kids.push(t);
   }
-  kids.push(el('p', '', `누적  나 ${v.sum[v.me]} : ${v.sum[1 - v.me]} ${opp}`));
-  const b = button(v.ready[v.me] ? opp + ' 님을 기다리는 중' : v.ready[1 - v.me] ? '다음 판 (상대는 준비됨)' : '다음 판', 'red', () => { b.disabled = true; b.textContent = opp + ' 님을 기다리는 중'; send({ t: 'next' }); });
+  kids.push(el('p', '', v.over ? `${win ? opp + ' 님' : '내'} 판돈이 다 떨어져 여기서 끝났어요.` : `남은 돈  나 ${won(v.money[v.me])}, ${opp} ${won(v.money[1 - v.me])}`));
+  const next = v.over ? `${won(v.rule.stake)}씩 들고 다시 시작` : '다음 판';
+  const b = button(v.ready[v.me] ? opp + ' 님을 기다리는 중' : next + (v.ready[1 - v.me] ? ' (상대 준비됨)' : ''), 'red', () => { b.disabled = true; b.textContent = opp + ' 님을 기다리는 중'; send({ t: 'next' }); });
   b.disabled = v.ready[v.me]; kids.push(row(b)); open(kids, true);
 }
 
@@ -281,7 +284,7 @@ let net = null, peerAt = 0, tick = null;
 const away = t => { const a = $('#away'); a.hidden = !t; a.textContent = t || ''; };
 const enter = () => { $('#start').hidden = true; measure(); };
 
-function solo() {
+function solo(rule) {
   let st = null; T.names = [myName() || '나', '연습 상대'];
   const step = () => { render(E.view(st, 0)); let wait = 500;
     const go = () => { const v = E.view(st, 1);
@@ -289,10 +292,11 @@ function solo() {
     setTimeout(go, wait); };
   const next = () => { if (st.ready[0] && st.ready[1]) st = E.deal(st); step(); };
   T.act = a => { if (E.act(st, 0, a)) next(); };
-  seen = null; st = E.deal(null); enter(); step();
+  seen = null; st = E.deal(null, rule); enter(); step();
 }
 
 async function host(room) {
+  if (room.st && !room.st.money) Object.assign(room.st, { rule: E.RULE, money: [E.RULE.stake, E.RULE.stake], over: false }); // 판돈이 없던 때 만든 방
   const k = 'room:' + room.id, save = () => store.set(k, room);
   store.set('last', room.id); T.names = [room.name, room.gname || ''];
   const push = () => { if (room.st) net.send({ t: 's', to: room.guest, names: T.names, s: E.view(room.st, 1) }); };
@@ -306,7 +310,7 @@ async function host(room) {
     }
     const first = !peerAt; peerAt = Date.now(); away('');
     const nm = String(m.name || '').slice(0, 10) || '상대'; if (nm !== room.gname) { room.gname = T.names[1] = nm; if (V && !running) bars(V); save(); }
-    if (first) { S.play('join'); enter(); if (room.st) { push(); render(E.view(room.st, 0)); return; } room.st = E.deal(null); return changed(); }
+    if (first) { S.play('join'); enter(); if (room.st) { push(); render(E.view(room.st, 0)); return; } room.st = E.deal(null, room.rule); return changed(); }
     if (m.t === 'a' && m.v === room.st.v && E.act(room.st, 1, m.a)) return changed();
     if (m.t === 'a' || m.v !== room.st.v) push(); else net.send({ t: 'p', to: room.guest });
   }, () => {});
@@ -322,6 +326,7 @@ async function guest(id, g) {
     if (m.t === 'full') return startMsg('이미 두 사람이 치고 있는 방이에요. 다른 창에서 열어 뒀다면 그 창을 닫고 잠시 기다려 주세요.');
     peerAt = Date.now(); away('');
     if (m.t !== 's' || !m.s) return;
+    if (!m.s.money) return away('방을 만든 분이 게임 화면을 새로 고쳐야 해요');
     if (!got) { got = true; S.play('join'); enter(); }
     T.names = m.names.map(n => String(n).slice(0, 10)); if (m.s.v === v) return;
     v = m.s.v; if (want && want.v !== v) want = null;
@@ -342,6 +347,13 @@ function presence(who, ping) {
 const body = $('#startBody'), myName = () => (store.get('name') || '');
 $('.fan').append(...[0, 8, 28, 40, 44].map((c, i) => { const m = Object.assign(new Image(), { src: src(c), alt: '' }); m.style.setProperty('--i', i); return m; }));
 const field = () => { const l = el('label', '', '내 이름'), i = Object.assign(el('input'), { type: 'text', maxLength: 10, value: myName(), placeholder: '상대에게 보일 이름', autocomplete: 'nickname' }); l.append(i); l.val = () => { const n = i.value.trim(); store.set('name', n); return n; }; return l; };
+// 판돈 고르기: 실제 돈이 아니라 게임 안에서만 쓰는 돈
+function stakes() {
+  const last = store.get('rule') || E.RULE, d = el('div', 'stakes');
+  const pick = (text, k, list) => { const l = el('label', '', text), s = el('select'); s.append(...list.map(n => Object.assign(el('option', '', won(n)), { value: n, selected: n === last[k] }))); l.append(s); d.append(l); return s; };
+  const a = pick('각자 판돈', 'stake', [5000, 10000, 30000, 50000, 100000]), b = pick('1점에', 'per', [50, 100, 200, 500, 1000]);
+  d.val = () => { const r = { stake: +a.value, per: +b.value }; store.set('rule', r); return r; }; return d;
+}
 const startMsg = t => { body.replaceChildren(el('p', '', t)); };
 const linkOf = id => location.href.split('#')[0] + '#' + id;
 function waiting(room) {
@@ -354,10 +366,10 @@ function waiting(room) {
 }
 function home() {
   history.replaceState(null, '', location.pathname + location.search);
-  const f = field(), last = store.get('last'), old = last && store.get('room:' + last);
-  body.replaceChildren(f, button('둘이 칠 방 만들기', 'red', () => { S.unlock(); const room = { id: code(16), pid: code(12), name: f.val() || '방장', guest: null, st: null }; store.set('room:' + room.id, room); waiting(room); }));
-  if (old && old.st) body.append(button(`${old.gname || '상대'} 님과 이어서 치기 (${old.st.sum[0]} : ${old.st.sum[1]})`, '', () => { S.unlock(); f.val(); waiting(old); }));
-  body.append(button('연습 상대와 쳐 보기', 'line', () => { S.unlock(); f.val(); solo(); }), button('규칙 보기', 'line', () => rules()));
+  const f = field(), k = stakes(), last = store.get('last'), old = last && store.get('room:' + last);
+  body.replaceChildren(f, k, button('둘이 칠 방 만들기', 'red', () => { S.unlock(); const room = { id: code(16), pid: code(12), name: f.val() || '방장', guest: null, st: null, rule: k.val() }; store.set('room:' + room.id, room); waiting(room); }));
+  if (old && old.st) body.append(button(`${old.gname || '상대'} 님과 이어서 치기`, '', () => { S.unlock(); f.val(); waiting(old); }));
+  body.append(button('연습 상대와 쳐 보기', 'line', () => { S.unlock(); f.val(); solo(k.val()); }), button('규칙 보기', 'line', () => rules()));
 }
 function join(id) {
   const mine = store.get('room:' + id); if (mine) return waitTap('내가 만든 방이에요.', '방 다시 열기', () => waiting(mine));
@@ -373,6 +385,7 @@ $('#menuBtn').onclick = () => { if (running) return; open([sw('효과음과 진�
 const RULES = [
   ['점수가 나는 법', ['광 3장 3점(비광이 끼면 2점), 4장 4점, 5장 15점', '고도리(2월 · 4월 · 8월의 새) 5점', '홍단, 청단, 초단 각 3점', '열끗 5장, 띠 5장, 피 10장부터 1점이고 한 장 늘 때마다 1점씩', '9월 국진은 열끗과 쌍피 중 유리한 쪽으로 자동 계산']],
   ['고와 스톱', ['7점이 되면 고나 스톱을 고릅니다', '고 한 번에 1점씩 더하고, 3고부터 2배, 4배, 8배', '고를 부른 뒤 점수가 더 나야 다시 고르거나 멈출 수 있습니다']],
+  ['판돈', ['방을 만들 때 각자 판돈과 1점당 금액을 고릅니다', '이긴 점수만큼 돈이 오가고, 한쪽 돈이 다 떨어지면 거기서 끝납니다', '모자라면 남은 돈까지만 냅니다', '게임 안에서만 쓰는 돈입니다']],
   ['피를 한 장 뺏는 경우', ['쪽: 낸 패를 뒤집은 패로 바로 먹음', '따닥: 같은 월 네 장을 한 번에 먹음', '싹쓸이: 바닥을 모두 비움', '폭탄: 손의 세 장과 바닥 한 장을 한꺼번에', '상대가 싼 뻑을 먹음(자기가 싼 것은 자뻑, 두 장)', '손에 든 마지막 패로는 쪽, 따닥, 싹쓸이를 해도 뺏지 않습니다']],
   ['2배가 되는 경우', ['흔들기, 폭탄: 한 번마다 2배', '피박: 이긴 쪽이 피로 점수를 냈고 진 쪽 피가 7장 이하', '광박: 이긴 쪽이 광으로 점수를 냈고 진 쪽에 광이 없음', '멍따: 열끗 7장 이상', '고박: 고를 부른 사람이 짐', '나가리 다음 판']],
   ['그 밖에', ['처음에 같은 월 네 장을 들면 총통, 10점으로 바로 이김', '한 판에 세 번 싸면 10점으로 이김', '폭탄을 던진 뒤 두 번은 패를 내지 않고 뒤집기만 할 수 있습니다', '첫 판은 선을 무작위로 정하고, 다음부터 이긴 사람이 선', '보너스 피는 넣지 않았습니다']],

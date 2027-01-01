@@ -68,7 +68,10 @@ function rnd(n) { // 치우침 없는 0..n-1
   return a[0] % n;
 }
 const count = (cs, m) => cs.filter(c => mon(c) === m).length;
-function deal(prev, rand = rnd) {
+// rule: {stake: 각자 시작 판돈, per: 1점에 얼마}. 판돈이 바닥난 뒤에는 둘 다 처음 판돈으로 돌아간다
+const RULE = { stake: 10000, per: 100 };
+function deal(prev, rule = prev ? prev.rule : RULE, rand = rnd) {
+  const keep = prev && !prev.over;
   let d, floor;
   do {
     d = CARD.map(c => c.id);
@@ -80,7 +83,7 @@ function deal(prev, rand = rnd) {
   const st = {
     game: (prev ? prev.game : 0) + 1, turn: prev ? prev.first : rand(2), phase: 'play',
     p: [P(d.slice(0, 10)), P(d.slice(10, 20))], floor, deck: d.slice(28), ppeokBy: {},
-    carry: prev ? prev.carry : 1, sum: prev ? prev.sum : [0, 0], pend: null, res: null, ready: [false, false],
+    carry: keep ? prev.carry : 1, rule, money: keep ? prev.money : [rule.stake, rule.stake], over: false, pend: null, res: null, ready: [false, false],
     ev: [], evBase: prev ? prev.evBase + prev.ev.length : 0, v: (prev ? prev.v : 0) + 1,
   };
   say(st, { e: 'deal' });
@@ -95,8 +98,9 @@ function deal(prev, rand = rnd) {
 const say = (st, e) => st.ev.push(e);
 const drop = (a, c) => a.splice(a.indexOf(c), 1);
 function finish(st, w, r) {
-  st.phase = 'end'; st.res = { w, ...r };
-  st.sum = st.sum.map((x, i) => x + (i === w ? r.points : -r.points));
+  const owed = r.points * st.rule.per, pay = Math.min(owed, st.money[1 - w]); // 가진 돈까지만 잃는다
+  st.phase = 'end'; st.res = { w, ...r, owed, pay };
+  st.money = st.money.map((x, i) => x + (i === w ? pay : -pay)); st.over = !st.money[1 - w];
   st.first = w; st.carry = 1;
   say(st, { e: 'end' });
 }
@@ -233,6 +237,6 @@ function bot(vw) {
   }
   return best ? best.a : { t: 'pass' };
 }
-const api = { CARD, KUKJIN, mon, tally, score, settle, deal, act, view, special, bot };
+const api = { RULE, CARD, KUKJIN, mon, tally, score, settle, deal, act, view, special, bot };
 if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
